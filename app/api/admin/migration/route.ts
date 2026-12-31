@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server"
-import { requirePermission } from "@/server/auth/session"
+import { requirePermission, requireRole } from "@/server/auth/session"
 import { assertSameOrigin, handleRouteError } from "@/server/http"
 import { importMigrationCsv, MIGRATION_TEMPLATES } from "@/server/services/migration"
 
 export const GET = async (request: Request) => {
   try {
     await requirePermission("users.manage", request.headers)
+    await requireRole(["casec_admin"], request.headers)
     const kind = new URL(request.url).searchParams.get("kind") as keyof typeof MIGRATION_TEMPLATES
     if (!kind || !(kind in MIGRATION_TEMPLATES)) {
       return NextResponse.json({ templates: MIGRATION_TEMPLATES })
@@ -22,6 +23,7 @@ export const POST = async (request: Request) => {
   try {
     assertSameOrigin(request)
     const session = await requirePermission("users.manage", request.headers)
+    await requireRole(["casec_admin"], request.headers)
     const body = (await request.json()) as {
       kind?: keyof typeof MIGRATION_TEMPLATES
       csv?: string
