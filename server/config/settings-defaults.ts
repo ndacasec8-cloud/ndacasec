@@ -1,0 +1,78 @@
+import { schoolConfig } from "@/school/school.config"
+
+export type SettingValue = string | number | boolean | string[] | Record<string, boolean>
+
+export const SETTING_KEYS = [
+  "studentVerificationRequired",
+  "opportunityApprovalMode",
+  "publicEmployerSelfRegistration",
+  "profileRequiredBeforeApply",
+  "applicationWithdrawalAllowed",
+  "deadlineExceptionEnabled",
+  "alumniDirectoryOptIn",
+  "mentoringEnabled",
+  "siwesModule",
+  "traineeSeasonsModule",
+  "cvClinicModule",
+  "outcomesModule",
+  "readinessScores",
+  "counsellingModule",
+  "eventsModule",
+  "resourcesModule",
+  "alumniModule",
+  "sessionIdleMinutes",
+  "sessionAbsoluteHours",
+  "deadlineAlertWindows",
+  "documentMaxBytes",
+  "imageMaxBytes",
+  "alumniCounsellingEnabled",
+  "employerTeamsEnabled",
+  "guestCounsellingEnabled",
+  "applicationDraftsEnabled",
+  "bookingAutoConfirm",
+] as const
+
+export type SettingKey = (typeof SETTING_KEYS)[number]
+
+export const DEFAULT_SETTINGS: Record<SettingKey, SettingValue> = {
+  studentVerificationRequired: false,
+  opportunityApprovalMode: "school_review",
+  publicEmployerSelfRegistration: schoolConfig.publicEmployerSignup,
+  profileRequiredBeforeApply: true,
+  applicationWithdrawalAllowed: true,
+  deadlineExceptionEnabled: false,
+  alumniDirectoryOptIn: true,
+  mentoringEnabled: schoolConfig.modules.alumni,
+  siwesModule: schoolConfig.modules.siwes,
+  traineeSeasonsModule: schoolConfig.modules.traineeSeasons,
+  cvClinicModule: schoolConfig.modules.cvClinic,
+  outcomesModule: schoolConfig.modules.outcomes,
+  readinessScores: schoolConfig.modules.readiness,
+  counsellingModule: schoolConfig.modules.counselling,
+  eventsModule: schoolConfig.modules.events,
+  resourcesModule: schoolConfig.modules.resources,
+  alumniModule: schoolConfig.modules.alumni,
+  sessionIdleMinutes: 30,
+  sessionAbsoluteHours: 12,
+  deadlineAlertWindows: ["7d", "48h"],
+  documentMaxBytes: 10 * 1024 * 1024,
+  imageMaxBytes: 2 * 1024 * 1024,
+  alumniCounsellingEnabled: false,
+  employerTeamsEnabled: false,
+  guestCounsellingEnabled: false,
+  applicationDraftsEnabled: false,
+  bookingAutoConfirm: false,
+}
+
+export const MODULE_SETTING_KEYS = {
+  opportunities: null,
+  events: "eventsModule",
+  resources: "resourcesModule",
+  counselling: "counsellingModule",
+  alumni: "alumniModule",
+  siwes: "siwesModule",
+  cvClinic: "cvClinicModule",
+  traineeSeasons: "traineeSeasonsModule",
+  outcomes: "outcomesModule",
+  readiness: "readinessScores",
+} as const

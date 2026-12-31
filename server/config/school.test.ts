@@ -6,8 +6,8 @@ describe("school overlay", () => {
     expect(getSchoolConfig().centreName.length).toBeGreaterThan(0)
   })
 
-  it("hides navigation items whose module is off", () => {
-    const hrefs = getPublicNav().map((item) => item.href)
+  it("hides navigation items whose module is off", async () => {
+    const hrefs = (await getPublicNav()).map((item) => item.href)
     expect(hrefs).toContain("/about")
   })
 })

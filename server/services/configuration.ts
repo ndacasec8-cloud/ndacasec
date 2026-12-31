@@ -1,0 +1,46 @@
+import { aboutContent } from "@/school/content/about"
+import { contactContent } from "@/school/content/contact"
+import { homeContent } from "@/school/content/home"
+import { schoolConfig, type ModuleKey, type NavItem } from "@/school/school.config"
+import { schoolTheme } from "@/school/theme"
+import { MODULE_SETTING_KEYS } from "@/server/config/settings-defaults"
+import { getAllSettings } from "@/server/services/settings"
+
+export const getSchoolConfig = () => schoolConfig
+export const getSchoolTheme = () => schoolTheme
+export const getHomeContent = () => homeContent
+export const getAboutContent = () => aboutContent
+export const getContactContent = () => contactContent
+
+export const isModuleEnabled = async (moduleKey: ModuleKey): Promise<boolean> => {
+  const overlayEnabled = schoolConfig.modules[moduleKey]
+  if (!overlayEnabled) {
+    return false
+  }
+  const settingKey = MODULE_SETTING_KEYS[moduleKey]
+  if (!settingKey) {
+    return true
+  }
+  try {
+    const settings = await getAllSettings()
+    return Boolean(settings[settingKey])
+  } catch {
+    return overlayEnabled
+  }
+}
+
+export const getPublicNav = async (): Promise<NavItem[]> => {
+  const items: NavItem[] = []
+  for (const item of schoolConfig.nav) {
+    if (!item.module || (await isModuleEnabled(item.module))) {
+      items.push(item)
+    }
+  }
+  return items
+}
+
+export const requireModule = async (moduleKey: ModuleKey): Promise<void> => {
+  if (!(await isModuleEnabled(moduleKey))) {
+    throw new Error("Module is turned off")
+  }
+}

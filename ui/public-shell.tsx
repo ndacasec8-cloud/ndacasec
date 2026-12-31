@@ -3,8 +3,9 @@ import { getPublicNav, getSchoolConfig } from "@/server/config/school"
 import { PublicFooter } from "@/ui/public-footer"
 import { PublicHeader } from "@/ui/public-header"
 
-export const PublicShell = ({ children }: { children: ReactNode }) => {
+export const PublicShell = async ({ children }: { children: ReactNode }) => {
   const school = getSchoolConfig()
+  const nav = await getPublicNav()
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -19,7 +20,7 @@ export const PublicShell = ({ children }: { children: ReactNode }) => {
         shortName={school.shortName}
         logoSrc={school.logoSrc}
         logoAlt={school.logoAlt}
-        nav={getPublicNav()}
+        nav={nav}
       />
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
         {children}

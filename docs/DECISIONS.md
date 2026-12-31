@@ -1,0 +1,37 @@
+# Decision log
+
+Recorded defaults for Document 01 open items and survey gaps. These apply until the school confirms otherwise.
+
+| ID | Topic | Decision | Source |
+|---|---|---|---|
+| D-01 | Rewrite or extend the prototype | Rewrite on this template. Use `CASEC-main/` only for campus wording. | Survey §6.1; Document 04 |
+| D-02 | Repository layout | GitHub `main` template at the repo root. Do not revive a local rearrangement. | Survey §6.2 |
+| D-03 | Legal notice text and retention | Draft notice marked as draft. Conservative retention until P9/P11 text is confirmed. | Document 01 §14; Document 04 §13 |
+| D-04 | Alumni counselling | Off | Document 04 §13 |
+| D-05 | Employer organisation teams | Off | Document 04 §13 |
+| D-06 | Guest counselling booking | Off | Document 04 §13 |
+| D-07 | Report titles | Names in Document 01 reports section | Document 04 §13 |
+| D-08 | Hosting and data residency | Railway for the app and Postgres; private Cloudflare R2 for files | Document 01 §6; Document 04 §13 |
+| D-09 | CGPA on profiles | Optional. Used for eligibility when present. | Document 04 §13 |
+| D-10 | Migration files | None found. Start clean with seed configuration. | Survey §6.10 |
+| D-11 | Application drafts | Off | Survey §6.11 |
+| D-12 | Booking auto-confirm | Off. Bookings start pending. | Survey §6.11 |
+| D-13 | Outcome survey window | 60 days | Survey §6.11 |
+| D-14 | Readiness weights | Equal weights | Survey §6.11 |
+| D-15 | Password policy | At least 10 characters, with upper case, lower case, digit, and symbol, plus a common-password check. | NFR-SEC-09; survey §6.11 |
+| D-16 | Public self-registration in P1 | Closed. P1 delivers sign-in, verification, reset, password change, logout, and bootstrap of the first system administrator. Student, alumni, and employer registration is P2. | Document 04 P1 vs P2 |
+| D-17 | Better Auth credential table | Stored as `auth_accounts` so the portal `accounts` table can hold role and status. | Document 03 §8.2 naming vs Better Auth |
+| D-18 | Session lifetime defaults | Idle 30 minutes; absolute 12 hours. System Administrator may change these within 15 minutes–8 hours idle and 1 hour–7 days absolute. | Document 01 §7 |
+| D-19 | Login lockout | Five failed attempts lock the email for 15 minutes, in addition to Better Auth rate limits. | FR-ACC-17 |
+| D-20 | File size defaults | 10 MB for PDF/DOCX; 2 MB for JPEG/PNG/WebP. | Document 03 §13 |
+| D-21 | Local file and email adapters | Tests and local runs without R2 or Resend keys use in-memory adapters selected by `OBJECT_STORE=memory` and `EMAIL_TRANSPORT=memory`. Production requires R2 and Resend. | P1 environment constraint |
+| D-22 | Testing project names | Railway testing project `casec-careers-testing`; R2 bucket `casecbucket`. Secrets stay in the environment. | Template README |
+
+## Credentials the owner must supply
+
+- `DATABASE_URL` for Railway Postgres
+- `BETTER_AUTH_SECRET` (at least 32 characters)
+- `APP_URL`
+- `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`
+- `RESEND_API_KEY`, `EMAIL_FROM`
+- Bootstrap: `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD`, `BOOTSTRAP_ADMIN_NAME`

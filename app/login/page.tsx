@@ -1,4 +1,6 @@
+import Link from "next/link"
 import { getSchoolConfig } from "@/server/config/school"
+import { LoginForm } from "@/ui/login-form"
 import { PublicShell } from "@/ui/public-shell"
 
 export default function LoginPage() {
@@ -10,8 +12,15 @@ export default function LoginPage() {
         {school.auth.loginTitle}
       </h1>
       <p className="mt-4 max-w-xl text-lg">{school.auth.loginSubtitle}</p>
-      <p className="mt-6 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-5">
-        Sign-in will be available when the authentication kernel is connected.
+      <LoginForm />
+      <p className="mt-6">
+        <Link href="/forgot-password" className="underline">
+          Forgot password
+        </Link>
+        {" · "}
+        <Link href="/verify-email" className="underline">
+          Resend verification
+        </Link>
       </p>
     </PublicShell>
   )
