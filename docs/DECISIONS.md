@@ -4,7 +4,7 @@ Recorded defaults for Document 01 open items and survey gaps. These apply until 
 
 | ID | Topic | Decision | Source |
 |---|---|---|---|
-| D-01 | Rewrite or extend the prototype | Rewrite on this template. Use `CASEC-main/` only for campus wording. | Survey §6.1; Document 04 |
+| D-01 | Rewrite or extend the prototype | Rewrite on this template. `CASEC-main/` was reference-only and is removed from the repository after P10 because the rewrite no longer needs the prototype tree. | Survey §6.1; Document 04 |
 | D-02 | Repository layout | GitHub `main` template at the repo root. Do not revive a local rearrangement. | Survey §6.2 |
 | D-03 | Legal notice text and retention | Draft notice marked as draft. Conservative retention until P9/P11 text is confirmed. | Document 01 §14; Document 04 §13 |
 | D-04 | Alumni counselling | Off | Document 04 §13 |

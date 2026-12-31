@@ -79,7 +79,10 @@ export const attachOpportunityToSeason = async (input: {
       .where(
         and(
           eq(traineeSeasonEmployers.seasonId, season.id),
-          eq(traineeSeasonEmployers.organisationId, input.actor.organisationId ?? ""),
+          eq(
+            traineeSeasonEmployers.organisationId,
+            input.actor.organisationId ?? "00000000-0000-4000-8000-000000000000",
+          ),
         ),
       )
     if (!member) throw new Error("This employer is not in the season")
