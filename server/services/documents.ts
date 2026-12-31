@@ -16,6 +16,8 @@ const ALLOWED_PURPOSES = new Set([
   "account_document",
   "profile_image",
   "verification_evidence",
+  "cv",
+  "supporting_document",
 ])
 
 const sanitizeFilename = (filename: string): string =>
