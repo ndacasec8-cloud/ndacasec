@@ -35,6 +35,6 @@ Recorded defaults for Document 01 open items and survey gaps. These apply until 
 - `DATABASE_URL` for Railway Postgres
 - `BETTER_AUTH_SECRET` (at least 32 characters)
 - `APP_URL`
-- `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`
+- `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, and optional `R2_ENDPOINT`
 - `RESEND_API_KEY`, `EMAIL_FROM`
-- Bootstrap: `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD`, `BOOTSTRAP_ADMIN_NAME`
+- Bootstrap: `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_NAME`. There is no bootstrap password.
