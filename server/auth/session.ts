@@ -37,7 +37,11 @@ export const getPortalSession = async (
   if (!account) {
     return null
   }
-  if (account.status !== "active") {
+  if (
+    account.status !== "active" &&
+    account.status !== "pending_verification" &&
+    account.status !== "rejected"
+  ) {
     return null
   }
   if (!session.user.emailVerified) {
@@ -89,6 +93,14 @@ export const requirePermission = async (
   const session = await requireSession(requestHeaders)
   if (!session.permissions.includes(permission)) {
     throw new AuthError("Forbidden", 403)
+  }
+  return session
+}
+
+export const requireGatedAccess = async (requestHeaders?: Headers): Promise<PortalSession> => {
+  const session = await requireSession(requestHeaders)
+  if (session.account.status !== "active") {
+    throw new AuthError("Account verification is required", 403)
   }
   return session
 }

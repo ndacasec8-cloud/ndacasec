@@ -12,7 +12,11 @@ import {
 import { writeAudit } from "@/server/services/audit"
 import { getSetting } from "@/server/services/settings"
 
-const ALLOWED_PURPOSES = new Set(["account_document", "profile_image"])
+const ALLOWED_PURPOSES = new Set([
+  "account_document",
+  "profile_image",
+  "verification_evidence",
+])
 
 const sanitizeFilename = (filename: string): string =>
   filename.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 120)

@@ -10,6 +10,20 @@ export default async function AdminHomePage() {
     <RoleShell title={school.dashboard.adminTitle}>
       <p>Centre operations for {session.account.fullName}.</p>
       <ul className="mt-4 list-disc pl-5">
+        {session.permissions.includes("users.manage") ? (
+          <li>
+            <Link href="/admin/users" className="underline">
+              Users
+            </Link>
+          </li>
+        ) : null}
+        {session.permissions.includes("users.manage") ? (
+          <li>
+            <Link href="/admin/verification" className="underline">
+              Verification queue
+            </Link>
+          </li>
+        ) : null}
         {session.permissions.includes("audit.read") ? (
           <li>
             <Link href="/admin/audit" className="underline">

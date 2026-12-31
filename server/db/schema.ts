@@ -98,6 +98,15 @@ export const accounts = pgTable(
     status: text("status").notNull(),
     fullName: text("full_name").notNull(),
     email: text("email").notNull().unique(),
+    matricNumber: text("matric_number"),
+    department: text("department"),
+    level: text("level"),
+    graduationYear: integer("graduation_year"),
+    phone: text("phone"),
+    preferences: jsonb("preferences").notNull().default({}),
+    privacyNoticeVersion: text("privacy_notice_version"),
+    privacyAcceptedAt: timestamp("privacy_accepted_at", { withTimezone: true }),
+    organisationId: uuid("organisation_id"),
     ...timestamps,
   },
   (table) => [
@@ -219,6 +228,96 @@ export const notificationJobs = pgTable(
   (table) => [index("notification_jobs_due_idx").on(table.status, table.nextRunAt)],
 )
 
+export const organisations = pgTable("organisations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  cacNumber: text("cac_number").notNull(),
+  officialEmail: text("official_email").notNull(),
+  contactPerson: text("contact_person").notNull(),
+  phone: text("phone"),
+  industry: text("industry"),
+  address: text("address"),
+  status: text("status").notNull(),
+  ...timestamps,
+})
+
+export const employerProfiles = pgTable("employer_profiles", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  organisationId: uuid("organisation_id")
+    .notNull()
+    .unique()
+    .references(() => organisations.id),
+  accountId: uuid("account_id")
+    .notNull()
+    .unique()
+    .references(() => accounts.id),
+  ...timestamps,
+})
+
+export const verificationLists = pgTable("verification_lists", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  kind: text("kind").notNull(),
+  importedBy: uuid("imported_by").references(() => accounts.id),
+  rowCount: integer("row_count").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const verificationListRows = pgTable(
+  "verification_list_rows",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    listId: uuid("list_id")
+      .notNull()
+      .references(() => verificationLists.id, { onDelete: "cascade" }),
+    matricNumber: text("matric_number").notNull(),
+    fullName: text("full_name").notNull(),
+    department: text("department"),
+    level: text("level"),
+    graduationYear: integer("graduation_year"),
+    email: text("email"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("verification_list_rows_matric_idx").on(table.listId, table.matricNumber)],
+)
+
+export const verificationCases = pgTable("verification_cases", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  accountId: uuid("account_id")
+    .notNull()
+    .unique()
+    .references(() => accounts.id),
+  kind: text("kind").notNull(),
+  status: text("status").notNull(),
+  evidenceDocumentId: uuid("evidence_document_id").references(() => documents.id),
+  reason: text("reason"),
+  reviewedBy: uuid("reviewed_by").references(() => accounts.id),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  ...timestamps,
+})
+
+export const staffInvitations = pgTable("staff_invitations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  email: text("email").notNull(),
+  role: text("role").notNull(),
+  tokenHash: text("token_hash").notNull().unique(),
+  invitedBy: uuid("invited_by")
+    .notNull()
+    .references(() => accounts.id),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const importJobs = pgTable("import_jobs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  kind: text("kind").notNull(),
+  actorAccountId: uuid("actor_account_id").references(() => accounts.id),
+  acceptedCount: integer("accepted_count").notNull().default(0),
+  rejectedCount: integer("rejected_count").notNull().default(0),
+  errorReport: jsonb("error_report").notNull().default([]),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+})
+
 export const schema = {
   user: users,
   session: sessions,
@@ -239,4 +338,11 @@ export const schema = {
   auditLogs,
   notifications,
   notificationJobs,
+  organisations,
+  employerProfiles,
+  verificationLists,
+  verificationListRows,
+  verificationCases,
+  staffInvitations,
+  importJobs,
 }

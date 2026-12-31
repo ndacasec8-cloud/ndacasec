@@ -20,13 +20,20 @@ export const handleRouteError = (error: unknown) => {
   }
   if (
     message.includes("invalid") ||
+    message.includes("Invalid") ||
     message.includes("not allowed") ||
     message.includes("outside") ||
     message.includes("signature") ||
     message.includes("Unknown") ||
     message.includes("Unsupported") ||
     message.includes("does not match") ||
-    message.includes("must keep")
+    message.includes("must keep") ||
+    message.includes("required") ||
+    message.includes("already exists") ||
+    message.includes("cannot") ||
+    message.includes("closed") ||
+    message.includes("not in the school") ||
+    message.includes("expired")
   ) {
     return jsonError(message, 400)
   }

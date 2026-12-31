@@ -22,6 +22,7 @@ import {
 import { getAccountByEmail, getAccountByUserId } from "@/server/services/accounts"
 import { writeAudit } from "@/server/services/audit"
 import { getSetting } from "@/server/services/settings"
+import { applyVerificationAfterEmail } from "@/server/services/verification"
 
 const queueAuthEmail = async (input: {
   to: string
@@ -189,6 +190,28 @@ export const auth = betterAuth({
           action: ctx.path === "/change-password" ? "auth.password_change" : "auth.password_reset",
           entityType: "user",
         })
+      }
+      if (ctx.path.startsWith("/verify-email")) {
+        const userId =
+          ctx.context.newSession?.user.id ??
+          (ctx.context.returned &&
+          typeof ctx.context.returned === "object" &&
+          "user" in ctx.context.returned
+            ? String((ctx.context.returned as { user?: { id?: string } }).user?.id ?? "")
+            : "")
+        if (userId) {
+          const account = await getAccountByUserId(userId)
+          if (account && account.status === "unverified") {
+            await applyVerificationAfterEmail(account)
+            await writeAudit({
+              actorAccountId: account.id,
+              actorUserId: userId,
+              action: "auth.email_verified",
+              entityType: "account",
+              entityId: account.id,
+            })
+          }
+        }
       }
     }),
   },

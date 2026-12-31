@@ -1,9 +1,17 @@
 import Link from "next/link"
 import { getSchoolConfig } from "@/server/config/school"
+import { getSetting } from "@/server/services/settings"
 import { PublicShell } from "@/ui/public-shell"
+import { RegisterForm } from "@/ui/register-form"
 
-export default function RegisterPage() {
+export default async function RegisterPage() {
   const school = getSchoolConfig()
+  let employerSignup = school.publicEmployerSignup
+  try {
+    employerSignup = employerSignup && Boolean(await getSetting("publicEmployerSelfRegistration"))
+  } catch {
+    employerSignup = school.publicEmployerSignup
+  }
 
   return (
     <PublicShell>
@@ -11,15 +19,15 @@ export default function RegisterPage() {
         {school.auth.registerTitle}
       </h1>
       <p className="mt-4 max-w-xl text-lg">{school.auth.registerSubtitle}</p>
-      <p className="mt-6 max-w-xl rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-5">
-        Public registration opens in the identity phase. Staff accounts are created by an
-        administrator. If you already have an account, sign in.
+      <p className="mt-3 max-w-xl">
+        Read the <Link href="/privacy" className="underline">privacy notice</Link> before you
+        register. Staff accounts are invited by an administrator.
       </p>
-      <p className="mt-4">
-        <Link href="/login" className="underline">
-          Sign in
-        </Link>
-      </p>
+      <RegisterForm
+        departments={school.departments}
+        levels={school.levels}
+        employerSignup={employerSignup}
+      />
     </PublicShell>
   )
 }
