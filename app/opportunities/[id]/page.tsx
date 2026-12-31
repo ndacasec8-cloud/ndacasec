@@ -3,6 +3,7 @@ import { getPortalSession } from "@/server/auth/session"
 import { getPublicOpportunity } from "@/server/services/opportunities"
 import { ApplyForm } from "@/ui/apply-form"
 import { PublicShell } from "@/ui/public-shell"
+import { SaveJobButton } from "@/ui/save-job-button"
 
 export default async function OpportunityDetailPage({
   params,
@@ -47,6 +48,7 @@ export default async function OpportunityDetailPage({
           <dd>{detail.listing.applicationInstructions}</dd>
         </div>
       </dl>
+      {canApply ? <SaveJobButton opportunityId={detail.listing.id} /> : null}
       {canApply ? <ApplyForm opportunityId={detail.listing.id} /> : null}
     </PublicShell>
   )

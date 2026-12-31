@@ -32,6 +32,7 @@ export type SchoolConfig = {
   departments: string[]
   levels: string[]
   gradingScale: string
+  industrialTrainingLabel: string
   roleLabels: {
     student: string
     alumni: string
@@ -102,6 +103,7 @@ export const schoolConfig: SchoolConfig = {
   ],
   levels: ["100", "200", "300", "400", "500"],
   gradingScale: "5.00",
+  industrialTrainingLabel: "SIWES",
   roleLabels: {
     student: "Student",
     alumni: "Alumni",
