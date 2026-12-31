@@ -11,7 +11,13 @@ export default async function AlumniHomePage() {
       {session?.account.status === "pending_verification" || session?.account.status === "rejected" ? (
         <PendingVerification />
       ) : (
-        <p>Your graduate workspace is ready. Directory, mentoring, and outcomes open in later phases.</p>
+        <p>
+          Your graduate workspace is ready.{" "}
+          <a href="/alumni/profile" className="underline">
+            Complete your profile
+          </a>
+          .
+        </p>
       )}
     </RoleShell>
   )

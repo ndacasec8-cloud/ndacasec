@@ -31,6 +31,7 @@ export type SchoolConfig = {
   nav: NavItem[]
   departments: string[]
   levels: string[]
+  gradingScale: string
   roleLabels: {
     student: string
     alumni: string
@@ -100,6 +101,7 @@ export const schoolConfig: SchoolConfig = {
     "Arts",
   ],
   levels: ["100", "200", "300", "400", "500"],
+  gradingScale: "5.00",
   roleLabels: {
     student: "Student",
     alumni: "Alumni",
