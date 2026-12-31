@@ -1,0 +1,32 @@
+import { getEmailTransport } from "@/server/email"
+import { genericNoticeEmail } from "@/server/email/templates"
+import type { JobPayload } from "@/server/jobs/queue"
+
+export const handleJob = async (jobType: string, payload: JobPayload): Promise<void> => {
+  if (jobType !== "send_email") {
+    throw new Error(`Unknown job type ${jobType}`)
+  }
+  const to = String(payload.to ?? "")
+  const title = String(payload.title ?? "")
+  const body = String(payload.body ?? "")
+  const href = payload.href ? String(payload.href) : undefined
+  if (!to || !title) {
+    throw new Error("Email job payload is incomplete")
+  }
+  const template = genericNoticeEmail(title, body, href)
+  if (payload.subject) {
+    template.subject = String(payload.subject)
+  }
+  if (payload.text) {
+    template.text = String(payload.text)
+  }
+  if (payload.html) {
+    template.html = String(payload.html)
+  }
+  await getEmailTransport().send({
+    to,
+    subject: template.subject,
+    text: template.text,
+    html: template.html,
+  })
+}

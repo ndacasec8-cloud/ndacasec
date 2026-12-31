@@ -1,0 +1,30 @@
+import Link from "next/link"
+import { getSchoolConfig } from "@/server/config/school"
+import { requirePagePermission } from "@/server/auth/page-guards"
+import { RoleShell } from "@/ui/role-shell"
+
+export default async function AdminHomePage() {
+  const session = await requirePagePermission("admin.access")
+  const school = getSchoolConfig()
+  return (
+    <RoleShell title={school.dashboard.adminTitle}>
+      <p>Centre operations for {session.account.fullName}.</p>
+      <ul className="mt-4 list-disc pl-5">
+        {session.permissions.includes("audit.read") ? (
+          <li>
+            <Link href="/admin/audit" className="underline">
+              Audit trail
+            </Link>
+          </li>
+        ) : null}
+        {session.permissions.includes("settings.read") ? (
+          <li>
+            <Link href="/system/settings" className="underline">
+              System settings
+            </Link>
+          </li>
+        ) : null}
+      </ul>
+    </RoleShell>
+  )
+}

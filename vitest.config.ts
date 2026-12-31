@@ -1,9 +1,18 @@
+import path from "node:path"
 import { defineConfig } from "vitest/config"
 
 export default defineConfig({
+  resolve: {
+    alias: {
+      "@": path.resolve(__dirname, "."),
+    },
+  },
   test: {
     environment: "node",
     include: ["**/*.test.ts"],
     exclude: ["node_modules", "CASEC-main", ".next"],
+    setupFiles: ["./test/setup.ts"],
+    fileParallelism: false,
+    testTimeout: 30000,
   },
 })

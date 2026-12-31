@@ -1,0 +1,162 @@
+import { createHash } from "node:crypto"
+import { eq } from "drizzle-orm"
+import { getDb } from "@/server/db/client"
+import { documents } from "@/server/db/schema"
+import { getObjectStore } from "@/server/files"
+import {
+  detectFileKind,
+  isDocumentKind,
+  isImageKind,
+  kindMatchesContentType,
+} from "@/server/files/signatures"
+import { writeAudit } from "@/server/services/audit"
+import { getSetting } from "@/server/services/settings"
+
+const ALLOWED_PURPOSES = new Set(["account_document", "profile_image"])
+
+const sanitizeFilename = (filename: string): string =>
+  filename.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 120)
+
+export const requestUpload = async (input: {
+  ownerAccountId: string
+  actorUserId: string
+  filename: string
+  contentType: string
+  byteSize: number
+  purpose: string
+}) => {
+  if (!ALLOWED_PURPOSES.has(input.purpose)) {
+    throw new Error("Unsupported document purpose")
+  }
+  const isImage = input.purpose === "profile_image"
+  const maxBytes = isImage
+    ? Number(await getSetting("imageMaxBytes"))
+    : Number(await getSetting("documentMaxBytes"))
+  if (input.byteSize <= 0 || input.byteSize > maxBytes) {
+    throw new Error("File size is outside the allowed limit")
+  }
+  const allowedTypes = isImage
+    ? ["image/jpeg", "image/png", "image/webp"]
+    : [
+        "application/pdf",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      ]
+  if (!allowedTypes.includes(input.contentType)) {
+    throw new Error("File type is not allowed")
+  }
+
+  const db = getDb()
+  const filename = sanitizeFilename(input.filename)
+  const [created] = await db
+    .insert(documents)
+    .values({
+      ownerAccountId: input.ownerAccountId,
+      purpose: input.purpose,
+      objectKey: "pending",
+      originalFilename: filename,
+      contentType: input.contentType,
+      byteSize: input.byteSize,
+      status: "pending",
+    })
+    .returning()
+
+  const objectKey = `${input.purpose}/${input.ownerAccountId}/${created.id}/${filename}`
+  await db
+    .update(documents)
+    .set({ objectKey, updatedAt: new Date() })
+    .where(eq(documents.id, created.id))
+
+  const signed = await getObjectStore().signUpload(objectKey, input.contentType, 120)
+  await writeAudit({
+    actorAccountId: input.ownerAccountId,
+    actorUserId: input.actorUserId,
+    action: "document.upload_granted",
+    entityType: "document",
+    entityId: created.id,
+    newValue: { purpose: input.purpose, contentType: input.contentType, byteSize: input.byteSize },
+  })
+  return { documentId: created.id, upload: signed }
+}
+
+export const completeUpload = async (input: {
+  documentId: string
+  actorAccountId: string
+  actorUserId: string
+  canReadAny: boolean
+}) => {
+  const db = getDb()
+  const [document] = await db.select().from(documents).where(eq(documents.id, input.documentId))
+  if (!document) {
+    throw new Error("Document not found")
+  }
+  if (document.ownerAccountId !== input.actorAccountId && !input.canReadAny) {
+    throw new Error("Document not found")
+  }
+  const bytes = await getObjectStore().get(document.objectKey)
+  if (!bytes) {
+    throw new Error("Uploaded file was not found in storage")
+  }
+  if (bytes.byteLength !== document.byteSize) {
+    await db
+      .update(documents)
+      .set({ status: "rejected", updatedAt: new Date() })
+      .where(eq(documents.id, document.id))
+    throw new Error("Uploaded file size does not match the grant")
+  }
+  const kind = detectFileKind(bytes)
+  const imagePurpose = document.purpose === "profile_image"
+  const typeOk = imagePurpose ? isImageKind(kind) : isDocumentKind(kind)
+  if (!typeOk || !kindMatchesContentType(kind, document.contentType)) {
+    await db
+      .update(documents)
+      .set({ status: "rejected", updatedAt: new Date() })
+      .where(eq(documents.id, document.id))
+    throw new Error("File signature does not match an allowed type")
+  }
+  const checksum = createHash("sha256").update(bytes).digest("hex")
+  await db
+    .update(documents)
+    .set({ status: "ready", checksum, updatedAt: new Date() })
+    .where(eq(documents.id, document.id))
+  await writeAudit({
+    actorAccountId: input.actorAccountId,
+    actorUserId: input.actorUserId,
+    action: "document.upload_completed",
+    entityType: "document",
+    entityId: document.id,
+    newValue: { checksum, status: "ready" },
+  })
+  return { documentId: document.id, checksum }
+}
+
+export const requestDownload = async (input: {
+  documentId: string
+  actorAccountId: string
+  actorUserId: string
+  canReadAny: boolean
+}) => {
+  const db = getDb()
+  const [document] = await db.select().from(documents).where(eq(documents.id, input.documentId))
+  if (!document || document.status !== "ready") {
+    throw new Error("Document not found")
+  }
+  if (document.ownerAccountId !== input.actorAccountId && !input.canReadAny) {
+    await writeAudit({
+      actorAccountId: input.actorAccountId,
+      actorUserId: input.actorUserId,
+      action: "document.access_denied",
+      entityType: "document",
+      entityId: input.documentId,
+    })
+    throw new Error("Document not found")
+  }
+  const signed = await getObjectStore().signDownload(document.objectKey, 60)
+  await writeAudit({
+    actorAccountId: input.actorAccountId,
+    actorUserId: input.actorUserId,
+    action: "document.access",
+    entityType: "document",
+    entityId: document.id,
+  })
+  return { download: signed, filename: document.originalFilename }
+}

@@ -1,0 +1,46 @@
+import { NextResponse } from "next/server"
+import { AuthError } from "@/server/auth/session"
+import { getAppUrl } from "@/server/config/env"
+import { log } from "@/server/log"
+
+export const jsonError = (message: string, status: number) =>
+  NextResponse.json({ error: message }, { status })
+
+export const handleRouteError = (error: unknown) => {
+  if (error instanceof AuthError) {
+    return jsonError(error.message, error.status)
+  }
+  const message = error instanceof Error ? error.message : "Request failed"
+  if (
+    message === "Document not found" ||
+    message === "Account not found" ||
+    message === "Module is turned off"
+  ) {
+    return jsonError(message, message === "Module is turned off" ? 404 : 404)
+  }
+  if (
+    message.includes("invalid") ||
+    message.includes("not allowed") ||
+    message.includes("outside") ||
+    message.includes("signature") ||
+    message.includes("Unknown") ||
+    message.includes("Unsupported") ||
+    message.includes("does not match") ||
+    message.includes("must keep")
+  ) {
+    return jsonError(message, 400)
+  }
+  log.error("route.error", { error: message })
+  return jsonError("Request failed", 500)
+}
+
+export const assertSameOrigin = (request: Request) => {
+  const origin = request.headers.get("origin")
+  if (!origin) {
+    return
+  }
+  const allowed = new URL(getAppUrl()).origin
+  if (origin !== allowed) {
+    throw new AuthError("Forbidden", 403)
+  }
+}
