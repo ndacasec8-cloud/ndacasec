@@ -29,6 +29,14 @@ export default async function AlumniHomePage() {
           <Link href="/recommendations" className="underline">
             Recommendations
           </Link>
+          {" · "}
+          <Link href="/cv" className="underline">
+            CV builder
+          </Link>
+          {" · "}
+          <Link href="/cv-clinic" className="underline">
+            CV clinic
+          </Link>
           .
         </p>
       )}

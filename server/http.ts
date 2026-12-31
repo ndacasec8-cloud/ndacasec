@@ -19,6 +19,26 @@ export const handleRouteError = (error: unknown) => {
     message === "Organisation not found" ||
     message === "Application not found" ||
     message === "Interview not found" ||
+    message === "Booking not found" ||
+    message === "CV not found" ||
+    message === "Clinic case not found" ||
+    message === "Follow-up not found" ||
+    message === "Case notes are not available" ||
+    message === "At-risk flags are not available" ||
+    message === "Clinic review is not available" ||
+    message === "SIWES record not found" ||
+    message === "Season not found" ||
+    message === "Directory not found" ||
+    message === "Mentoring request not found" ||
+    message === "Outcome survey not found" ||
+    message === "Readiness score not found" ||
+    message === "Content not found" ||
+    message === "Resource not found" ||
+    message === "Dashboard not found" ||
+    message === "Report not found" ||
+    message === "Privacy request not found" ||
+    message === "Import not found" ||
+    message === "Overlay not found" ||
     message === "Module is turned off"
   ) {
     return jsonError(message, message === "Module is turned off" ? 404 : 404)
@@ -54,7 +74,11 @@ export const handleRouteError = (error: unknown) => {
     message.includes("final decision") ||
     message.includes("turned off") ||
     message.includes("shortlisted") ||
-    message.includes("status change")
+    message.includes("status change") ||
+    message.includes("already booked") ||
+    message.includes("notice period") ||
+    message.includes("turned off") ||
+    message.includes("season is closed")
   ) {
     return jsonError(message, 400)
   }
@@ -64,11 +88,15 @@ export const handleRouteError = (error: unknown) => {
 
 export const assertSameOrigin = (request: Request) => {
   const origin = request.headers.get("origin")
-  if (!origin) {
-    return
-  }
+  const referer = request.headers.get("referer")
   const allowed = new URL(getAppUrl()).origin
-  if (origin !== allowed) {
+  if (!origin && !referer) {
+    throw new AuthError("Forbidden", 403)
+  }
+  if (origin && origin !== allowed) {
+    throw new AuthError("Forbidden", 403)
+  }
+  if (!origin && referer && !referer.startsWith(allowed)) {
     throw new AuthError("Forbidden", 403)
   }
 }

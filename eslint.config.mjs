@@ -5,7 +5,7 @@ import nextTs from "eslint-config-next/typescript"
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
-  globalIgnores([".next/**", "node_modules/**", "CASEC-main/**"]),
+  globalIgnores([".next/**", "node_modules/**"]),
 ])
 
 export default eslintConfig

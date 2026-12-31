@@ -182,6 +182,8 @@ export const submitApplication = async (input: {
   if (listing.status !== "approved") {
     throw new Error("This listing is not open for applications")
   }
+  const { assertSeasonAllowsApplication } = await import("@/server/services/seasons")
+  await assertSeasonAllowsApplication(input.account, listing.id)
   const deadlinePassed = listing.deadline.getTime() <= Date.now()
   if (deadlinePassed) {
     const exception = await hasDeadlineException(listing.id, input.account.id)

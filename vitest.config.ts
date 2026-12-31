@@ -10,7 +10,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["**/*.test.ts"],
-    exclude: ["node_modules", "CASEC-main", ".next"],
+    exclude: ["node_modules", ".next"],
     setupFiles: ["./test/setup.ts"],
     fileParallelism: false,
     testTimeout: 30000,

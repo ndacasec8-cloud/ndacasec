@@ -29,10 +29,18 @@ export const NOTIFICATION_CATALOGUE = {
   "saved.deadline": { category: "saved_job", essential: false, email: true },
   "recommendation.ready": { category: "recommendation", essential: false, email: false },
   "counselling.booked": { category: "counselling", essential: true, email: true },
+  "counselling.approved": { category: "counselling", essential: true, email: true },
+  "counselling.rejected": { category: "counselling", essential: true, email: true },
+  "counselling.rescheduled": { category: "counselling", essential: true, email: true },
+  "counselling.cancelled": { category: "counselling", essential: true, email: true },
+  "counselling.completed": { category: "counselling", essential: true, email: true },
   "counselling.reminder": { category: "counselling", essential: true, email: true },
   "clinic.decision": { category: "clinic", essential: true, email: true },
   "siwes.status": { category: "siwes", essential: true, email: true },
   "survey.outcome": { category: "survey", essential: true, email: true },
+  "content.published": { category: "content", essential: false, email: false },
+  "privacy.updated": { category: "privacy", essential: true, email: true },
+  "import.invited": { category: "verification", essential: true, email: true },
   "kernel.test": { category: "system", essential: true, email: true },
 } as const
 
