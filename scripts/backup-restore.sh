@@ -14,6 +14,8 @@ fi
 export PGPASSWORD="${PGPASSWORD:-casec}"
 DUMP="$OUT_DIR/casec-$STAMP.sql"
 pg_dump "$DATABASE_URL" --no-owner --format=plain > "$DUMP"
+# Newer dump clients emit SET transaction_timeout, which PostgreSQL 16 rejects.
+sed -i '/^SET transaction_timeout/d' "$DUMP"
 echo "Wrote $DUMP"
 
 if [[ "${1:-}" == "--restore-test" ]]; then
