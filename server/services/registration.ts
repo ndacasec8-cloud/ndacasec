@@ -13,7 +13,7 @@ import {
   users,
 } from "@/server/db/schema"
 import { writeAudit } from "@/server/services/audit"
-import { notifyRecipient } from "@/server/services/notifications"
+import { notifyAdministrators, notifyRecipient } from "@/server/services/notifications"
 import { getSetting } from "@/server/services/settings"
 
 const PRIVACY_VERSION = "draft-1"
@@ -136,6 +136,13 @@ export const registerStudent = async (input: {
     href: "/verify-email",
     sendEmail: false,
   })
+  await notifyAdministrators({
+    eventType: "admin.registration",
+    entityId: account.id,
+    title: "New registration",
+    body: "A student account was registered.",
+    href: "/admin/users",
+  })
   return { accountId: account.id }
 }
 
@@ -194,6 +201,23 @@ export const registerAlumni = async (input: {
     newValue: { role: "alumni" },
   })
   await sendVerification(account.email)
+  await notifyRecipient({
+    recipientAccountId: account.id,
+    recipientEmail: account.email,
+    eventType: "registration.received",
+    entityId: account.id,
+    title: "Registration received",
+    body: "Verify your email to continue.",
+    href: "/verify-email",
+    sendEmail: false,
+  })
+  await notifyAdministrators({
+    eventType: "admin.registration",
+    entityId: account.id,
+    title: "New registration",
+    body: "An alumni account was registered.",
+    href: "/admin/users",
+  })
   return { accountId: account.id }
 }
 
@@ -270,6 +294,23 @@ export const registerEmployer = async (input: {
     newValue: { role: "employer", cacNumber: cac },
   })
   await sendVerification(account.email)
+  await notifyRecipient({
+    recipientAccountId: account.id,
+    recipientEmail: account.email,
+    eventType: "registration.received",
+    entityId: account.id,
+    title: "Registration received",
+    body: "Verify your email to continue.",
+    href: "/verify-email",
+    sendEmail: false,
+  })
+  await notifyAdministrators({
+    eventType: "admin.registration",
+    entityId: account.id,
+    title: "New registration",
+    body: "An employer account was registered.",
+    href: "/admin/employers",
+  })
   return { accountId: account.id, organisationId: organisation.id }
 }
 

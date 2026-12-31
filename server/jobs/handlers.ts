@@ -8,6 +8,20 @@ export const handleJob = async (jobType: string, payload: JobPayload): Promise<v
     await expireOpportunities()
     return
   }
+  if (jobType === "deadline_alert") {
+    const { deliverDeadlineAlert } = await import("@/server/services/saved-jobs")
+    await deliverDeadlineAlert({
+      accountId: String(payload.accountId ?? ""),
+      opportunityId: String(payload.opportunityId ?? ""),
+      window: String(payload.window ?? ""),
+    })
+    return
+  }
+  if (jobType === "scan_deadline_alerts") {
+    const { scanDeadlineAlerts } = await import("@/server/services/saved-jobs")
+    await scanDeadlineAlerts()
+    return
+  }
   if (jobType !== "send_email") {
     throw new Error(`Unknown job type ${jobType}`)
   }

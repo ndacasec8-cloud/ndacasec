@@ -543,6 +543,59 @@ export const interviews = pgTable(
   ],
 )
 
+export const savedOpportunities = pgTable(
+  "saved_opportunities",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    opportunityId: uuid("opportunity_id")
+      .notNull()
+      .references(() => opportunities.id, { onDelete: "cascade" }),
+    ...timestamps,
+  },
+  (table) => [
+    unique("saved_opportunities_pair_uidx").on(table.accountId, table.opportunityId),
+    index("saved_opportunities_account_idx").on(table.accountId, table.createdAt),
+  ],
+)
+
+export const recommendations = pgTable(
+  "recommendations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    opportunityId: uuid("opportunity_id")
+      .notNull()
+      .references(() => opportunities.id, { onDelete: "cascade" }),
+    score: integer("score").notNull().default(0),
+    reasons: jsonb("reasons").notNull().default([]),
+    dismissed: boolean("dismissed").notNull().default(false),
+    ...timestamps,
+  },
+  (table) => [
+    unique("recommendations_pair_uidx").on(table.accountId, table.opportunityId),
+    index("recommendations_account_idx").on(table.accountId, table.dismissed, table.score),
+  ],
+)
+
+export const notificationPreferences = pgTable(
+  "notification_preferences",
+  {
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    eventCategory: text("event_category").notNull(),
+    emailEnabled: boolean("email_enabled").notNull().default(true),
+    inAppEnabled: boolean("in_app_enabled").notNull().default(true),
+    ...timestamps,
+  },
+  (table) => [primaryKey({ columns: [table.accountId, table.eventCategory] })],
+)
+
 export const deadlineExceptions = pgTable(
   "deadline_exceptions",
   {
@@ -605,4 +658,7 @@ export const schema = {
   applicationEvents,
   interviews,
   deadlineExceptions,
+  savedOpportunities,
+  recommendations,
+  notificationPreferences,
 }

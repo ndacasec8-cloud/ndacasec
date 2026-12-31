@@ -29,7 +29,7 @@ export const claimDueJobs = async (limit = 10) => {
     .select()
     .from(notificationJobs)
     .where(
-      and(eq(notificationJobs.status, "pending"), lte(notificationJobs.nextRunAt, new Date())),
+      and(eq(notificationJobs.status, "pending"), lte(notificationJobs.nextRunAt, sql`now()`)),
     )
     .limit(limit)
 

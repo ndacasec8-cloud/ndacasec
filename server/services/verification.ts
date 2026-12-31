@@ -15,7 +15,7 @@ import {
   parseCsv,
 } from "@/server/identity/csv"
 import { writeAudit } from "@/server/services/audit"
-import { notifyRecipient } from "@/server/services/notifications"
+import { notifyAdministrators, notifyRecipient } from "@/server/services/notifications"
 import { getSetting } from "@/server/services/settings"
 import type { PortalAccount } from "@/server/services/accounts"
 
@@ -244,6 +244,13 @@ export const attachEvidence = async (account: PortalAccount, documentId: string)
     entityId: account.id,
     newValue: { documentId },
   })
+  await notifyAdministrators({
+    eventType: "admin.verification",
+    entityId: account.id,
+    title: "Verification evidence submitted",
+    body: "A pending account uploaded verification evidence.",
+    href: "/admin/verification",
+  })
 }
 
 export const listPendingCases = async () => {
@@ -304,6 +311,13 @@ export const reviewCase = async (input: {
           : `Your account verification was rejected. ${input.reason}`,
       href: "/account",
       sendEmail: true,
+    })
+    await notifyAdministrators({
+      eventType: "admin.verification",
+      entityId: current.id,
+      title: "Verification reviewed",
+      body: `A verification case was ${input.decision}.`,
+      href: "/admin/verification",
     })
   }
 

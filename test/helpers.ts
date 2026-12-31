@@ -7,6 +7,9 @@ export const resetKernelTables = async () => {
   const db = getDb()
   await db.execute(sql`
     TRUNCATE TABLE
+      notification_preferences,
+      recommendations,
+      saved_opportunities,
       deadline_exceptions,
       interviews,
       application_events,
