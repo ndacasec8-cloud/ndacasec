@@ -1,6 +1,7 @@
 import {
   bigint,
   boolean,
+  date,
   index,
   integer,
   jsonb,
@@ -436,6 +437,7 @@ export const opportunities = pgTable(
     eligibility: jsonb("eligibility").notNull().default({}),
     status: text("status").notNull(),
     rejectionReason: text("rejection_reason"),
+    seasonId: uuid("season_id"),
     ...timestamps,
   },
   (table) => [
@@ -763,6 +765,271 @@ export const cvClinicEvents = pgTable(
   (table) => [index("cv_clinic_events_case_idx").on(table.caseId, table.createdAt)],
 )
 
+export const siwesPlacements = pgTable(
+  "siwes_placements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    studentAccountId: uuid("student_account_id")
+      .notNull()
+      .references(() => accounts.id),
+    organisationName: text("organisation_name").notNull(),
+    organisationId: uuid("organisation_id").references(() => organisations.id),
+    supervisorName: text("supervisor_name"),
+    startsOn: date("starts_on"),
+    endsOn: date("ends_on"),
+    sessionLabel: text("session_label"),
+    status: text("status").notNull(),
+    evaluatorAccountId: uuid("evaluator_account_id").references(() => accounts.id),
+    remarks: text("remarks"),
+    requestDocumentId: uuid("request_document_id").references(() => documents.id),
+    placementDocumentId: uuid("placement_document_id").references(() => documents.id),
+    reportDocumentId: uuid("report_document_id").references(() => documents.id),
+    ...timestamps,
+  },
+  (table) => [
+    index("siwes_placements_student_idx").on(table.studentAccountId, table.createdAt),
+    index("siwes_placements_status_idx").on(table.status, table.sessionLabel),
+  ],
+)
+
+export const siwesLogEntries = pgTable("siwes_log_entries", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  placementId: uuid("placement_id")
+    .notNull()
+    .references(() => siwesPlacements.id, { onDelete: "cascade" }),
+  entryDate: date("entry_date").notNull(),
+  activity: text("activity").notNull(),
+  ...timestamps,
+})
+
+export const siwesMidpoints = pgTable("siwes_midpoints", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  placementId: uuid("placement_id")
+    .notNull()
+    .unique()
+    .references(() => siwesPlacements.id, { onDelete: "cascade" }),
+  studentComment: text("student_comment"),
+  reviewerComment: text("reviewer_comment"),
+  studentDone: boolean("student_done").notNull().default(false),
+  reviewerDone: boolean("reviewer_done").notNull().default(false),
+  ...timestamps,
+})
+
+export const siwesEvaluations = pgTable("siwes_evaluations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  placementId: uuid("placement_id")
+    .notNull()
+    .unique()
+    .references(() => siwesPlacements.id, { onDelete: "cascade" }),
+  evaluatorAccountId: uuid("evaluator_account_id").references(() => accounts.id),
+  score: integer("score"),
+  comments: text("comments").notNull(),
+  documentId: uuid("document_id").references(() => documents.id),
+  ...timestamps,
+})
+
+export const traineeSeasons = pgTable("trainee_seasons", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+  eligibility: jsonb("eligibility").notNull().default({}),
+  status: text("status").notNull(),
+  createdBy: uuid("created_by")
+    .notNull()
+    .references(() => accounts.id),
+  ...timestamps,
+})
+
+export const traineeSeasonEmployers = pgTable(
+  "trainee_season_employers",
+  {
+    seasonId: uuid("season_id")
+      .notNull()
+      .references(() => traineeSeasons.id, { onDelete: "cascade" }),
+    organisationId: uuid("organisation_id")
+      .notNull()
+      .references(() => organisations.id, { onDelete: "cascade" }),
+  },
+  (table) => [primaryKey({ columns: [table.seasonId, table.organisationId] })],
+)
+
+export const directoryEntries = pgTable("directory_entries", {
+  accountId: uuid("account_id")
+    .primaryKey()
+    .references(() => accounts.id, { onDelete: "cascade" }),
+  optedIn: boolean("opted_in").notNull().default(false),
+  visibleFields: jsonb("visible_fields")
+    .notNull()
+    .default(["fullName", "graduationYear", "department"]),
+  allowContact: boolean("allow_contact").notNull().default(false),
+  mentoringAvailable: boolean("mentoring_available").notNull().default(false),
+  hiddenByStaff: boolean("hidden_by_staff").notNull().default(false),
+  sector: text("sector"),
+  ...timestamps,
+})
+
+export const mentoringRequests = pgTable("mentoring_requests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  mentorAccountId: uuid("mentor_account_id")
+    .notNull()
+    .references(() => accounts.id),
+  requesterAccountId: uuid("requester_account_id")
+    .notNull()
+    .references(() => accounts.id),
+  message: text("message").notNull(),
+  status: text("status").notNull(),
+  scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
+  ...timestamps,
+})
+
+export const mentoringReports = pgTable("mentoring_reports", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  mentoringRequestId: uuid("mentoring_request_id").references(() => mentoringRequests.id),
+  directoryAccountId: uuid("directory_account_id").references(() => accounts.id),
+  reporterAccountId: uuid("reporter_account_id")
+    .notNull()
+    .references(() => accounts.id),
+  reason: text("reason").notNull(),
+  status: text("status").notNull(),
+  ...timestamps,
+})
+
+export const outcomeSurveys = pgTable(
+  "outcome_surveys",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    wave: text("wave").notNull(),
+    opensAt: timestamp("opens_at", { withTimezone: true }).notNull(),
+    closesAt: timestamp("closes_at", { withTimezone: true }).notNull(),
+    destination: text("destination"),
+    organisationName: text("organisation_name"),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [unique("outcome_surveys_wave_uidx").on(table.accountId, table.wave)],
+)
+
+export const readinessScores = pgTable("readiness_scores", {
+  accountId: uuid("account_id")
+    .primaryKey()
+    .references(() => accounts.id, { onDelete: "cascade" }),
+  score: integer("score").notNull(),
+  components: jsonb("components").notNull(),
+  missingActions: jsonb("missing_actions").notNull().default([]),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const events = pgTable(
+  "events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    location: text("location").notNull(),
+    categorySlug: text("category_slug"),
+    organiser: text("organiser").notNull(),
+    recordingUrl: text("recording_url"),
+    summary: text("summary"),
+    status: text("status").notNull(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => accounts.id),
+    ...timestamps,
+  },
+  (table) => [index("events_status_idx").on(table.status, table.startsAt)],
+)
+
+export const resources = pgTable(
+  "resources",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    categorySlug: text("category_slug"),
+    externalUrl: text("external_url"),
+    documentId: uuid("document_id").references(() => documents.id),
+    downloadCount: integer("download_count").notNull().default(0),
+    status: text("status").notNull(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => accounts.id),
+    ...timestamps,
+  },
+  (table) => [index("resources_status_idx").on(table.status, table.createdAt)],
+)
+
+export const contentPages = pgTable("content_pages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  status: text("status").notNull(),
+  updatedBy: uuid("updated_by").references(() => accounts.id),
+  ...timestamps,
+})
+
+export const announcements = pgTable(
+  "announcements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    audience: text("audience").notNull(),
+    status: text("status").notNull(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => accounts.id),
+    ...timestamps,
+  },
+  (table) => [index("announcements_status_idx").on(table.status, table.audience)],
+)
+
+export const overlayConfig = pgTable("overlay_config", {
+  id: text("id").primaryKey().default("school"),
+  payload: jsonb("payload").notNull().default({}),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by").references(() => accounts.id),
+})
+
+export const statusLabels = pgTable("status_labels", {
+  statusKey: text("status_key").primaryKey(),
+  label: text("label").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const privacyRequests = pgTable(
+  "privacy_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id),
+    kind: text("kind").notNull(),
+    details: text("details"),
+    status: text("status").notNull(),
+    outcome: text("outcome"),
+    handledBy: uuid("handled_by").references(() => accounts.id),
+    ...timestamps,
+  },
+  (table) => [index("privacy_requests_status_idx").on(table.status, table.createdAt)],
+)
+
+export const passwordSetupTokens = pgTable("password_setup_tokens", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  accountId: uuid("account_id")
+    .notNull()
+    .references(() => accounts.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+})
+
 export const schema = {
   user: users,
   session: sessions,
@@ -812,4 +1079,23 @@ export const schema = {
   cvs,
   cvClinicCases,
   cvClinicEvents,
+  siwesPlacements,
+  siwesLogEntries,
+  siwesMidpoints,
+  siwesEvaluations,
+  traineeSeasons,
+  traineeSeasonEmployers,
+  directoryEntries,
+  mentoringRequests,
+  mentoringReports,
+  outcomeSurveys,
+  readinessScores,
+  events,
+  resources,
+  contentPages,
+  announcements,
+  overlayConfig,
+  statusLabels,
+  privacyRequests,
+  passwordSetupTokens,
 }

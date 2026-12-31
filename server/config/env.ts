@@ -1,6 +1,5 @@
-
 const required = (name: string): string => {
-  const value = process.env[name]
+  const value = process.env[name]?.trim()
   if (!value) {
     throw new Error(`Missing required environment variable ${name}`)
   }
@@ -35,14 +34,31 @@ export const getEmailTransportMode = (): "resend" | "memory" => {
   return mode
 }
 
-export const getR2Config = () => ({
-  accountId: required("R2_ACCOUNT_ID"),
-  accessKeyId: required("R2_ACCESS_KEY_ID"),
-  secretAccessKey: required("R2_SECRET_ACCESS_KEY"),
-  bucket: required("R2_BUCKET"),
-})
+export const getR2Config = () => {
+  const accountId = required("R2_ACCOUNT_ID")
+  const endpoint = process.env.R2_ENDPOINT?.trim() || `https://${accountId}.r2.cloudflarestorage.com`
+  return {
+    accountId,
+    accessKeyId: required("R2_ACCESS_KEY_ID"),
+    secretAccessKey: required("R2_SECRET_ACCESS_KEY"),
+    bucket: required("R2_BUCKET"),
+    endpoint,
+  }
+}
 
 export const getResendConfig = () => ({
   apiKey: required("RESEND_API_KEY"),
   from: required("EMAIL_FROM"),
 })
+
+export const validateRuntimeEnv = (): void => {
+  required("APP_URL")
+  getDatabaseUrl()
+  getAuthSecret()
+  if (getObjectStoreMode() === "r2") {
+    getR2Config()
+  }
+  if (getEmailTransportMode() === "resend") {
+    getResendConfig()
+  }
+}

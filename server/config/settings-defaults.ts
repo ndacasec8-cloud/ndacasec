@@ -32,6 +32,7 @@ export const SETTING_KEYS = [
   "bookingAutoConfirm",
   "materialIdentityReview",
   "counsellingNoticeHours",
+  "outcomeSurveyWindowDays",
 ] as const
 
 export type SettingKey = (typeof SETTING_KEYS)[number]
@@ -66,6 +67,7 @@ export const DEFAULT_SETTINGS: Record<SettingKey, SettingValue> = {
   bookingAutoConfirm: false,
   materialIdentityReview: false,
   counsellingNoticeHours: 24,
+  outcomeSurveyWindowDays: 60,
 }
 
 export const MODULE_SETTING_KEYS = {

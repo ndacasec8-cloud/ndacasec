@@ -2,7 +2,7 @@
 
 Per-school career services platform. Each school copy uses this template plus a `school/` overlay.
 
-The previous prototype remains in `CASEC-main/` for reference only. Do not deploy that prototype.
+The previous prototype was reference-only and is no longer stored in this repository. Do not revive that codebase.
 
 ## Local run
 
@@ -11,7 +11,7 @@ The previous prototype remains in `CASEC-main/` for reference only. Do not deplo
 3. Install dependencies: `npm install`
 4. Apply schema: `npm run db:migrate`
 5. Seed settings and categories: `npm run db:seed`
-6. Create the first system administrator: set the `BOOTSTRAP_ADMIN_*` variables, then `npm run bootstrap-admin`
+6. Create the first system administrator: set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_NAME`, then `npm run bootstrap-admin`. The administrator receives a one-time setup link.
 7. Start the worker in a second terminal: `npm run worker`
 8. Start the app: `npm run dev`
 9. Open `http://localhost:3000`
@@ -25,7 +25,7 @@ The public shell reads school name, navigation, and colours from the overlay. Co
 - Files: private Cloudflare R2 bucket `casecbucket`
 - Secrets live in Railway or `.env.local`, never in git
 
-Deploy the empty shell by connecting this repository to the Railway testing project, setting the environment variables from `.env.example`, running `npm run db:migrate` and `npm run db:seed`, then `npm run bootstrap-admin`. Start `npm run worker` as a second process in the same project.
+Deploy by connecting this repository to the Railway testing project and setting the environment variables from `.env.example`. `railway.toml` builds with `npm ci --include=dev && npm run build`, starts with `npm run start`, runs `npm run predeploy` before each deploy, and health-checks `/api/health`. Pre-deploy applies migrations, seeds settings, and bootstraps the system administrator once. Create a second Railway service from the same repository with start command `npm run worker` so email and reminder jobs run.
 
 ## Document 01 open-item defaults
 
