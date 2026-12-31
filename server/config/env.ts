@@ -1,3 +1,5 @@
+const isProductionBuild = () => process.env.NEXT_PHASE === "phase-production-build"
+
 const required = (name: string): string => {
   const value = process.env[name]?.trim()
   if (!value) {
@@ -8,9 +10,17 @@ const required = (name: string): string => {
 
 export const getAppUrl = (): string => process.env.APP_URL ?? "http://localhost:3000"
 
-export const getDatabaseUrl = (): string => required("DATABASE_URL")
+export const getDatabaseUrl = (): string => {
+  if (isProductionBuild() && !process.env.DATABASE_URL?.trim()) {
+    return "postgresql://build:build@127.0.0.1:5432/build"
+  }
+  return required("DATABASE_URL")
+}
 
 export const getAuthSecret = (): string => {
+  if (isProductionBuild() && !process.env.BETTER_AUTH_SECRET?.trim()) {
+    return "build-time-placeholder-secret-value-32"
+  }
   const secret = required("BETTER_AUTH_SECRET")
   if (secret.length < 32) {
     throw new Error("BETTER_AUTH_SECRET must be at least 32 characters")

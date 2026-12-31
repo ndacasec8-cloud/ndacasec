@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest"
-import { getR2Config, validateRuntimeEnv } from "@/server/config/env"
+import { getAuthSecret, getR2Config, validateRuntimeEnv } from "@/server/config/env"
 
 const original = { ...process.env }
 
@@ -37,5 +37,13 @@ describe("environment validation", () => {
     process.env.R2_SECRET_ACCESS_KEY = "secret"
     delete process.env.R2_BUCKET
     expect(() => validateRuntimeEnv()).toThrow("Missing required environment variable R2_BUCKET")
+  })
+
+  it("allows a missing auth secret only during the production build", () => {
+    delete process.env.BETTER_AUTH_SECRET
+    process.env.NEXT_PHASE = "phase-production-build"
+    expect(getAuthSecret()).toHaveLength(38)
+    delete process.env.NEXT_PHASE
+    expect(() => getAuthSecret()).toThrow("Missing required environment variable BETTER_AUTH_SECRET")
   })
 })
