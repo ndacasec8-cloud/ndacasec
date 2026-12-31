@@ -923,6 +923,113 @@ export const readinessScores = pgTable("readiness_scores", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 })
 
+export const events = pgTable(
+  "events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    location: text("location").notNull(),
+    categorySlug: text("category_slug"),
+    organiser: text("organiser").notNull(),
+    recordingUrl: text("recording_url"),
+    summary: text("summary"),
+    status: text("status").notNull(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => accounts.id),
+    ...timestamps,
+  },
+  (table) => [index("events_status_idx").on(table.status, table.startsAt)],
+)
+
+export const resources = pgTable(
+  "resources",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    categorySlug: text("category_slug"),
+    externalUrl: text("external_url"),
+    documentId: uuid("document_id").references(() => documents.id),
+    downloadCount: integer("download_count").notNull().default(0),
+    status: text("status").notNull(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => accounts.id),
+    ...timestamps,
+  },
+  (table) => [index("resources_status_idx").on(table.status, table.createdAt)],
+)
+
+export const contentPages = pgTable("content_pages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  status: text("status").notNull(),
+  updatedBy: uuid("updated_by").references(() => accounts.id),
+  ...timestamps,
+})
+
+export const announcements = pgTable(
+  "announcements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    audience: text("audience").notNull(),
+    status: text("status").notNull(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => accounts.id),
+    ...timestamps,
+  },
+  (table) => [index("announcements_status_idx").on(table.status, table.audience)],
+)
+
+export const overlayConfig = pgTable("overlay_config", {
+  id: text("id").primaryKey().default("school"),
+  payload: jsonb("payload").notNull().default({}),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by").references(() => accounts.id),
+})
+
+export const statusLabels = pgTable("status_labels", {
+  statusKey: text("status_key").primaryKey(),
+  label: text("label").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const privacyRequests = pgTable(
+  "privacy_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id),
+    kind: text("kind").notNull(),
+    details: text("details"),
+    status: text("status").notNull(),
+    outcome: text("outcome"),
+    handledBy: uuid("handled_by").references(() => accounts.id),
+    ...timestamps,
+  },
+  (table) => [index("privacy_requests_status_idx").on(table.status, table.createdAt)],
+)
+
+export const passwordSetupTokens = pgTable("password_setup_tokens", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  accountId: uuid("account_id")
+    .notNull()
+    .references(() => accounts.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+})
+
 export const schema = {
   user: users,
   session: sessions,
@@ -983,4 +1090,12 @@ export const schema = {
   mentoringReports,
   outcomeSurveys,
   readinessScores,
+  events,
+  resources,
+  contentPages,
+  announcements,
+  overlayConfig,
+  statusLabels,
+  privacyRequests,
+  passwordSetupTokens,
 }

@@ -13,7 +13,9 @@ export const getAboutContent = () => aboutContent
 export const getContactContent = () => contactContent
 
 export const isModuleEnabled = async (moduleKey: ModuleKey): Promise<boolean> => {
-  const overlayEnabled = schoolConfig.modules[moduleKey]
+  const { getLiveSchoolConfig } = await import("@/server/services/overlay")
+  const live = await getLiveSchoolConfig()
+  const overlayEnabled = live.modules[moduleKey]
   if (!overlayEnabled) {
     return false
   }
@@ -31,7 +33,9 @@ export const isModuleEnabled = async (moduleKey: ModuleKey): Promise<boolean> =>
 
 export const getPublicNav = async (): Promise<NavItem[]> => {
   const items: NavItem[] = []
-  for (const item of schoolConfig.nav) {
+  const { getLiveSchoolConfig } = await import("@/server/services/overlay")
+  const live = await getLiveSchoolConfig()
+  for (const item of live.nav) {
     if (!item.module || (await isModuleEnabled(item.module))) {
       items.push(item)
     }

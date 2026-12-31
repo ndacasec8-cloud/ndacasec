@@ -4,7 +4,7 @@ These rules apply to every later implementation run. Documents 01–04 in `docs/
 
 ## Product and architecture
 
-- Build the rewrite on this template. `CASEC-main/` is campus-wording reference only. Do not reuse its architecture, Supabase client, or Vercel assumptions.
+- Build the rewrite on this template. The former prototype is reference-only and is not part of this repository. Do not reuse its architecture, Supabase client, or Vercel assumptions.
 - Stack: Next.js App Router, React, TypeScript, Tailwind, Postgres, Better Auth, Cloudflare R2, Resend, database-backed jobs.
 - One school per deploy. Core code stays shared. School name, colours, departments, copy, and module flags live in `school/` or database settings.
 - Core files under `app/`, `server/`, `modules/`, `ui/`, and `db/` must not hardcode a school name, campus colour, or department list.

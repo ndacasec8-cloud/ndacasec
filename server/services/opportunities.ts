@@ -344,11 +344,14 @@ export const listAdminOpportunities = async (status?: string) => {
 }
 
 export const listOwnOpportunities = async (account: PortalAccount) => {
+  if (!account.organisationId) {
+    return []
+  }
   const db = getDb()
   return db
     .select()
     .from(opportunities)
-    .where(eq(opportunities.organisationId, account.organisationId ?? ""))
+    .where(eq(opportunities.organisationId, account.organisationId))
     .orderBy(desc(opportunities.createdAt))
 }
 

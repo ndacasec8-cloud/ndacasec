@@ -38,6 +38,9 @@ export const NOTIFICATION_CATALOGUE = {
   "clinic.decision": { category: "clinic", essential: true, email: true },
   "siwes.status": { category: "siwes", essential: true, email: true },
   "survey.outcome": { category: "survey", essential: true, email: true },
+  "content.published": { category: "content", essential: false, email: false },
+  "privacy.updated": { category: "privacy", essential: true, email: true },
+  "import.invited": { category: "verification", essential: true, email: true },
   "kernel.test": { category: "system", essential: true, email: true },
 } as const
 

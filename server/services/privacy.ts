@@ -1,0 +1,149 @@
+import { desc, eq } from "drizzle-orm"
+import { getDb } from "@/server/db/client"
+import {
+  accounts,
+  applications,
+  notifications,
+  privacyRequests,
+  studentProfiles,
+  alumniProfiles,
+} from "@/server/db/schema"
+import { writeAudit } from "@/server/services/audit"
+import { notifyRecipient } from "@/server/services/notifications"
+import type { PortalAccount } from "@/server/services/accounts"
+
+export const submitPrivacyRequest = async (input: {
+  account: PortalAccount
+  kind: "export" | "correction" | "deletion"
+  details?: string
+}) => {
+  const db = getDb()
+  const [created] = await db
+    .insert(privacyRequests)
+    .values({
+      accountId: input.account.id,
+      kind: input.kind,
+      details: input.details ?? null,
+      status: "submitted",
+    })
+    .returning()
+  await writeAudit({
+    actorAccountId: input.account.id,
+    actorUserId: input.account.userId,
+    action: "privacy.requested",
+    entityType: "privacy_request",
+    entityId: created.id,
+    newValue: { kind: input.kind },
+  })
+  return created
+}
+
+export const listOwnPrivacyRequests = async (account: PortalAccount) => {
+  const db = getDb()
+  return db
+    .select()
+    .from(privacyRequests)
+    .where(eq(privacyRequests.accountId, account.id))
+    .orderBy(desc(privacyRequests.createdAt))
+}
+
+export const listPrivacyQueue = async (actor: PortalAccount) => {
+  if (actor.role !== "casec_admin") throw new Error("Privacy request not found")
+  const db = getDb()
+  return db.select().from(privacyRequests).orderBy(desc(privacyRequests.createdAt))
+}
+
+export const exportPersonalData = async (accountId: string) => {
+  const db = getDb()
+  const [account] = await db.select().from(accounts).where(eq(accounts.id, accountId))
+  if (!account) throw new Error("Account not found")
+  const [student] = await db
+    .select()
+    .from(studentProfiles)
+    .where(eq(studentProfiles.accountId, accountId))
+  const [alumni] = await db
+    .select()
+    .from(alumniProfiles)
+    .where(eq(alumniProfiles.accountId, accountId))
+  const apps = await db
+    .select()
+    .from(applications)
+    .where(eq(applications.applicantAccountId, accountId))
+  const notices = await db
+    .select()
+    .from(notifications)
+    .where(eq(notifications.recipientAccountId, accountId))
+  return {
+    account: {
+      fullName: account.fullName,
+      email: account.email,
+      role: account.role,
+      status: account.status,
+      department: account.department,
+    },
+    profile: student ?? alumni ?? null,
+    applications: apps.map((row) => ({ id: row.id, status: row.status })),
+    notifications: notices.map((row) => ({ title: row.title, createdAt: row.createdAt })),
+  }
+}
+
+export const fulfilPrivacyRequest = async (input: {
+  actor: PortalAccount
+  requestId: string
+  decision: "fulfilled" | "rejected"
+  outcome?: string
+}) => {
+  if (input.actor.role !== "casec_admin") throw new Error("Privacy request not found")
+  const db = getDb()
+  const [request] = await db
+    .select()
+    .from(privacyRequests)
+    .where(eq(privacyRequests.id, input.requestId))
+  if (!request) throw new Error("Privacy request not found")
+  let exportPayload: unknown = null
+  if (input.decision === "fulfilled" && request.kind === "export") {
+    exportPayload = await exportPersonalData(request.accountId)
+  }
+  if (input.decision === "fulfilled" && request.kind === "deletion") {
+    await db
+      .update(accounts)
+      .set({
+        status: "deactivated",
+        fullName: "Deleted user",
+        phone: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(accounts.id, request.accountId))
+  }
+  await db
+    .update(privacyRequests)
+    .set({
+      status: input.decision,
+      outcome: input.outcome ?? input.decision,
+      handledBy: input.actor.id,
+      updatedAt: new Date(),
+    })
+    .where(eq(privacyRequests.id, request.id))
+  await writeAudit({
+    actorAccountId: input.actor.id,
+    actorUserId: input.actor.userId,
+    action: "privacy.fulfilled",
+    entityType: "privacy_request",
+    entityId: request.id,
+    newValue: { decision: input.decision, kind: request.kind },
+  })
+  const [subject] = await db.select().from(accounts).where(eq(accounts.id, request.accountId))
+  if (subject) {
+    await notifyRecipient({
+      recipientAccountId: subject.id,
+      recipientEmail: subject.email,
+      eventType: "privacy.updated",
+      entityId: request.id,
+      title: "Privacy request updated",
+      body: `Your ${request.kind} request was ${input.decision}.`,
+      href: "/account",
+      sendEmail: true,
+    })
+  }
+  return { requestId: request.id, exportPayload }
+}
