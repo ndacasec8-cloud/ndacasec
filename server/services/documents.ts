@@ -22,6 +22,7 @@ const ALLOWED_PURPOSES = new Set([
   "company_profile",
   "contact_identification",
   "application_file",
+  "generated_cv",
 ])
 
 const sanitizeFilename = (filename: string): string =>

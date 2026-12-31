@@ -12,7 +12,9 @@ import {
   organisations,
   users,
 } from "@/server/db/schema"
+import { getAccountById } from "@/server/services/accounts"
 import { writeAudit } from "@/server/services/audit"
+import { claimGuestBookings } from "@/server/services/counselling"
 import { notifyAdministrators, notifyRecipient } from "@/server/services/notifications"
 import { getSetting } from "@/server/services/settings"
 
@@ -143,6 +145,8 @@ export const registerStudent = async (input: {
     body: "A student account was registered.",
     href: "/admin/users",
   })
+  const createdStudent = await getAccountById(account.id)
+  if (createdStudent) await claimGuestBookings(createdStudent)
   return { accountId: account.id }
 }
 
@@ -218,6 +222,8 @@ export const registerAlumni = async (input: {
     body: "An alumni account was registered.",
     href: "/admin/users",
   })
+  const createdAlumni = await getAccountById(account.id)
+  if (createdAlumni) await claimGuestBookings(createdAlumni)
   return { accountId: account.id }
 }
 
