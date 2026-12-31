@@ -8,7 +8,11 @@ export const GET = async () => {
   try {
     const sql = getSql()
     await sql`select 1 as ok`
-    return NextResponse.json({ ok: true, database: "up" })
+    return NextResponse.json({
+      ok: true,
+      database: "up",
+      time: new Date().toISOString(),
+    })
   } catch (error) {
     const message = error instanceof Error ? error.message : "unavailable"
     log.error("health.failed", { error: message })

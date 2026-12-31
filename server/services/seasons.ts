@@ -1,0 +1,180 @@
+import { and, eq } from "drizzle-orm"
+import { getDb } from "@/server/db/client"
+import {
+  applications,
+  opportunities,
+  traineeSeasonEmployers,
+  traineeSeasons,
+} from "@/server/db/schema"
+import { writeAudit } from "@/server/services/audit"
+import { requireModule } from "@/server/services/configuration"
+import { checkEligibility } from "@/server/services/opportunities"
+import { getOwnProfile } from "@/server/services/profiles"
+import type { PortalAccount } from "@/server/services/accounts"
+
+export const createSeason = async (input: {
+  actor: PortalAccount
+  name: string
+  startsAt: string
+  endsAt: string
+  eligibility?: Record<string, unknown>
+  organisationIds?: string[]
+}) => {
+  await requireModule("traineeSeasons")
+  if (input.actor.role !== "casec_admin") throw new Error("Season not found")
+  const startsAt = new Date(input.startsAt)
+  const endsAt = new Date(input.endsAt)
+  if (!input.name.trim() || Number.isNaN(startsAt.getTime()) || endsAt <= startsAt) {
+    throw new Error("Season details are invalid")
+  }
+  const db = getDb()
+  const [created] = await db
+    .insert(traineeSeasons)
+    .values({
+      name: input.name.trim(),
+      startsAt,
+      endsAt,
+      eligibility: input.eligibility ?? {},
+      status: "open",
+      createdBy: input.actor.id,
+    })
+    .returning()
+  for (const organisationId of input.organisationIds ?? []) {
+    await db.insert(traineeSeasonEmployers).values({
+      seasonId: created.id,
+      organisationId,
+    })
+  }
+  await writeAudit({
+    actorAccountId: input.actor.id,
+    actorUserId: input.actor.userId,
+    action: "season.created",
+    entityType: "trainee_season",
+    entityId: created.id,
+  })
+  return created
+}
+
+export const attachOpportunityToSeason = async (input: {
+  actor: PortalAccount
+  seasonId: string
+  opportunityId: string
+}) => {
+  await requireModule("traineeSeasons")
+  const db = getDb()
+  const [season] = await db.select().from(traineeSeasons).where(eq(traineeSeasons.id, input.seasonId))
+  if (!season) throw new Error("Season not found")
+  const [listing] = await db
+    .select()
+    .from(opportunities)
+    .where(eq(opportunities.id, input.opportunityId))
+  if (!listing) throw new Error("Opportunity not found")
+  if (input.actor.role === "employer") {
+    if (listing.organisationId !== input.actor.organisationId) {
+      throw new Error("Opportunity not found")
+    }
+    const [member] = await db
+      .select()
+      .from(traineeSeasonEmployers)
+      .where(
+        and(
+          eq(traineeSeasonEmployers.seasonId, season.id),
+          eq(
+            traineeSeasonEmployers.organisationId,
+            input.actor.organisationId ?? "00000000-0000-4000-8000-000000000000",
+          ),
+        ),
+      )
+    if (!member) throw new Error("This employer is not in the season")
+  } else if (input.actor.role !== "casec_admin") {
+    throw new Error("Season not found")
+  }
+  await db
+    .update(opportunities)
+    .set({ seasonId: season.id, updatedAt: new Date() })
+    .where(eq(opportunities.id, listing.id))
+  return { ok: true }
+}
+
+export const closeSeason = async (actor: PortalAccount, seasonId: string) => {
+  await requireModule("traineeSeasons")
+  if (actor.role !== "casec_admin") throw new Error("Season not found")
+  const db = getDb()
+  await db
+    .update(traineeSeasons)
+    .set({ status: "closed", updatedAt: new Date() })
+    .where(eq(traineeSeasons.id, seasonId))
+  await writeAudit({
+    actorAccountId: actor.id,
+    actorUserId: actor.userId,
+    action: "season.closed",
+    entityType: "trainee_season",
+    entityId: seasonId,
+  })
+  return { ok: true }
+}
+
+export const listOpenSeasons = async (account: PortalAccount) => {
+  await requireModule("traineeSeasons")
+  const db = getDb()
+  const seasons = await db.select().from(traineeSeasons).where(eq(traineeSeasons.status, "open"))
+  if (account.role !== "student" && account.role !== "alumni") return []
+  const profile = await getOwnProfile(account)
+  return seasons.filter((season) => {
+    const eligibility = season.eligibility as Record<string, unknown>
+    const roles = eligibility.roles as string[] | undefined
+    if (roles?.length && !roles.includes(account.role)) return false
+    return checkEligibility(eligibility, profile).eligible
+  })
+}
+
+export const listSeasonOpportunities = async (seasonId: string) => {
+  await requireModule("traineeSeasons")
+  const db = getDb()
+  return db.select().from(opportunities).where(eq(opportunities.seasonId, seasonId))
+}
+
+export const assertSeasonAllowsApplication = async (
+  account: PortalAccount,
+  opportunityId: string,
+) => {
+  const db = getDb()
+  const [listing] = await db.select().from(opportunities).where(eq(opportunities.id, opportunityId))
+  if (!listing?.seasonId) return
+  await requireModule("traineeSeasons")
+  const [season] = await db
+    .select()
+    .from(traineeSeasons)
+    .where(eq(traineeSeasons.id, listing.seasonId))
+  if (!season || season.status !== "open" || season.endsAt.getTime() <= Date.now()) {
+    throw new Error("This season is closed")
+  }
+  const profile = await getOwnProfile(account)
+  const eligibility = season.eligibility as Record<string, unknown>
+  const roles = eligibility.roles as string[] | undefined
+  if (roles?.length && !roles.includes(account.role)) {
+    throw new Error("You are ineligible: role is not eligible for this season")
+  }
+  const checked = checkEligibility(eligibility, profile)
+  if (!checked.eligible) {
+    throw new Error(`You are ineligible: ${checked.reasons.join("; ")}`)
+  }
+}
+
+export const seasonReport = async (actor: PortalAccount, seasonId: string) => {
+  await requireModule("traineeSeasons")
+  if (actor.role !== "casec_admin") throw new Error("Season not found")
+  const db = getDb()
+  const listings = await db
+    .select()
+    .from(opportunities)
+    .where(eq(opportunities.seasonId, seasonId))
+  const listingIds = listings.map((row) => row.id)
+  const apps = await db.select().from(applications)
+  const related = apps.filter((row) => listingIds.includes(row.opportunityId))
+  return {
+    opportunities: listings.length,
+    applications: related.length,
+    selected: related.filter((row) => row.status === "selected").length,
+  }
+}

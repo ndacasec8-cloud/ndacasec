@@ -3,6 +3,48 @@ import { genericNoticeEmail } from "@/server/email/templates"
 import type { JobPayload } from "@/server/jobs/queue"
 
 export const handleJob = async (jobType: string, payload: JobPayload): Promise<void> => {
+  if (jobType === "expire_opportunities") {
+    const { expireOpportunities } = await import("@/server/services/opportunities")
+    await expireOpportunities()
+    return
+  }
+  if (jobType === "deadline_alert") {
+    const { deliverDeadlineAlert } = await import("@/server/services/saved-jobs")
+    await deliverDeadlineAlert({
+      accountId: String(payload.accountId ?? ""),
+      opportunityId: String(payload.opportunityId ?? ""),
+      window: String(payload.window ?? ""),
+    })
+    return
+  }
+  if (jobType === "counselling_reminder") {
+    const { deliverCounsellingReminder } = await import("@/server/services/counselling")
+    await deliverCounsellingReminder({
+      bookingId: String(payload.bookingId ?? ""),
+      accountId: String(payload.accountId ?? ""),
+    })
+    return
+  }
+  if (jobType === "mentoring_reminder") {
+    const { deliverMentoringReminder } = await import("@/server/services/alumni-campus")
+    await deliverMentoringReminder(String(payload.requestId ?? ""))
+    return
+  }
+  if (jobType === "open_outcome_surveys") {
+    const { openDueOutcomeSurveys } = await import("@/server/services/alumni-campus")
+    await openDueOutcomeSurveys()
+    return
+  }
+  if (jobType === "scan_at_risk") {
+    const { raiseAutomaticAtRisk } = await import("@/server/services/case-notes")
+    await raiseAutomaticAtRisk()
+    return
+  }
+  if (jobType === "scan_deadline_alerts") {
+    const { scanDeadlineAlerts } = await import("@/server/services/saved-jobs")
+    await scanDeadlineAlerts()
+    return
+  }
   if (jobType !== "send_email") {
     throw new Error(`Unknown job type ${jobType}`)
   }

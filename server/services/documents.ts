@@ -18,6 +18,14 @@ const ALLOWED_PURPOSES = new Set([
   "verification_evidence",
   "cv",
   "supporting_document",
+  "cac_certificate",
+  "company_profile",
+  "contact_identification",
+  "application_file",
+  "generated_cv",
+  "siwes_form",
+  "siwes_report",
+  "siwes_evaluation",
 ])
 
 const sanitizeFilename = (filename: string): string =>
@@ -140,13 +148,23 @@ export const requestDownload = async (input: {
   actorAccountId: string
   actorUserId: string
   canReadAny: boolean
+  viewer?: import("@/server/services/accounts").PortalAccount
 }) => {
   const db = getDb()
   const [document] = await db.select().from(documents).where(eq(documents.id, input.documentId))
   if (!document || document.status !== "ready") {
     throw new Error("Document not found")
   }
-  if (document.ownerAccountId !== input.actorAccountId && !input.canReadAny) {
+  let allowed = document.ownerAccountId === input.actorAccountId || input.canReadAny
+  if (!allowed && input.viewer) {
+    const { canAccessApplicationDocument } = await import("@/server/services/applications")
+    allowed = await canAccessApplicationDocument(input.documentId, input.viewer)
+    if (!allowed) {
+      const { canAccessSiwesDocument } = await import("@/server/services/siwes")
+      allowed = await canAccessSiwesDocument(input.documentId, input.viewer)
+    }
+  }
+  if (!allowed) {
     await writeAudit({
       actorAccountId: input.actorAccountId,
       actorUserId: input.actorUserId,

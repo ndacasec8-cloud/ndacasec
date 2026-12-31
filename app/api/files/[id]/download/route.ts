@@ -15,6 +15,7 @@ export const GET = async (
       actorAccountId: session.account.id,
       actorUserId: session.userId,
       canReadAny: session.permissions.includes("document.read_any"),
+      viewer: session.account,
     })
     return NextResponse.json(result)
   } catch (error) {

@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { getPortalSession } from "@/server/auth/session"
 import { getSchoolConfig } from "@/server/config/school"
 import { PendingVerification } from "@/ui/pending-verification"
@@ -13,9 +14,33 @@ export default async function StudentHomePage() {
       ) : (
         <p>
           Your career workspace is ready.{" "}
-          <a href="/student/profile" className="underline">
+          <Link href="/student/profile" className="underline">
             Complete your profile
-          </a>
+          </Link>
+          {" · "}
+          <Link href="/applications" className="underline">
+            View applications
+          </Link>
+          {" · "}
+          <Link href="/saved-jobs" className="underline">
+            Saved jobs
+          </Link>
+          {" · "}
+          <Link href="/recommendations" className="underline">
+            Recommendations
+          </Link>
+          {" · "}
+          <Link href="/counselling" className="underline">
+            Counselling
+          </Link>
+          {" · "}
+          <Link href="/cv" className="underline">
+            CV builder
+          </Link>
+          {" · "}
+          <Link href="/cv-clinic" className="underline">
+            CV clinic
+          </Link>
           .
         </p>
       )}

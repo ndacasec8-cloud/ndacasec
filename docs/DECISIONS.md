@@ -4,7 +4,7 @@ Recorded defaults for Document 01 open items and survey gaps. These apply until 
 
 | ID | Topic | Decision | Source |
 |---|---|---|---|
-| D-01 | Rewrite or extend the prototype | Rewrite on this template. Use `CASEC-main/` only for campus wording. | Survey §6.1; Document 04 |
+| D-01 | Rewrite or extend the prototype | Rewrite on this template. `CASEC-main/` was reference-only and is removed from the repository after P10 because the rewrite no longer needs the prototype tree. | Survey §6.1; Document 04 |
 | D-02 | Repository layout | GitHub `main` template at the repo root. Do not revive a local rearrangement. | Survey §6.2 |
 | D-03 | Legal notice text and retention | Draft notice marked as draft. Conservative retention until P9/P11 text is confirmed. | Document 01 §14; Document 04 §13 |
 | D-04 | Alumni counselling | Off | Document 04 §13 |
@@ -26,12 +26,15 @@ Recorded defaults for Document 01 open items and survey gaps. These apply until 
 | D-20 | File size defaults | 10 MB for PDF/DOCX; 2 MB for JPEG/PNG/WebP. | Document 03 §13 |
 | D-21 | Local file and email adapters | Tests and local runs without R2 or Resend keys use in-memory adapters selected by `OBJECT_STORE=memory` and `EMAIL_TRANSPORT=memory`. Production requires R2 and Resend. | P1 environment constraint |
 | D-22 | Testing project names | Railway testing project `casec-careers-testing`; R2 bucket `casecbucket`. Secrets stay in the environment. | Template README |
+| D-23 | Application withdrawal cut-off | Withdrawal is allowed while `applicationWithdrawalAllowed` is on, until the application is selected, rejected, or already withdrawn. | Document 02 §5.4 |
+| D-24 | Application drafts | Drafts stay off (`applicationDraftsEnabled` false). Applicants submit in one step after reviewing the profile snapshot. | D-11 |
+| D-25 | Counselling notice period | Users may cancel or request reschedule until 24 hours before the slot start. | FR-CNS-09 |
 
 ## Credentials the owner must supply
 
 - `DATABASE_URL` for Railway Postgres
 - `BETTER_AUTH_SECRET` (at least 32 characters)
 - `APP_URL`
-- `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`
+- `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, and optional `R2_ENDPOINT`
 - `RESEND_API_KEY`, `EMAIL_FROM`
-- Bootstrap: `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD`, `BOOTSTRAP_ADMIN_NAME`
+- Bootstrap: `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_NAME`. There is no bootstrap password.
