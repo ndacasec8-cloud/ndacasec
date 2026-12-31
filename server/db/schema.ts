@@ -458,6 +458,115 @@ export const opportunityQuestions = pgTable("opportunity_questions", {
   ...timestamps,
 })
 
+export const applications = pgTable(
+  "applications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    opportunityId: uuid("opportunity_id")
+      .notNull()
+      .references(() => opportunities.id),
+    applicantAccountId: uuid("applicant_account_id")
+      .notNull()
+      .references(() => accounts.id),
+    status: text("status").notNull(),
+    snapshot: jsonb("snapshot").notNull(),
+    internalNote: text("internal_note"),
+    centreNote: text("centre_note"),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
+    withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    index("applications_opportunity_idx").on(table.opportunityId, table.status),
+    index("applications_applicant_idx").on(table.applicantAccountId, table.submittedAt),
+    index("applications_status_idx").on(table.status, table.submittedAt),
+  ],
+)
+
+export const applicationAnswers = pgTable(
+  "application_answers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    questionId: uuid("question_id")
+      .notNull()
+      .references(() => opportunityQuestions.id),
+    answerText: text("answer_text"),
+    documentId: uuid("document_id").references(() => documents.id),
+    ...timestamps,
+  },
+  (table) => [unique("application_answers_question_uidx").on(table.applicationId, table.questionId)],
+)
+
+export const applicationEvents = pgTable(
+  "application_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    actorAccountId: uuid("actor_account_id")
+      .notNull()
+      .references(() => accounts.id),
+    fromStatus: text("from_status"),
+    toStatus: text("to_status").notNull(),
+    note: text("note"),
+    internal: boolean("internal").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("application_events_application_idx").on(table.applicationId, table.createdAt)],
+)
+
+export const interviews = pgTable(
+  "interviews",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    scheduledAt: timestamp("scheduled_at", { withTimezone: true }).notNull(),
+    durationMinutes: integer("duration_minutes").notNull().default(60),
+    mode: text("mode").notNull(),
+    locationOrLink: text("location_or_link").notNull(),
+    instructions: text("instructions").notNull(),
+    status: text("status").notNull(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => accounts.id),
+    ...timestamps,
+  },
+  (table) => [
+    index("interviews_application_idx").on(table.applicationId, table.scheduledAt),
+    index("interviews_provider_idx").on(table.createdBy, table.scheduledAt),
+  ],
+)
+
+export const deadlineExceptions = pgTable(
+  "deadline_exceptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    opportunityId: uuid("opportunity_id")
+      .notNull()
+      .references(() => opportunities.id, { onDelete: "cascade" }),
+    applicantAccountId: uuid("applicant_account_id").references(() => accounts.id),
+    grantedBy: uuid("granted_by")
+      .notNull()
+      .references(() => accounts.id),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    reason: text("reason").notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    index("deadline_exceptions_lookup_idx").on(
+      table.opportunityId,
+      table.applicantAccountId,
+      table.expiresAt,
+    ),
+  ],
+)
+
 export const schema = {
   user: users,
   session: sessions,
@@ -491,4 +600,9 @@ export const schema = {
   organisationDocuments,
   opportunities,
   opportunityQuestions,
+  applications,
+  applicationAnswers,
+  applicationEvents,
+  interviews,
+  deadlineExceptions,
 }

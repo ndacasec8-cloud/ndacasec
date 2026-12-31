@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation"
+import { getPortalSession } from "@/server/auth/session"
 import { getPublicOpportunity } from "@/server/services/opportunities"
+import { ApplyForm } from "@/ui/apply-form"
 import { PublicShell } from "@/ui/public-shell"
 
 export default async function OpportunityDetailPage({
@@ -14,6 +16,10 @@ export default async function OpportunityDetailPage({
   } catch {
     notFound()
   }
+  const session = await getPortalSession()
+  const canApply =
+    session?.account.status === "active" &&
+    (session.account.role === "student" || session.account.role === "alumni")
   return (
     <PublicShell>
       <h1 className="font-[family-name:var(--font-display)] text-4xl font-semibold">
@@ -41,6 +47,7 @@ export default async function OpportunityDetailPage({
           <dd>{detail.listing.applicationInstructions}</dd>
         </div>
       </dl>
+      {canApply ? <ApplyForm opportunityId={detail.listing.id} /> : null}
     </PublicShell>
   )
 }

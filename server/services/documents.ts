@@ -21,6 +21,7 @@ const ALLOWED_PURPOSES = new Set([
   "cac_certificate",
   "company_profile",
   "contact_identification",
+  "application_file",
 ])
 
 const sanitizeFilename = (filename: string): string =>
@@ -143,13 +144,19 @@ export const requestDownload = async (input: {
   actorAccountId: string
   actorUserId: string
   canReadAny: boolean
+  viewer?: import("@/server/services/accounts").PortalAccount
 }) => {
   const db = getDb()
   const [document] = await db.select().from(documents).where(eq(documents.id, input.documentId))
   if (!document || document.status !== "ready") {
     throw new Error("Document not found")
   }
-  if (document.ownerAccountId !== input.actorAccountId && !input.canReadAny) {
+  let allowed = document.ownerAccountId === input.actorAccountId || input.canReadAny
+  if (!allowed && input.viewer) {
+    const { canAccessApplicationDocument } = await import("@/server/services/applications")
+    allowed = await canAccessApplicationDocument(input.documentId, input.viewer)
+  }
+  if (!allowed) {
     await writeAudit({
       actorAccountId: input.actorAccountId,
       actorUserId: input.actorUserId,

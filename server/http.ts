@@ -17,6 +17,8 @@ export const handleRouteError = (error: unknown) => {
     message === "Profile not found" ||
     message === "Opportunity not found" ||
     message === "Organisation not found" ||
+    message === "Application not found" ||
+    message === "Interview not found" ||
     message === "Module is turned off"
   ) {
     return jsonError(message, message === "Module is turned off" ? 404 : 404)
@@ -36,7 +38,23 @@ export const handleRouteError = (error: unknown) => {
     message.includes("cannot") ||
     message.includes("closed") ||
     message.includes("not in the school") ||
-    message.includes("expired")
+    message.includes("expired") ||
+    message.includes("blocked") ||
+    message.includes("ineligible") ||
+    message.includes("incomplete") ||
+    message.includes("duplicate") ||
+    message.includes("clash") ||
+    message.includes("withdraw") ||
+    message.includes("exception") ||
+    message.includes("already") ||
+    message.includes("passed") ||
+    message.includes("not open") ||
+    message.includes("Complete") ||
+    message.includes("missing") ||
+    message.includes("final decision") ||
+    message.includes("turned off") ||
+    message.includes("shortlisted") ||
+    message.includes("status change")
   ) {
     return jsonError(message, 400)
   }
