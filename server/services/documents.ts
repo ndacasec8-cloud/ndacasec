@@ -18,6 +18,9 @@ const ALLOWED_PURPOSES = new Set([
   "verification_evidence",
   "cv",
   "supporting_document",
+  "cac_certificate",
+  "company_profile",
+  "contact_identification",
 ])
 
 const sanitizeFilename = (filename: string): string =>

@@ -38,6 +38,7 @@ const settingSchemas: Record<SettingKey, z.ZodType<SettingValue>> = {
   guestCounsellingEnabled: z.boolean(),
   applicationDraftsEnabled: z.boolean(),
   bookingAutoConfirm: z.boolean(),
+  materialIdentityReview: z.boolean(),
 }
 
 export const isSettingKey = (value: string): value is SettingKey =>
