@@ -15,6 +15,8 @@ export const handleRouteError = (error: unknown) => {
     message === "Document not found" ||
     message === "Account not found" ||
     message === "Profile not found" ||
+    message === "Opportunity not found" ||
+    message === "Organisation not found" ||
     message === "Module is turned off"
   ) {
     return jsonError(message, message === "Module is turned off" ? 404 : 404)

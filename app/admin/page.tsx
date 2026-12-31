@@ -24,6 +24,20 @@ export default async function AdminHomePage() {
             </Link>
           </li>
         ) : null}
+        {session.permissions.includes("employers.manage") ? (
+          <li>
+            <Link href="/admin/employers" className="underline">
+              Employers
+            </Link>
+          </li>
+        ) : null}
+        {session.permissions.includes("opportunities.manage") ? (
+          <li>
+            <Link href="/admin/opportunities" className="underline">
+              Opportunities
+            </Link>
+          </li>
+        ) : null}
         {session.permissions.includes("users.manage") ? (
           <li>
             <Link href="/admin/verification" className="underline">

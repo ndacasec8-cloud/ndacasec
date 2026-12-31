@@ -238,6 +238,9 @@ export const organisations = pgTable("organisations", {
   phone: text("phone"),
   industry: text("industry"),
   address: text("address"),
+  description: text("description"),
+  website: text("website"),
+  hiringContact: text("hiring_contact"),
   status: text("status").notNull(),
   ...timestamps,
 })
@@ -399,6 +402,62 @@ export const profileDocuments = pgTable(
   (table) => [index("profile_documents_account_idx").on(table.accountId)],
 )
 
+export const organisationDocuments = pgTable("organisation_documents", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  organisationId: uuid("organisation_id")
+    .notNull()
+    .references(() => organisations.id, { onDelete: "cascade" }),
+  documentId: uuid("document_id")
+    .notNull()
+    .unique()
+    .references(() => documents.id),
+  kind: text("kind").notNull(),
+  ...timestamps,
+})
+
+export const opportunities = pgTable(
+  "opportunities",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organisationId: uuid("organisation_id").references(() => organisations.id),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => accounts.id),
+    centreOwned: boolean("centre_owned").notNull().default(false),
+    categorySlug: text("category_slug").notNull(),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    requirements: text("requirements").notNull(),
+    qualifications: text("qualifications").notNull(),
+    location: text("location").notNull(),
+    applicationInstructions: text("application_instructions").notNull(),
+    salaryText: text("salary_text"),
+    deadline: timestamp("deadline", { withTimezone: true }).notNull(),
+    eligibility: jsonb("eligibility").notNull().default({}),
+    status: text("status").notNull(),
+    rejectionReason: text("rejection_reason"),
+    ...timestamps,
+  },
+  (table) => [
+    index("opportunities_status_idx").on(table.status),
+    index("opportunities_category_idx").on(table.categorySlug),
+    index("opportunities_deadline_idx").on(table.deadline),
+    index("opportunities_organisation_idx").on(table.organisationId),
+  ],
+)
+
+export const opportunityQuestions = pgTable("opportunity_questions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  opportunityId: uuid("opportunity_id")
+    .notNull()
+    .references(() => opportunities.id, { onDelete: "cascade" }),
+  prompt: text("prompt").notNull(),
+  questionType: text("question_type").notNull(),
+  options: jsonb("options").notNull().default([]),
+  required: boolean("required").notNull().default(true),
+  ...timestamps,
+})
+
 export const schema = {
   user: users,
   session: sessions,
@@ -429,4 +488,7 @@ export const schema = {
   studentProfiles,
   alumniProfiles,
   profileDocuments,
+  organisationDocuments,
+  opportunities,
+  opportunityQuestions,
 }

@@ -1,0 +1,371 @@
+import { and, asc, desc, eq, gt, ilike, or, sql } from "drizzle-orm"
+import { getDb } from "@/server/db/client"
+import {
+  categories,
+  opportunities,
+  opportunityQuestions,
+  organisations,
+} from "@/server/db/schema"
+import { writeAudit } from "@/server/services/audit"
+import { notifyRecipient } from "@/server/services/notifications"
+import { getSetting } from "@/server/services/settings"
+import { assertEmployerCanPublish } from "@/server/services/employers"
+import type { PortalAccount } from "@/server/services/accounts"
+
+export type OpportunityInput = {
+  categorySlug: string
+  title: string
+  description: string
+  requirements: string
+  qualifications: string
+  location: string
+  applicationInstructions: string
+  salaryText?: string
+  deadline: string
+  eligibility?: Record<string, unknown>
+  questions?: {
+    prompt: string
+    questionType: string
+    options?: string[]
+    required?: boolean
+  }[]
+}
+
+const QUESTION_TYPES = new Set([
+  "text",
+  "long_text",
+  "dropdown",
+  "yes_no",
+  "multiple_choice",
+  "file",
+])
+
+const assertCategory = async (slug: string) => {
+  const db = getDb()
+  const [category] = await db
+    .select()
+    .from(categories)
+    .where(and(eq(categories.kind, "opportunity"), eq(categories.slug, slug), eq(categories.active, true)))
+  if (!category) {
+    throw new Error("Category is not in the school list")
+  }
+}
+
+const saveQuestions = async (
+  opportunityId: string,
+  questions: OpportunityInput["questions"] = [],
+) => {
+  const db = getDb()
+  await db.delete(opportunityQuestions).where(eq(opportunityQuestions.opportunityId, opportunityId))
+  for (const question of questions) {
+    if (!QUESTION_TYPES.has(question.questionType)) {
+      throw new Error("Question type is not allowed")
+    }
+    await db.insert(opportunityQuestions).values({
+      opportunityId,
+      prompt: question.prompt,
+      questionType: question.questionType,
+      options: question.options ?? [],
+      required: question.required ?? true,
+    })
+  }
+}
+
+export const createOpportunity = async (
+  actor: PortalAccount,
+  input: OpportunityInput,
+  centreOwned = false,
+) => {
+  if (!centreOwned) {
+    await assertEmployerCanPublish(actor)
+  }
+  await assertCategory(input.categorySlug)
+  const deadline = new Date(input.deadline)
+  if (Number.isNaN(deadline.getTime()) || deadline.getTime() <= Date.now()) {
+    throw new Error("Deadline must be in the future")
+  }
+  const db = getDb()
+  const [created] = await db
+    .insert(opportunities)
+    .values({
+      organisationId: centreOwned ? null : actor.organisationId,
+      createdBy: actor.id,
+      centreOwned,
+      categorySlug: input.categorySlug,
+      title: input.title,
+      description: input.description,
+      requirements: input.requirements,
+      qualifications: input.qualifications,
+      location: input.location,
+      applicationInstructions: input.applicationInstructions,
+      salaryText: input.salaryText ?? null,
+      deadline,
+      eligibility: input.eligibility ?? {},
+      status: "draft",
+    })
+    .returning()
+  await saveQuestions(created.id, input.questions)
+  await writeAudit({
+    actorAccountId: actor.id,
+    actorUserId: actor.userId,
+    action: "opportunity.created",
+    entityType: "opportunity",
+    entityId: created.id,
+  })
+  return created
+}
+
+export const submitOpportunity = async (actor: PortalAccount, opportunityId: string) => {
+  const db = getDb()
+  const [listing] = await db.select().from(opportunities).where(eq(opportunities.id, opportunityId))
+  if (!listing) throw new Error("Opportunity not found")
+  if (!listing.centreOwned) {
+    await assertEmployerCanPublish(actor)
+    if (listing.organisationId !== actor.organisationId) {
+      throw new Error("Opportunity not found")
+    }
+  } else if (actor.role !== "casec_admin" && actor.role !== "system_admin") {
+    throw new Error("Opportunity not found")
+  }
+  if (listing.deadline.getTime() <= Date.now()) {
+    throw new Error("Deadline must be in the future")
+  }
+  const mode = String(await getSetting("opportunityApprovalMode"))
+  const nextStatus =
+    listing.centreOwned || mode === "auto_approve" ? "approved" : "pending_review"
+  await db
+    .update(opportunities)
+    .set({ status: nextStatus, updatedAt: new Date() })
+    .where(eq(opportunities.id, listing.id))
+  await writeAudit({
+    actorAccountId: actor.id,
+    actorUserId: actor.userId,
+    action: "opportunity.submitted",
+    entityType: "opportunity",
+    entityId: listing.id,
+    newValue: { status: nextStatus },
+  })
+  return { ...listing, status: nextStatus }
+}
+
+export const reviewOpportunity = async (input: {
+  opportunityId: string
+  decision: "approved" | "rejected" | "paused" | "closed"
+  reason?: string
+  actor: PortalAccount
+}) => {
+  if (input.decision === "rejected" && !input.reason?.trim()) {
+    throw new Error("A rejection reason is required")
+  }
+  const db = getDb()
+  const [listing] = await db
+    .select()
+    .from(opportunities)
+    .where(eq(opportunities.id, input.opportunityId))
+  if (!listing) throw new Error("Opportunity not found")
+  await db
+    .update(opportunities)
+    .set({
+      status: input.decision,
+      rejectionReason: input.reason ?? null,
+      updatedAt: new Date(),
+    })
+    .where(eq(opportunities.id, listing.id))
+  if (listing.organisationId) {
+    const [organisation] = await db
+      .select()
+      .from(organisations)
+      .where(eq(organisations.id, listing.organisationId))
+    if (organisation) {
+      await notifyRecipient({
+        recipientAccountId: listing.createdBy,
+        recipientEmail: organisation.officialEmail,
+        eventType: `opportunity.${input.decision}`,
+        entityId: listing.id,
+        title: `Opportunity ${input.decision}`,
+        body: input.reason
+          ? `${listing.title} was ${input.decision}. ${input.reason}`
+          : `${listing.title} was ${input.decision}.`,
+        href: `/opportunities/${listing.id}`,
+        sendEmail: true,
+      })
+    }
+  }
+  await writeAudit({
+    actorAccountId: input.actor.id,
+    actorUserId: input.actor.userId,
+    action: `opportunity.${input.decision}`,
+    entityType: "opportunity",
+    entityId: listing.id,
+    previousValue: { status: listing.status },
+    newValue: { status: input.decision, reason: input.reason ?? null },
+  })
+}
+
+export const withdrawOpportunity = async (actor: PortalAccount, opportunityId: string) => {
+  const db = getDb()
+  const [listing] = await db.select().from(opportunities).where(eq(opportunities.id, opportunityId))
+  if (!listing || listing.organisationId !== actor.organisationId) {
+    throw new Error("Opportunity not found")
+  }
+  await db
+    .update(opportunities)
+    .set({ status: "withdrawn", updatedAt: new Date() })
+    .where(eq(opportunities.id, listing.id))
+  await writeAudit({
+    actorAccountId: actor.id,
+    actorUserId: actor.userId,
+    action: "opportunity.withdrawn",
+    entityType: "opportunity",
+    entityId: listing.id,
+  })
+}
+
+export const expireOpportunities = async () => {
+  const db = getDb()
+  const due = await db
+    .select()
+    .from(opportunities)
+    .where(and(eq(opportunities.status, "approved"), sql`${opportunities.deadline} <= now()`))
+  for (const listing of due) {
+    await db
+      .update(opportunities)
+      .set({ status: "expired", updatedAt: new Date() })
+      .where(eq(opportunities.id, listing.id))
+  }
+  return due.length
+}
+
+export const listPublicOpportunities = async (input: {
+  query?: string
+  category?: string
+  location?: string
+  organisation?: string
+  sort?: "deadline" | "title"
+  page?: number
+  pageSize?: number
+}) => {
+  await expireOpportunities()
+  const db = getDb()
+  const page = Math.max(1, input.page ?? 1)
+  const pageSize = Math.min(50, Math.max(1, input.pageSize ?? 10))
+  const filters = [eq(opportunities.status, "approved"), gt(opportunities.deadline, new Date())]
+  if (input.category) filters.push(eq(opportunities.categorySlug, input.category))
+  if (input.location) filters.push(ilike(opportunities.location, `%${input.location}%`))
+  if (input.query) {
+    filters.push(
+      or(
+        ilike(opportunities.title, `%${input.query}%`),
+        ilike(opportunities.description, `%${input.query}%`),
+      )!,
+    )
+  }
+  const order =
+    input.sort === "title" ? asc(opportunities.title) : asc(opportunities.deadline)
+  const rows = await db
+    .select({
+      id: opportunities.id,
+      title: opportunities.title,
+      location: opportunities.location,
+      categorySlug: opportunities.categorySlug,
+      deadline: opportunities.deadline,
+      organisationId: opportunities.organisationId,
+      organisationName: organisations.name,
+      centreOwned: opportunities.centreOwned,
+    })
+    .from(opportunities)
+    .leftJoin(organisations, eq(organisations.id, opportunities.organisationId))
+    .where(and(...filters))
+    .orderBy(order)
+    .limit(pageSize)
+    .offset((page - 1) * pageSize)
+  const [{ count }] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(opportunities)
+    .where(and(...filters))
+  return { rows, total: Number(count), page, pageSize }
+}
+
+export const getPublicOpportunity = async (id: string) => {
+  await expireOpportunities()
+  const db = getDb()
+  const [listing] = await db.select().from(opportunities).where(eq(opportunities.id, id))
+  if (!listing || listing.status !== "approved" || listing.deadline.getTime() <= Date.now()) {
+    throw new Error("Opportunity not found")
+  }
+  const questions = await db
+    .select()
+    .from(opportunityQuestions)
+    .where(eq(opportunityQuestions.opportunityId, id))
+  const [organisation] = listing.organisationId
+    ? await db.select().from(organisations).where(eq(organisations.id, listing.organisationId))
+    : [null]
+  return { listing, questions, organisation }
+}
+
+export const checkEligibility = (
+  eligibility: Record<string, unknown>,
+  profile: {
+    department?: string | null
+    level?: string | null
+    cgpa?: string | null
+    graduationYear?: number | null
+  },
+) => {
+  const reasons: string[] = []
+  const departments = eligibility.departments as string[] | undefined
+  if (departments?.length && profile.department && !departments.includes(profile.department)) {
+    reasons.push("Department is not eligible")
+  }
+  const levels = eligibility.levels as string[] | undefined
+  if (levels?.length && profile.level && !levels.includes(profile.level)) {
+    reasons.push("Level is not eligible")
+  }
+  if (eligibility.minCgpa != null && profile.cgpa != null) {
+    if (Number(profile.cgpa) < Number(eligibility.minCgpa)) {
+      reasons.push("CGPA is below the minimum")
+    }
+  }
+  if (eligibility.graduationYear != null && profile.graduationYear != null) {
+    if (profile.graduationYear !== Number(eligibility.graduationYear)) {
+      reasons.push("Graduation year is not eligible")
+    }
+  }
+  return { eligible: reasons.length === 0, reasons }
+}
+
+export const listAdminOpportunities = async (status?: string) => {
+  const db = getDb()
+  return db
+    .select()
+    .from(opportunities)
+    .where(status ? eq(opportunities.status, status) : undefined)
+    .orderBy(desc(opportunities.createdAt))
+}
+
+export const listOwnOpportunities = async (account: PortalAccount) => {
+  const db = getDb()
+  return db
+    .select()
+    .from(opportunities)
+    .where(eq(opportunities.organisationId, account.organisationId ?? ""))
+    .orderBy(desc(opportunities.createdAt))
+}
+
+export const manageCategories = {
+  list: async () => {
+    const db = getDb()
+    return db.select().from(categories).where(eq(categories.kind, "opportunity"))
+  },
+  add: async (name: string, slug: string, actor: PortalAccount) => {
+    const db = getDb()
+    await db.insert(categories).values({ kind: "opportunity", name, slug })
+    await writeAudit({
+      actorAccountId: actor.id,
+      actorUserId: actor.userId,
+      action: "category.created",
+      entityType: "category",
+      entityId: slug,
+    })
+  },
+}

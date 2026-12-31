@@ -3,6 +3,11 @@ import { genericNoticeEmail } from "@/server/email/templates"
 import type { JobPayload } from "@/server/jobs/queue"
 
 export const handleJob = async (jobType: string, payload: JobPayload): Promise<void> => {
+  if (jobType === "expire_opportunities") {
+    const { expireOpportunities } = await import("@/server/services/opportunities")
+    await expireOpportunities()
+    return
+  }
   if (jobType !== "send_email") {
     throw new Error(`Unknown job type ${jobType}`)
   }
