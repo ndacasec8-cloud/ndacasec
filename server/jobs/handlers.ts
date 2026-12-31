@@ -25,6 +25,16 @@ export const handleJob = async (jobType: string, payload: JobPayload): Promise<v
     })
     return
   }
+  if (jobType === "mentoring_reminder") {
+    const { deliverMentoringReminder } = await import("@/server/services/alumni-campus")
+    await deliverMentoringReminder(String(payload.requestId ?? ""))
+    return
+  }
+  if (jobType === "open_outcome_surveys") {
+    const { openDueOutcomeSurveys } = await import("@/server/services/alumni-campus")
+    await openDueOutcomeSurveys()
+    return
+  }
   if (jobType === "scan_at_risk") {
     const { raiseAutomaticAtRisk } = await import("@/server/services/case-notes")
     await raiseAutomaticAtRisk()

@@ -26,6 +26,12 @@ export const handleRouteError = (error: unknown) => {
     message === "Case notes are not available" ||
     message === "At-risk flags are not available" ||
     message === "Clinic review is not available" ||
+    message === "SIWES record not found" ||
+    message === "Season not found" ||
+    message === "Directory not found" ||
+    message === "Mentoring request not found" ||
+    message === "Outcome survey not found" ||
+    message === "Readiness score not found" ||
     message === "Module is turned off"
   ) {
     return jsonError(message, message === "Module is turned off" ? 404 : 404)
@@ -64,7 +70,8 @@ export const handleRouteError = (error: unknown) => {
     message.includes("status change") ||
     message.includes("already booked") ||
     message.includes("notice period") ||
-    message.includes("turned off")
+    message.includes("turned off") ||
+    message.includes("season is closed")
   ) {
     return jsonError(message, 400)
   }
