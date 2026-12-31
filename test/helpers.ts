@@ -7,6 +7,17 @@ export const resetKernelTables = async () => {
   const db = getDb()
   await db.execute(sql`
     TRUNCATE TABLE
+      readiness_scores,
+      outcome_surveys,
+      mentoring_reports,
+      mentoring_requests,
+      directory_entries,
+      trainee_season_employers,
+      trainee_seasons,
+      siwes_evaluations,
+      siwes_midpoints,
+      siwes_log_entries,
+      siwes_placements,
       cv_clinic_events,
       cv_clinic_cases,
       cvs,

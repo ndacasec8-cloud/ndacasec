@@ -23,6 +23,9 @@ const ALLOWED_PURPOSES = new Set([
   "contact_identification",
   "application_file",
   "generated_cv",
+  "siwes_form",
+  "siwes_report",
+  "siwes_evaluation",
 ])
 
 const sanitizeFilename = (filename: string): string =>
@@ -156,6 +159,10 @@ export const requestDownload = async (input: {
   if (!allowed && input.viewer) {
     const { canAccessApplicationDocument } = await import("@/server/services/applications")
     allowed = await canAccessApplicationDocument(input.documentId, input.viewer)
+    if (!allowed) {
+      const { canAccessSiwesDocument } = await import("@/server/services/siwes")
+      allowed = await canAccessSiwesDocument(input.documentId, input.viewer)
+    }
   }
   if (!allowed) {
     await writeAudit({
