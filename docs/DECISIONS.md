@@ -12,6 +12,7 @@ Recorded defaults for Document 01 open items and survey gaps. These apply until 
 | D-06 | Guest counselling booking | Off | Document 04 §13 |
 | D-07 | Report titles | Names in Document 01 reports section | Document 04 §13 |
 | D-08 | Hosting and data residency | Railway for the app and Postgres; private Cloudflare R2 for files | Document 01 §6; Document 04 §13 |
+| D-26 | Railway service settings | The live Railway services do not use config-as-code. Dashboard settings are the source of truth. Web: start `npm run start`, pre-deploy `npm run predeploy`, healthcheck `/api/health`, restart `ON_FAILURE`. Worker: same start, healthcheck, and restart, with `SERVICE_ROLE=worker` and no pre-deploy. `railway.toml` is removed so it cannot be mistaken for the live settings. | Live Railway deploy, 31 December 2026 |
 | D-09 | CGPA on profiles | Optional. Used for eligibility when present. | Document 04 §13 |
 | D-10 | Migration files | None found. Start clean with seed configuration. | Survey §6.10 |
 | D-11 | Application drafts | Off | Survey §6.11 |
@@ -38,3 +39,5 @@ Recorded defaults for Document 01 open items and survey gaps. These apply until 
 - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, and optional `R2_ENDPOINT`
 - `RESEND_API_KEY`, `EMAIL_FROM`
 - Bootstrap: `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_NAME`. There is no bootstrap password.
+
+Live end-to-end mail uses Resend test addresses `delivered+e2e-<role>-<run>@resend.dev`.

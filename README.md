@@ -25,7 +25,16 @@ The public shell reads school name, navigation, and colours from the overlay. Co
 - Files: private Cloudflare R2 bucket `casecbucket`
 - Secrets live in Railway or `.env.local`, never in git
 
-Deploy by connecting this repository to the Railway testing project and setting the environment variables from `.env.example`. The Node version is pinned to 22 in `.node-version` and `package.json`. Railpack uses its default Node install, which copies the application files and runs `npm install` with development dependencies kept for `npm run build`. The start command is `npm run start`, and the deploy health-checks `/api/health`. `next build` does not need runtime secrets; those are validated when the process starts and during pre-deploy. Pre-deploy applies migrations, seeds settings, and bootstraps the system administrator once, and it is safe to run on every service. Create a second Railway service from the same repository and set `SERVICE_ROLE=worker`. `npm run start` then runs the job worker and answers `/api/health` on `$PORT`. Leave `SERVICE_ROLE` unset, or set it to `web`, for the Next.js service.
+Deploy by connecting this repository to the Railway testing project and setting the environment variables from `.env.example`. The Node version is pinned to 22 in `.node-version` and `package.json`. Railpack uses its default Node install, which copies the application files and runs `npm install` with development dependencies kept for `npm run build`. `next build` does not need runtime secrets; those are validated when the process starts and during pre-deploy.
+
+The live Railway services do not read config-as-code. Set these on the services themselves:
+
+- Web: start `npm run start`, pre-deploy `npm run predeploy`, healthcheck `/api/health`, restart `ON_FAILURE`
+- Worker: start `npm run start`, healthcheck `/api/health`, restart `ON_FAILURE`, and `SERVICE_ROLE=worker`. Do not set a pre-deploy command on the worker.
+
+Pre-deploy applies migrations, seeds settings, and bootstraps the system administrator once. `SERVICE_ROLE=worker` makes `npm run start` run the job worker and answer `/api/health` on `$PORT`. Leave `SERVICE_ROLE` unset, or set it to `web`, for the Next.js service.
+
+Live end-to-end accounts are created with `npm run e2e:accounts -- create --confirm-live` and removed with `npm run e2e:accounts -- cleanup --confirm-live`. The browser suite is `BASE_URL=... E2E_ACCOUNTS=... npm run e2e:live`. Do not commit the accounts file.
 
 ## Document 01 open-item defaults
 

@@ -28,6 +28,9 @@ export const createMemoryStore = (): ObjectStore => ({
   put: async (key, body, contentType) => {
     objects().set(key, { body, contentType })
   },
+  delete: async (key) => {
+    objects().delete(key)
+  },
   get: async (key) => objects().get(key)?.body ?? null,
   head: async (key) => {
     const stored = objects().get(key)

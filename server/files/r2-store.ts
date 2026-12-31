@@ -1,4 +1,5 @@
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
   PutObjectCommand,
@@ -27,6 +28,14 @@ export const createR2Store = (): ObjectStore => {
           Key: key,
           Body: body,
           ContentType: contentType,
+        }),
+      )
+    },
+    delete: async (key) => {
+      await client.send(
+        new DeleteObjectCommand({
+          Bucket: config.bucket,
+          Key: key,
         }),
       )
     },

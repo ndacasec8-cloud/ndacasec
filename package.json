@@ -17,7 +17,9 @@
     "db:seed": "tsx scripts/seed.ts",
     "bootstrap-admin": "tsx scripts/bootstrap-admin.ts",
     "predeploy": "tsx scripts/predeploy.ts",
-    "worker": "tsx scripts/worker.ts"
+    "worker": "tsx scripts/worker.ts",
+    "e2e:accounts": "tsx scripts/e2e-accounts.ts",
+    "e2e:live": "playwright test -c playwright.live.config.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1200.0",
