@@ -26,6 +26,8 @@ Recorded defaults for Document 01 open items and survey gaps. These apply until 
 | D-20 | File size defaults | 10 MB for PDF/DOCX; 2 MB for JPEG/PNG/WebP. | Document 03 §13 |
 | D-21 | Local file and email adapters | Tests and local runs without R2 or Resend keys use in-memory adapters selected by `OBJECT_STORE=memory` and `EMAIL_TRANSPORT=memory`. Production requires R2 and Resend. | P1 environment constraint |
 | D-22 | Testing project names | Railway testing project `casec-careers-testing`; R2 bucket `casecbucket`. Secrets stay in the environment. | Template README |
+| D-23 | Application withdrawal cut-off | Withdrawal is allowed while `applicationWithdrawalAllowed` is on, until the application is selected, rejected, or already withdrawn. | Document 02 §5.4 |
+| D-24 | Application drafts | Drafts stay off (`applicationDraftsEnabled` false). Applicants submit in one step after reviewing the profile snapshot. | D-11 |
 
 ## Credentials the owner must supply
 
