@@ -19,7 +19,7 @@ Recorded defaults for Document 01 open items and survey gaps. These apply until 
 | D-13 | Outcome survey window | 60 days | Survey §6.11 |
 | D-14 | Readiness weights | Equal weights | Survey §6.11 |
 | D-15 | Password policy | At least 10 characters, with upper case, lower case, digit, and symbol, plus a common-password check. | NFR-SEC-09; survey §6.11 |
-| D-16 | Public self-registration in P1 | Closed. P1 delivers sign-in, verification, reset, password change, logout, and bootstrap of the first system administrator. Student, alumni, and employer registration is P2. | Document 04 P1 vs P2 |
+| D-16 | Public self-registration | Closed in P1. Opened in P2 for student, alumni, and employer roles. Staff roles remain invitation-only. | Document 04 P1 vs P2 |
 | D-17 | Better Auth credential table | Stored as `auth_accounts` so the portal `accounts` table can hold role and status. | Document 03 §8.2 naming vs Better Auth |
 | D-18 | Session lifetime defaults | Idle 30 minutes; absolute 12 hours. System Administrator may change these within 15 minutes–8 hours idle and 1 hour–7 days absolute. | Document 01 §7 |
 | D-19 | Login lockout | Five failed attempts lock the email for 15 minutes, in addition to Better Auth rate limits. | FR-ACC-17 |
