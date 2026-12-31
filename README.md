@@ -25,7 +25,7 @@ The public shell reads school name, navigation, and colours from the overlay. Co
 - Files: private Cloudflare R2 bucket `casecbucket`
 - Secrets live in Railway or `.env.local`, never in git
 
-Deploy by connecting this repository to the Railway testing project and setting the environment variables from `.env.example`. `railway.toml` builds with `npm ci --include=dev && npm run build`, starts with `npm run start`, runs `npm run predeploy` before each deploy, and health-checks `/api/health`. Pre-deploy applies migrations, seeds settings, and bootstraps the system administrator once, and it is safe to run on every service. Create a second Railway service from the same repository and set `SERVICE_ROLE=worker`. `npm run start` then runs the job worker and answers `/api/health` on `$PORT`. Leave `SERVICE_ROLE` unset, or set it to `web`, for the Next.js service.
+Deploy by connecting this repository to the Railway testing project and setting the environment variables from `.env.example`. The Node version is pinned to 22 in `.node-version` and `package.json`. Railpack installs with `npm ci --include=dev`, builds with `npm run build`, starts with `npm run start`, and the deploy health-checks `/api/health`. `next build` does not need runtime secrets; those are validated when the process starts and during pre-deploy. Pre-deploy applies migrations, seeds settings, and bootstraps the system administrator once, and it is safe to run on every service. Create a second Railway service from the same repository and set `SERVICE_ROLE=worker`. `npm run start` then runs the job worker and answers `/api/health` on `$PORT`. Leave `SERVICE_ROLE` unset, or set it to `web`, for the Next.js service.
 
 ## Document 01 open-item defaults
 

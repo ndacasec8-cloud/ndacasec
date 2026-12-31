@@ -16,7 +16,8 @@ if (role === "worker") {
   await startWorkerHealthServer(port)
   await runWorkerLoop()
 } else {
-  const child = spawn("npx", ["next", "start"], {
+  const port = process.env.PORT ?? "3000"
+  const child = spawn("npx", ["next", "start", "-H", "0.0.0.0", "-p", port], {
     stdio: "inherit",
     env: process.env,
   })
