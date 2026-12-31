@@ -4,6 +4,7 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgTable,
   primaryKey,
   text,
@@ -318,6 +319,86 @@ export const importJobs = pgTable("import_jobs", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 })
 
+export const studentProfiles = pgTable(
+  "student_profiles",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id")
+      .notNull()
+      .unique()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    phone: text("phone"),
+    address: text("address"),
+    programme: text("programme"),
+    department: text("department"),
+    level: text("level"),
+    qualification: text("qualification"),
+    matricNumber: text("matric_number"),
+    cgpa: numeric("cgpa", { precision: 4, scale: 2 }),
+    skills: text("skills").array().notNull().default([]),
+    interests: text("interests").array().notNull().default([]),
+    careerObjectives: text("career_objectives"),
+    biography: text("biography"),
+    links: jsonb("links").notNull().default([]),
+    cvDocumentId: uuid("cv_document_id").references(() => documents.id),
+    completeness: integer("completeness").notNull().default(0),
+    ...timestamps,
+  },
+  (table) => [
+    index("student_profiles_department_idx").on(table.department),
+    index("student_profiles_completeness_idx").on(table.completeness),
+  ],
+)
+
+export const alumniProfiles = pgTable(
+  "alumni_profiles",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id")
+      .notNull()
+      .unique()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    phone: text("phone"),
+    address: text("address"),
+    programme: text("programme"),
+    department: text("department"),
+    graduationYear: integer("graduation_year"),
+    qualification: text("qualification"),
+    matricNumber: text("matric_number"),
+    cgpa: numeric("cgpa", { precision: 4, scale: 2 }),
+    skills: text("skills").array().notNull().default([]),
+    interests: text("interests").array().notNull().default([]),
+    careerObjectives: text("career_objectives"),
+    biography: text("biography"),
+    links: jsonb("links").notNull().default([]),
+    employmentStatus: text("employment_status"),
+    cvDocumentId: uuid("cv_document_id").references(() => documents.id),
+    completeness: integer("completeness").notNull().default(0),
+    ...timestamps,
+  },
+  (table) => [
+    index("alumni_profiles_department_idx").on(table.department),
+    index("alumni_profiles_completeness_idx").on(table.completeness),
+  ],
+)
+
+export const profileDocuments = pgTable(
+  "profile_documents",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    documentId: uuid("document_id")
+      .notNull()
+      .unique()
+      .references(() => documents.id),
+    kind: text("kind").notNull(),
+    ...timestamps,
+  },
+  (table) => [index("profile_documents_account_idx").on(table.accountId)],
+)
+
 export const schema = {
   user: users,
   session: sessions,
@@ -345,4 +426,7 @@ export const schema = {
   verificationCases,
   staffInvitations,
   importJobs,
+  studentProfiles,
+  alumniProfiles,
+  profileDocuments,
 }

@@ -11,7 +11,13 @@ export default async function StudentHomePage() {
       {session?.account.status === "pending_verification" || session?.account.status === "rejected" ? (
         <PendingVerification />
       ) : (
-        <p>Your career workspace is ready. Profile, applications, and counselling open in later phases.</p>
+        <p>
+          Your career workspace is ready.{" "}
+          <a href="/student/profile" className="underline">
+            Complete your profile
+          </a>
+          .
+        </p>
       )}
     </RoleShell>
   )
