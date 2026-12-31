@@ -1,9 +1,0 @@
-[build]
-builder = "RAILPACK"
-
-[deploy]
-startCommand = "npm run start"
-preDeployCommand = "npm run predeploy"
-healthcheckPath = "/api/health"
-healthcheckTimeout = 30
-restartPolicyType = "ON_FAILURE"
