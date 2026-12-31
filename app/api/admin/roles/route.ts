@@ -11,7 +11,7 @@ import {
 
 export const GET = async (request: Request) => {
   try {
-    await requirePermission("roles.manage")
+    await requirePermission("roles.manage", request.headers)
     const role = new URL(request.url).searchParams.get("role") ?? ""
     if (!isRole(role)) {
       return NextResponse.json({ error: "Role is required" }, { status: 400 })
@@ -25,7 +25,7 @@ export const GET = async (request: Request) => {
 export const PATCH = async (request: Request) => {
   try {
     assertSameOrigin(request)
-    const session = await requirePermission("roles.manage")
+    const session = await requirePermission("roles.manage", request.headers)
     const body = (await request.json()) as {
       accountId?: string
       role?: string

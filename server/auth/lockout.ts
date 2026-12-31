@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm"
+import { APIError } from "better-auth/api"
 import { getDb } from "@/server/db/client"
 import { loginLockouts } from "@/server/db/schema"
 
@@ -14,7 +15,9 @@ export const assertNotLocked = async (email: string): Promise<void> => {
     .from(loginLockouts)
     .where(eq(loginLockouts.email, normalise(email)))
   if (row?.lockedUntil && row.lockedUntil.getTime() > Date.now()) {
-    throw new Error("Account is temporarily locked after repeated failed sign-in attempts.")
+    throw new APIError("TOO_MANY_REQUESTS", {
+      message: "Account is temporarily locked after repeated failed sign-in attempts.",
+    })
   }
 }
 

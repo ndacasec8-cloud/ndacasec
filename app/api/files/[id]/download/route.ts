@@ -4,11 +4,11 @@ import { handleRouteError } from "@/server/http"
 import { requestDownload } from "@/server/services/documents"
 
 export const GET = async (
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> },
 ) => {
   try {
-    const session = await requirePermission("document.self")
+    const session = await requirePermission("document.self", request.headers)
     const { id } = await context.params
     const result = await requestDownload({
       documentId: id,

@@ -3,9 +3,9 @@ import { requireSession } from "@/server/auth/session"
 import { handleRouteError } from "@/server/http"
 import { ROLE_HOME } from "@/server/auth/roles"
 
-export const GET = async () => {
+export const GET = async (request: Request) => {
   try {
-    const session = await requireSession()
+    const session = await requireSession(request.headers)
     return NextResponse.json({
       id: session.account.id,
       role: session.account.role,

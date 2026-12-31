@@ -23,8 +23,13 @@ export class AuthError extends Error {
   }
 }
 
-export const getPortalSession = async (): Promise<PortalSession | null> => {
-  const session = await auth.api.getSession({ headers: await headers() })
+const resolveHeaders = async (requestHeaders?: Headers): Promise<Headers> =>
+  requestHeaders ?? (await headers())
+
+export const getPortalSession = async (
+  requestHeaders?: Headers,
+): Promise<PortalSession | null> => {
+  const session = await auth.api.getSession({ headers: await resolveHeaders(requestHeaders) })
   if (!session) {
     return null
   }
@@ -69,24 +74,30 @@ export const getPortalSession = async (): Promise<PortalSession | null> => {
   }
 }
 
-export const requireSession = async (): Promise<PortalSession> => {
-  const session = await getPortalSession()
+export const requireSession = async (requestHeaders?: Headers): Promise<PortalSession> => {
+  const session = await getPortalSession(requestHeaders)
   if (!session) {
     throw new AuthError("Authentication required", 401)
   }
   return session
 }
 
-export const requirePermission = async (permission: Permission): Promise<PortalSession> => {
-  const session = await requireSession()
+export const requirePermission = async (
+  permission: Permission,
+  requestHeaders?: Headers,
+): Promise<PortalSession> => {
+  const session = await requireSession(requestHeaders)
   if (!session.permissions.includes(permission)) {
     throw new AuthError("Forbidden", 403)
   }
   return session
 }
 
-export const requireRole = async (roles: PortalAccount["role"][]): Promise<PortalSession> => {
-  const session = await requireSession()
+export const requireRole = async (
+  roles: PortalAccount["role"][],
+  requestHeaders?: Headers,
+): Promise<PortalSession> => {
+  const session = await requireSession(requestHeaders)
   if (!roles.includes(session.account.role)) {
     throw new AuthError("Forbidden", 403)
   }
