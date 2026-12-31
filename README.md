@@ -2,7 +2,7 @@
 
 Per-school career services platform. Each school copy uses this template plus a `school/` overlay.
 
-The previous prototype remains in `CASEC-main/` for reference only. Do not deploy that prototype.
+The previous prototype was reference-only and is no longer stored in this repository. Do not revive that codebase.
 
 ## Local run
 
