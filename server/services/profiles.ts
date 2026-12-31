@@ -361,7 +361,7 @@ export const attachProfileDocument = async (input: {
   if (!document || document.ownerAccountId !== input.account.id || document.status !== "ready") {
     throw new Error("Document not found")
   }
-  if (input.kind === "cv" && document.purpose !== "cv") {
+  if (input.kind === "cv" && document.purpose !== "cv" && document.purpose !== "generated_cv") {
     throw new Error("CV uploads must use the cv purpose")
   }
   await ensureProfile(input.account)

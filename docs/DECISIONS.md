@@ -28,6 +28,7 @@ Recorded defaults for Document 01 open items and survey gaps. These apply until 
 | D-22 | Testing project names | Railway testing project `casec-careers-testing`; R2 bucket `casecbucket`. Secrets stay in the environment. | Template README |
 | D-23 | Application withdrawal cut-off | Withdrawal is allowed while `applicationWithdrawalAllowed` is on, until the application is selected, rejected, or already withdrawn. | Document 02 §5.4 |
 | D-24 | Application drafts | Drafts stay off (`applicationDraftsEnabled` false). Applicants submit in one step after reviewing the profile snapshot. | D-11 |
+| D-25 | Counselling notice period | Users may cancel or request reschedule until 24 hours before the slot start. | FR-CNS-09 |
 
 ## Credentials the owner must supply
 

@@ -17,6 +17,19 @@ export const handleJob = async (jobType: string, payload: JobPayload): Promise<v
     })
     return
   }
+  if (jobType === "counselling_reminder") {
+    const { deliverCounsellingReminder } = await import("@/server/services/counselling")
+    await deliverCounsellingReminder({
+      bookingId: String(payload.bookingId ?? ""),
+      accountId: String(payload.accountId ?? ""),
+    })
+    return
+  }
+  if (jobType === "scan_at_risk") {
+    const { raiseAutomaticAtRisk } = await import("@/server/services/case-notes")
+    await raiseAutomaticAtRisk()
+    return
+  }
   if (jobType === "scan_deadline_alerts") {
     const { scanDeadlineAlerts } = await import("@/server/services/saved-jobs")
     await scanDeadlineAlerts()

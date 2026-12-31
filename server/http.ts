@@ -19,6 +19,13 @@ export const handleRouteError = (error: unknown) => {
     message === "Organisation not found" ||
     message === "Application not found" ||
     message === "Interview not found" ||
+    message === "Booking not found" ||
+    message === "CV not found" ||
+    message === "Clinic case not found" ||
+    message === "Follow-up not found" ||
+    message === "Case notes are not available" ||
+    message === "At-risk flags are not available" ||
+    message === "Clinic review is not available" ||
     message === "Module is turned off"
   ) {
     return jsonError(message, message === "Module is turned off" ? 404 : 404)
@@ -54,7 +61,10 @@ export const handleRouteError = (error: unknown) => {
     message.includes("final decision") ||
     message.includes("turned off") ||
     message.includes("shortlisted") ||
-    message.includes("status change")
+    message.includes("status change") ||
+    message.includes("already booked") ||
+    message.includes("notice period") ||
+    message.includes("turned off")
   ) {
     return jsonError(message, 400)
   }

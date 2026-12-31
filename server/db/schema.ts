@@ -620,6 +620,149 @@ export const deadlineExceptions = pgTable(
   ],
 )
 
+export const availabilitySlots = pgTable(
+  "availability_slots",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    providerAccountId: uuid("provider_account_id")
+      .notNull()
+      .references(() => accounts.id),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    status: text("status").notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    index("availability_slots_provider_idx").on(table.providerAccountId, table.startsAt),
+    index("availability_slots_open_idx").on(table.status, table.startsAt),
+  ],
+)
+
+export const bookings = pgTable(
+  "bookings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slotId: uuid("slot_id")
+      .notNull()
+      .references(() => availabilitySlots.id),
+    requesterAccountId: uuid("requester_account_id").references(() => accounts.id),
+    guestEmail: text("guest_email"),
+    guestName: text("guest_name"),
+    purpose: text("purpose").notNull(),
+    details: text("details"),
+    status: text("status").notNull(),
+    meetingLink: text("meeting_link"),
+    staffNote: text("staff_note"),
+    ...timestamps,
+  },
+  (table) => [
+    index("bookings_requester_idx").on(table.requesterAccountId, table.createdAt),
+    index("bookings_guest_email_idx").on(table.guestEmail),
+  ],
+)
+
+export const caseNotes = pgTable(
+  "case_notes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    subjectAccountId: uuid("subject_account_id")
+      .notNull()
+      .references(() => accounts.id),
+    authorAccountId: uuid("author_account_id")
+      .notNull()
+      .references(() => accounts.id),
+    body: text("body").notNull(),
+    ...timestamps,
+  },
+  (table) => [index("case_notes_subject_idx").on(table.subjectAccountId, table.createdAt)],
+)
+
+export const followUpTasks = pgTable(
+  "follow_up_tasks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    subjectAccountId: uuid("subject_account_id")
+      .notNull()
+      .references(() => accounts.id),
+    authorAccountId: uuid("author_account_id")
+      .notNull()
+      .references(() => accounts.id),
+    title: text("title").notNull(),
+    dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+    status: text("status").notNull(),
+    ...timestamps,
+  },
+  (table) => [index("follow_up_tasks_subject_idx").on(table.subjectAccountId, table.dueAt)],
+)
+
+export const atRiskFlags = pgTable(
+  "at_risk_flags",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    subjectAccountId: uuid("subject_account_id")
+      .notNull()
+      .references(() => accounts.id),
+    reasonCategory: text("reason_category").notNull(),
+    note: text("note"),
+    source: text("source").notNull(),
+    active: boolean("active").notNull().default(true),
+    createdBy: uuid("created_by").references(() => accounts.id),
+    ...timestamps,
+  },
+  (table) => [index("at_risk_flags_active_idx").on(table.active, table.subjectAccountId)],
+)
+
+export const cvs = pgTable(
+  "cvs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    template: text("template").notNull(),
+    sections: jsonb("sections").notNull().default({}),
+    isDefault: boolean("is_default").notNull().default(false),
+    pdfDocumentId: uuid("pdf_document_id").references(() => documents.id),
+    ...timestamps,
+  },
+  (table) => [index("cvs_account_idx").on(table.accountId, table.updatedAt)],
+)
+
+export const cvClinicCases = pgTable(
+  "cv_clinic_cases",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id),
+    cvId: uuid("cv_id").references(() => cvs.id),
+    documentId: uuid("document_id").references(() => documents.id),
+    note: text("note"),
+    status: text("status").notNull(),
+    reviewerAccountId: uuid("reviewer_account_id").references(() => accounts.id),
+    ...timestamps,
+  },
+  (table) => [index("cv_clinic_cases_status_idx").on(table.status, table.createdAt)],
+)
+
+export const cvClinicEvents = pgTable(
+  "cv_clinic_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    caseId: uuid("case_id")
+      .notNull()
+      .references(() => cvClinicCases.id, { onDelete: "cascade" }),
+    actorAccountId: uuid("actor_account_id")
+      .notNull()
+      .references(() => accounts.id),
+    action: text("action").notNull(),
+    comment: text("comment"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("cv_clinic_events_case_idx").on(table.caseId, table.createdAt)],
+)
+
 export const schema = {
   user: users,
   session: sessions,
@@ -661,4 +804,12 @@ export const schema = {
   savedOpportunities,
   recommendations,
   notificationPreferences,
+  availabilitySlots,
+  bookings,
+  caseNotes,
+  followUpTasks,
+  atRiskFlags,
+  cvs,
+  cvClinicCases,
+  cvClinicEvents,
 }
