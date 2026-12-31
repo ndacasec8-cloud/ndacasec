@@ -1,0 +1,16 @@
+node_modules/
+.next/
+out/
+dist/
+build/
+.env
+.env.local
+.env.*.local
+*.log
+*.tsbuildinfo
+.DS_Store
+.railway/
+CASEC-main/node_modules/
+CASEC-main/.next/
+CASEC-main/debug-schema.js
+CASEC-main/scratch/check_runlas.js
