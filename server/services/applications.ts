@@ -12,7 +12,7 @@ import {
   opportunityQuestions,
 } from "@/server/db/schema"
 import { writeAudit } from "@/server/services/audit"
-import { notifyRecipient } from "@/server/services/notifications"
+import { notifyAdministrators, notifyRecipient } from "@/server/services/notifications"
 import { checkEligibility } from "@/server/services/opportunities"
 import { getOwnProfile, isProfileComplete } from "@/server/services/profiles"
 import { getSetting } from "@/server/services/settings"
@@ -295,6 +295,13 @@ export const submitApplication = async (input: {
     sendEmail: true,
   })
   await notifyEmployerOfApplication(listing, created.id)
+  await notifyAdministrators({
+    eventType: "admin.submission",
+    entityId: created.id,
+    title: "Application submitted",
+    body: `An application was submitted for ${listing.title}.`,
+    href: "/admin/applications",
+  })
 
   return created
 }

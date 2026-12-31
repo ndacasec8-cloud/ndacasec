@@ -6,8 +6,8 @@ const wrap = (title: string, body: string, href?: string) => {
     : ""
   return {
     subject: `${schoolConfig.email.senderName}: ${title}`,
-    text: `${title}\n\n${body}\n\n${schoolConfig.email.footer}`,
-    html: `<p><strong>${title}</strong></p><p>${body}</p>${link}<p>${schoolConfig.email.footer}</p>`,
+    text: `${title}\n\n${body}\n\n${schoolConfig.email.footer}\n${schoolConfig.supportEmail}`,
+    html: `<p><strong>${title}</strong></p><p>${body}</p>${link}<p>${schoolConfig.email.footer}</p><p>${schoolConfig.supportEmail}</p>`,
   }
 }
 
