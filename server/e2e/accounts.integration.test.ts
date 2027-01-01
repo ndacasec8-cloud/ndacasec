@@ -13,6 +13,11 @@ import {
   studentProfiles,
 } from "@/server/db/schema"
 import { getObjectStore } from "@/server/files"
+import { writeAudit } from "@/server/services/audit"
+import { searchAccounts } from "@/server/services/account-admin"
+import { getAdminDashboard } from "@/server/services/dashboard"
+import { buildReport } from "@/server/services/reports"
+import { auditLogs, authAccounts, sessions, users } from "@/server/db/schema"
 import { resetKernelTables } from "@/test/helpers"
 
 describe("E2E account cleanup", () => {
@@ -117,5 +122,50 @@ describe("E2E account cleanup", () => {
     expect(remainingAccounts.map((row) => row.email)).toEqual(["ordinary-files@example.edu"])
     const leftoverOrgs = await db.select().from(organisations)
     expect(leftoverOrgs).toEqual([])
+  })
+
+  it("retires audit-referenced E2E accounts without changing audit rows", async () => {
+    const ordinary = await createPortalUser({
+      email: "ordinary-admin@example.edu",
+      password: "Campus#Portal9",
+      fullName: "Ordinary Admin",
+      role: "casec_admin",
+    })
+    const created = await createE2eAccounts("retireaudit")
+    const db = getDb()
+    const [student] = await db
+      .select()
+      .from(accounts)
+      .where(eq(accounts.email, created.find((row) => row.role === "student")!.email))
+    await writeAudit({
+      actorAccountId: student.id,
+      actorUserId: student.userId,
+      action: "e2e.audit",
+      entityType: "account",
+      entityId: student.id,
+    })
+    const before = await db.select().from(auditLogs)
+
+    await cleanupE2eAccounts()
+
+    const after = await db.select().from(auditLogs)
+    expect(after).toEqual(before)
+    const [retired] = await db.select().from(accounts).where(eq(accounts.id, student.id))
+    expect(retired?.status).toBe("retired")
+    expect(retired?.email).toBe(`retired-${student.id}@invalid.local`)
+    expect(retired?.fullName).toBe("Retired account")
+    const [retiredUser] = await db.select().from(users).where(eq(users.id, student.userId))
+    expect(retiredUser?.email).toBe(`retired-${student.id}@invalid.local`)
+    expect(await db.select().from(sessions).where(eq(sessions.userId, student.userId))).toEqual([])
+    expect(await db.select().from(authAccounts).where(eq(authAccounts.userId, student.userId))).toEqual([])
+
+    const listed = await searchAccounts({ query: "Retired" })
+    expect(listed.rows).toEqual([])
+    const dashboard = await getAdminDashboard(ordinary)
+    expect(dashboard.students).toBe(0)
+    const report = await buildReport(ordinary, "users")
+    expect(report.rows).toEqual([])
+    const [kept] = await db.select().from(accounts).where(eq(accounts.id, ordinary.id))
+    expect(kept?.email).toBe("ordinary-admin@example.edu")
   })
 })

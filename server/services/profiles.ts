@@ -483,6 +483,7 @@ export const searchProfiles = async (input: {
     ...studentRows.map((row) => ({ ...row, graduationYear: null as number | null })),
     ...alumniRows,
   ].filter((row) => {
+    if (row.status === "retired") return false
     if (input.department && row.department !== input.department) return false
     if (input.level && row.level !== input.level) return false
     if (input.graduationYear && row.graduationYear !== input.graduationYear) return false

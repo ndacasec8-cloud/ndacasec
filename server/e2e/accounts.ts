@@ -94,7 +94,6 @@ export const cleanupE2eAccounts = async (): Promise<{ accounts: number; organisa
   const allAccounts = await db.select().from(accounts)
   const e2eAccounts = allAccounts.filter((row) => isE2eAccount(row))
   const accountIds = e2eAccounts.map((row) => row.id)
-  const userIds = e2eAccounts.map((row) => row.userId)
   const emails = e2eAccounts.map((row) => row.email)
   const allOrganisations = await db.select().from(organisations)
   const e2eOrganisations = allOrganisations.filter((row) => isE2eOrganisation(row))
@@ -107,7 +106,6 @@ export const cleanupE2eAccounts = async (): Promise<{ accounts: number; organisa
   const accountsSql = uuidList(accountIds)
   const organisationsSql = uuidList(organisationIds)
   const documentsSql = uuidList(documentIds)
-  const usersSql = uuidList(userIds)
 
   const store = getObjectStore()
   for (const document of owned) {
@@ -371,12 +369,6 @@ export const cleanupE2eAccounts = async (): Promise<{ accounts: number; organisa
   await db.execute(sql`DELETE FROM student_profiles WHERE account_id IN (${accountsSql})`)
   await db.execute(sql`DELETE FROM alumni_profiles WHERE account_id IN (${accountsSql})`)
   await db.execute(sql`DELETE FROM notifications WHERE recipient_account_id IN (${accountsSql})`)
-  await db.execute(sql`
-    UPDATE audit_logs SET actor_account_id = NULL WHERE actor_account_id IN (${accountsSql})
-  `)
-  await db.execute(sql`
-    UPDATE audit_logs SET actor_user_id = NULL WHERE actor_user_id IN (${usersSql})
-  `)
   await db.execute(sql`UPDATE settings SET updated_by = NULL WHERE updated_by IN (${accountsSql})`)
   await db.execute(sql`
     UPDATE overlay_config SET updated_by = NULL WHERE updated_by IN (${accountsSql})
@@ -400,11 +392,61 @@ export const cleanupE2eAccounts = async (): Promise<{ accounts: number; organisa
   if (organisationIds.length > 0) {
     await db.delete(organisations).where(inArray(organisations.id, organisationIds))
   }
-  if (accountIds.length > 0) {
-    await db.delete(accounts).where(inArray(accounts.id, accountIds))
+
+  const referenced = await db.execute(sql`
+    SELECT DISTINCT actor_account_id AS id
+    FROM audit_logs
+    WHERE actor_account_id IN (${accountsSql})
+    UNION
+    SELECT accounts.id
+    FROM accounts
+    INNER JOIN audit_logs ON audit_logs.actor_user_id = accounts.user_id
+    WHERE accounts.id IN (${accountsSql})
+  `)
+  const referencedRows = Array.isArray(referenced)
+    ? referenced
+    : ((referenced as { rows?: { id: string }[] }).rows ?? [])
+  const retiredIds = new Set(
+    referencedRows.map((row) => String((row as { id: string }).id)).filter(Boolean),
+  )
+  const retireAccounts = e2eAccounts.filter((row) => retiredIds.has(row.id))
+  const deleteAccounts = e2eAccounts.filter((row) => !retiredIds.has(row.id))
+
+  for (const account of retireAccounts) {
+    const tombstone = `retired-${account.id}@invalid.local`
+    await db.execute(sql`DELETE FROM sessions WHERE user_id = ${account.userId}::uuid`)
+    await db.execute(sql`DELETE FROM auth_accounts WHERE user_id = ${account.userId}::uuid`)
+    await db.execute(sql`DELETE FROM verifications WHERE identifier = ${account.email}`)
+    await db
+      .update(accounts)
+      .set({
+        status: "retired",
+        fullName: "Retired account",
+        email: tombstone,
+        phone: null,
+        matricNumber: null,
+        preferences: {},
+        updatedAt: new Date(),
+      })
+      .where(inArray(accounts.id, [account.id]))
+    await db
+      .update(users)
+      .set({
+        name: "Retired account",
+        email: tombstone,
+        emailVerified: false,
+        updatedAt: new Date(),
+      })
+      .where(inArray(users.id, [account.userId]))
   }
-  if (userIds.length > 0) {
-    await db.delete(users).where(inArray(users.id, userIds))
+
+  const deleteAccountIds = deleteAccounts.map((row) => row.id)
+  const deleteUserIds = deleteAccounts.map((row) => row.userId)
+  if (deleteAccountIds.length > 0) {
+    await db.delete(accounts).where(inArray(accounts.id, deleteAccountIds))
+  }
+  if (deleteUserIds.length > 0) {
+    await db.delete(users).where(inArray(users.id, deleteUserIds))
   }
   return { accounts: accountIds.length, organisations: organisationIds.length }
 }

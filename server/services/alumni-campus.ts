@@ -144,6 +144,7 @@ export const searchDirectory = async (input: {
       hiddenByStaff: directoryEntries.hiddenByStaff,
       fullName: accounts.fullName,
       email: accounts.email,
+      status: accounts.status,
       phone: accounts.phone,
       department: alumniProfiles.department,
       graduationYear: alumniProfiles.graduationYear,
@@ -153,7 +154,7 @@ export const searchDirectory = async (input: {
     .innerJoin(accounts, eq(accounts.id, directoryEntries.accountId))
     .innerJoin(alumniProfiles, eq(alumniProfiles.accountId, directoryEntries.accountId))
   return rows
-    .filter((row) => row.optedIn && !row.hiddenByStaff)
+    .filter((row) => row.optedIn && !row.hiddenByStaff && row.status !== "retired")
     .filter((row) => {
       if (input.department && row.department !== input.department) return false
       if (input.graduationYear && row.graduationYear !== input.graduationYear) return false
@@ -519,6 +520,7 @@ export const readinessRollup = async (actor: PortalAccount) => {
   let schoolTotal = 0
   let schoolCount = 0
   for (const student of students) {
+    if (student.status === "retired") continue
     const portal = await getAccountById(student.id)
     if (!portal) continue
     const result = await calculateReadiness(portal)
