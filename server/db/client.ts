@@ -6,6 +6,8 @@ import { schema } from "@/server/db/schema"
 type SqlClient = ReturnType<typeof postgres>
 type Database = ReturnType<typeof drizzle<typeof schema>>
 
+export type DbExecutor = Pick<Database, "select" | "insert" | "update" | "delete">
+
 const globalStore = globalThis as typeof globalThis & {
   casecSql?: SqlClient
   casecDb?: Database

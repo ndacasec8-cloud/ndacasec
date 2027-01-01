@@ -131,7 +131,11 @@ export const verifySignupOtp = async (input: {
       const body = (await response.json().catch(() => ({}))) as { message?: string; code?: string }
       const message = body.message ?? "Verification code is invalid"
       const locked = await recordOtpFailure(email)
+      const account = await getAccountByEmail(email)
       await writeAudit({
+        actorAccountId: account?.id,
+        actorUserId: account?.userId,
+        missingActor: "no_account",
         action: locked ? "auth.otp_locked" : "auth.otp_failed",
         entityType: "account",
         entityId: email,

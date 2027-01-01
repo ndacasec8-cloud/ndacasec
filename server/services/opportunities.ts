@@ -223,17 +223,22 @@ export const withdrawOpportunity = async (actor: PortalAccount, opportunityId: s
 
 export const expireOpportunities = async () => {
   const db = getDb()
-  const due = await db
-    .select()
-    .from(opportunities)
+  const expired = await db
+    .update(opportunities)
+    .set({ status: "expired", updatedAt: new Date() })
     .where(and(eq(opportunities.status, "approved"), sql`${opportunities.deadline} <= now()`))
-  for (const listing of due) {
-    await db
-      .update(opportunities)
-      .set({ status: "expired", updatedAt: new Date() })
-      .where(eq(opportunities.id, listing.id))
+    .returning({ id: opportunities.id })
+  for (const listing of expired) {
+    await writeAudit({
+      missingActor: "system",
+      action: "opportunity.expired",
+      entityType: "opportunity",
+      entityId: listing.id,
+      previousValue: { status: "approved" },
+      newValue: { status: "expired" },
+    })
   }
-  return due.length
+  return expired.length
 }
 
 export const listPublicOpportunities = async (input: {
