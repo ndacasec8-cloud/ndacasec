@@ -16,6 +16,10 @@ export const sentenceCase = (value: string) => {
 
 export const statusLabel = (status: string) => STATUS_LABELS[status] ?? sentenceCase(status)
 
+const LISTING_STATUS_LABELS: Record<string, string> = { approved: "Published", closed: "Unpublished" }
+
+export const listingStatusLabel = (status: string) => LISTING_STATUS_LABELS[status] ?? statusLabel(status)
+
 const ROLE_KEYS: Record<Role, keyof SchoolConfig["roleLabels"]> = {
   student: "student",
   alumni: "alumni",

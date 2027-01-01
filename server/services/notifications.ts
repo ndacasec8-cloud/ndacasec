@@ -142,6 +142,7 @@ export const notifyRecipient = async (input: {
 export const notifyAdministrators = async (input: {
   eventType: string
   entityId: string
+  eventVersion?: string
   title: string
   body: string
   href?: string
@@ -155,6 +156,7 @@ export const notifyAdministrators = async (input: {
       recipientEmail: admin.email,
       eventType: input.eventType,
       entityId: input.entityId,
+      eventVersion: input.eventVersion,
       title: input.title,
       body: input.body,
       href: input.href,

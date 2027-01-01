@@ -219,6 +219,7 @@ export const listAuditEntries = async (input: {
   from?: string
   to?: string
   about?: { id: string; email: string }
+  record?: { type: string; id: string }
   page?: number
   pageSize?: number
 }): Promise<{ rows: AuditEntry[]; total: number; page: number; pageSize: number }> => {
@@ -237,6 +238,9 @@ export const listAuditEntries = async (input: {
           and(eq(auditLogs.entityType, "account"), inArray(auditLogs.entityId, [input.about.id, input.about.email])),
           and(eq(auditLogs.entityType, "session"), eq(auditLogs.entityId, input.about.email)),
         )
+      : undefined,
+    input.record
+      ? and(eq(auditLogs.entityType, input.record.type), eq(auditLogs.entityId, input.record.id))
       : undefined,
     ...withinDays(auditLogs.occurredAt, input.from, input.to),
   )

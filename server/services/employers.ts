@@ -1,22 +1,28 @@
-import { and, desc, eq, ilike, or, sql } from "drizzle-orm"
+import { randomUUID } from "node:crypto"
+import { and, asc, desc, eq, ilike, isNotNull, or, sql } from "drizzle-orm"
 import { hashPassword } from "better-auth/crypto"
 import { validatePassword } from "@/server/auth/password-policy"
 import { getDb } from "@/server/db/client"
+import { withinDays } from "@/server/db/day-range"
 import {
   accounts,
   authAccounts,
   documents,
   employerProfiles,
+  opportunities,
   organisationDocuments,
   organisations,
   users,
 } from "@/server/db/schema"
+import { sendableReason } from "@/server/review/reason"
+import { assertDecision, employerDecisions, type EmployerDecision } from "@/server/review/transitions"
 import { writeAudit } from "@/server/services/audit"
 import { notifyAdministrators, notifyRecipient } from "@/server/services/notifications"
 import { getSetting } from "@/server/services/settings"
 import type { PortalAccount } from "@/server/services/accounts"
 import { EMPLOYER_PACK } from "@/server/services/document-packs"
 import { normaliseNgPhone } from "@/server/identity/phone"
+import { isUuid } from "@/ui/query"
 
 const REQUIRED_PACK = EMPLOYER_PACK
 const REQUIRED_FIELDS = ["name", "cacNumber", "contactPerson", "phone", "industry", "address"] as const
@@ -43,6 +49,18 @@ const employerMissing = (data: {
   return missing
 }
 
+const listOrganisationDocuments = (organisationId: string) =>
+  getDb()
+    .select({
+      id: organisationDocuments.id,
+      kind: organisationDocuments.kind,
+      documentId: organisationDocuments.documentId,
+      filename: documents.originalFilename,
+    })
+    .from(organisationDocuments)
+    .innerJoin(documents, eq(documents.id, organisationDocuments.documentId))
+    .where(eq(organisationDocuments.organisationId, organisationId))
+
 export const getOrganisationForAccount = async (account: PortalAccount) => {
   if (!account.organisationId) {
     throw new Error("Organisation not found")
@@ -55,17 +73,7 @@ export const getOrganisationForAccount = async (account: PortalAccount) => {
   if (!organisation) {
     throw new Error("Organisation not found")
   }
-  const docs = await db
-    .select({
-      id: organisationDocuments.id,
-      kind: organisationDocuments.kind,
-      documentId: organisationDocuments.documentId,
-      filename: documents.originalFilename,
-    })
-    .from(organisationDocuments)
-    .innerJoin(documents, eq(documents.id, organisationDocuments.documentId))
-    .where(eq(organisationDocuments.organisationId, organisation.id))
-  return { organisation, documents: docs }
+  return { organisation, documents: await listOrganisationDocuments(organisation.id) }
 }
 
 export const updateOrganisationProfile = async (
@@ -165,77 +173,135 @@ export const attachOrganisationDocument = async (
 
 export const reviewEmployer = async (input: {
   organisationId: string
-  decision: "approved" | "rejected" | "suspended" | "deactivated"
+  decision: EmployerDecision
   reason?: string
   actor: PortalAccount
 }) => {
-  if ((input.decision === "rejected" || input.decision === "suspended") && !input.reason?.trim()) {
-    throw new Error("A reason is required for this decision")
-  }
-  const db = getDb()
-  const [organisation] = await db
-    .select()
-    .from(organisations)
-    .where(eq(organisations.id, input.organisationId))
-  if (!organisation) {
-    throw new Error("Organisation not found")
-  }
-  await db
-    .update(organisations)
-    .set({ status: input.decision, updatedAt: new Date() })
-    .where(eq(organisations.id, organisation.id))
-  const members = await db
+  const reason = sendableReason(input.reason, input.decision !== "approved")
+  const organisation = await getDb().transaction(async (tx) => {
+    const [current] = isUuid(input.organisationId)
+      ? await tx.select().from(organisations).where(eq(organisations.id, input.organisationId)).for("update")
+      : []
+    if (!current) {
+      throw new Error("Organisation not found")
+    }
+    assertDecision(employerDecisions(current.status), input.decision)
+    await tx
+      .update(organisations)
+      .set({ status: input.decision, updatedAt: new Date() })
+      .where(eq(organisations.id, current.id))
+    await writeAudit(
+      {
+        actorAccountId: input.actor.id,
+        actorUserId: input.actor.userId,
+        action: `employer.${input.decision}`,
+        entityType: "organisation",
+        entityId: current.id,
+        previousValue: { status: current.status },
+        newValue: { status: input.decision, reason },
+      },
+      tx,
+    )
+    return current
+  })
+  const members = await getDb()
     .select()
     .from(accounts)
     .where(eq(accounts.organisationId, organisation.id))
+  const eventVersion = randomUUID()
   for (const member of members) {
     await notifyRecipient({
       recipientAccountId: member.id,
       recipientEmail: member.email,
       eventType: `employer.${input.decision}`,
       entityId: organisation.id,
+      eventVersion,
       title: `Organisation ${input.decision}`,
-      body: input.reason
-        ? `Your organisation was ${input.decision}. ${input.reason}`
-        : `Your organisation was ${input.decision}.`,
+      body: `Your organisation was ${input.decision}.${reason ? ` Reason: ${reason}` : ""}`,
       href: "/employer",
       sendEmail: true,
     })
   }
-  await writeAudit({
-    actorAccountId: input.actor.id,
-    actorUserId: input.actor.userId,
-    action: `employer.${input.decision}`,
-    entityType: "organisation",
-    entityId: organisation.id,
-    previousValue: { status: organisation.status },
-    newValue: { status: input.decision, reason: input.reason ?? null },
-  })
+}
+
+export const isApprovedOrganisation = async (organisationId: string | null) => {
+  if (!organisationId) return false
+  const [organisation] = await getDb()
+    .select({ status: organisations.status })
+    .from(organisations)
+    .where(eq(organisations.id, organisationId))
+  return organisation?.status === "approved"
+}
+
+export const getEmployerForReview = async (organisationId: string) => {
+  const db = getDb()
+  const [organisation] = isUuid(organisationId)
+    ? await db.select().from(organisations).where(eq(organisations.id, organisationId))
+    : []
+  if (!organisation) {
+    throw new Error("Organisation not found")
+  }
+  const [files, members, [{ listings }]] = await Promise.all([
+    listOrganisationDocuments(organisation.id),
+    db
+      .select({ id: accounts.id, fullName: accounts.fullName, email: accounts.email, status: accounts.status })
+      .from(accounts)
+      .where(eq(accounts.organisationId, organisation.id))
+      .orderBy(asc(accounts.createdAt)),
+    db
+      .select({ listings: sql<number>`count(*)` })
+      .from(opportunities)
+      .where(eq(opportunities.organisationId, organisation.id)),
+  ])
+  const kinds = new Set(files.map((file) => file.kind))
+  return {
+    organisation,
+    documents: files,
+    missingDocuments: REQUIRED_PACK.filter((kind) => !kinds.has(kind)),
+    members,
+    listings: Number(listings),
+  }
+}
+
+export const listEmployerIndustries = async () => {
+  const rows = await getDb()
+    .selectDistinct({ industry: organisations.industry })
+    .from(organisations)
+    .where(isNotNull(organisations.industry))
+    .orderBy(asc(organisations.industry))
+  return rows.flatMap((row) => row.industry || [])
 }
 
 export const searchEmployers = async (input: {
   query?: string
   status?: string
   industry?: string
+  from?: string
+  to?: string
   page?: number
   pageSize?: number
 }) => {
   const db = getDb()
   const page = Math.max(1, input.page ?? 1)
   const pageSize = Math.min(50, Math.max(1, input.pageSize ?? 20))
-  const filters = []
-  if (input.status) filters.push(eq(organisations.status, input.status))
-  if (input.industry) filters.push(eq(organisations.industry, input.industry))
-  if (input.query) {
-    const term = `%${input.query}%`
-    filters.push(or(ilike(organisations.name, term), ilike(organisations.cacNumber, term))!)
-  }
-  const where = filters.length ? and(...filters) : undefined
+  const term = `%${input.query}%`
+  const where = and(
+    input.status ? eq(organisations.status, input.status) : undefined,
+    input.industry ? eq(organisations.industry, input.industry) : undefined,
+    input.query
+      ? or(
+          ilike(organisations.name, term),
+          ilike(organisations.cacNumber, term),
+          ilike(organisations.officialEmail, term),
+        )
+      : undefined,
+    ...withinDays(organisations.createdAt, input.from, input.to),
+  )
   const rows = await db
     .select()
     .from(organisations)
     .where(where)
-    .orderBy(desc(organisations.createdAt))
+    .orderBy(desc(sql`${organisations.status} = 'pending_review'`), desc(organisations.createdAt))
     .limit(pageSize)
     .offset((page - 1) * pageSize)
   const [{ count }] = await db
@@ -280,18 +346,21 @@ export const submitOrganisationForReview = async (account: PortalAccount) => {
     entityType: "organisation",
     entityId: data.organisation.id,
   })
+  const eventVersion = randomUUID()
   await notifyAdministrators({
     eventType: "admin.submission",
     entityId: data.organisation.id,
+    eventVersion,
     title: "Employer submitted for approval",
     body: "An employer submitted organisation details and the CAC pack.",
-    href: "/admin/employers",
+    href: `/admin/employers/${data.organisation.id}`,
   })
   await notifyRecipient({
     recipientAccountId: account.id,
     recipientEmail: account.email,
     eventType: "admin.submission",
     entityId: data.organisation.id,
+    eventVersion,
     title: "Pending approval",
     body: "Your organisation is pending centre approval. You cannot publish listings yet.",
     href: "/employer",

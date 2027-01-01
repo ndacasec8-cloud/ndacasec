@@ -17,11 +17,11 @@ const tones: Record<string, string> = {
   closed: "bg-gray-100 text-gray-700 border-gray-200",
 }
 
-export const StatusBadge = ({ status }: { status: string }) => {
+export const StatusBadge = ({ status, label }: { status: string; label?: string }) => {
   const key = status.toLowerCase().replaceAll(" ", "_")
   return (
     <span className={`inline-flex items-center whitespace-nowrap rounded border px-2 py-0.5 text-xs font-medium ${tones[key] ?? "border-gray-200 bg-gray-100 text-gray-700"}`}>
-      {statusLabel(key)}
+      {label ?? statusLabel(key)}
     </span>
   )
 }

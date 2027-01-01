@@ -1,16 +1,22 @@
+import { randomUUID } from "node:crypto"
 import { and, asc, desc, eq, gt, ilike, or, sql } from "drizzle-orm"
 import { getDb } from "@/server/db/client"
 import {
+  accounts,
+  applications,
   categories,
   opportunities,
   opportunityQuestions,
   organisations,
 } from "@/server/db/schema"
+import { sendableReason } from "@/server/review/reason"
+import { assertDecision, opportunityDecisions, type OpportunityDecision } from "@/server/review/transitions"
 import { writeAudit } from "@/server/services/audit"
 import { notifyRecipient } from "@/server/services/notifications"
 import { getSetting } from "@/server/services/settings"
 import { assertEmployerCanPublish } from "@/server/services/employers"
 import type { PortalAccount } from "@/server/services/accounts"
+import { isUuid } from "@/ui/query"
 
 export type OpportunityInput = {
   categorySlug: string
@@ -150,56 +156,62 @@ export const submitOpportunity = async (actor: PortalAccount, opportunityId: str
 
 export const reviewOpportunity = async (input: {
   opportunityId: string
-  decision: "approved" | "rejected" | "paused" | "closed"
+  decision: OpportunityDecision
   reason?: string
   actor: PortalAccount
 }) => {
-  if (input.decision === "rejected" && !input.reason?.trim()) {
-    throw new Error("A rejection reason is required")
-  }
-  const db = getDb()
-  const [listing] = await db
-    .select()
-    .from(opportunities)
-    .where(eq(opportunities.id, input.opportunityId))
-  if (!listing) throw new Error("Opportunity not found")
-  await db
-    .update(opportunities)
-    .set({
-      status: input.decision,
-      rejectionReason: input.reason ?? null,
-      updatedAt: new Date(),
-    })
-    .where(eq(opportunities.id, listing.id))
-  if (listing.organisationId) {
-    const [organisation] = await db
-      .select()
-      .from(organisations)
-      .where(eq(organisations.id, listing.organisationId))
-    if (organisation) {
-      await notifyRecipient({
-        recipientAccountId: listing.createdBy,
-        recipientEmail: organisation.officialEmail,
-        eventType: `opportunity.${input.decision}`,
-        entityId: listing.id,
-        title: `Opportunity ${input.decision}`,
-        body: input.reason
-          ? `${listing.title} was ${input.decision}. ${input.reason}`
-          : `${listing.title} was ${input.decision}.`,
-        href: `/opportunities/${listing.id}`,
-        sendEmail: true,
-      })
+  const reason = sendableReason(input.reason, input.decision === "rejected")
+  const listing = await getDb().transaction(async (tx) => {
+    const [current] = isUuid(input.opportunityId)
+      ? await tx.select().from(opportunities).where(eq(opportunities.id, input.opportunityId)).for("update")
+      : []
+    if (!current) throw new Error("Opportunity not found")
+    assertDecision(opportunityDecisions(current.status), input.decision)
+    if (input.decision === "approved" && current.deadline.getTime() <= Date.now()) {
+      throw new Error("The deadline has passed, so this opportunity cannot be published")
     }
-  }
-  await writeAudit({
-    actorAccountId: input.actor.id,
-    actorUserId: input.actor.userId,
-    action: `opportunity.${input.decision}`,
-    entityType: "opportunity",
-    entityId: listing.id,
-    previousValue: { status: listing.status },
-    newValue: { status: input.decision, reason: input.reason ?? null },
+    await tx
+      .update(opportunities)
+      .set({ status: input.decision, rejectionReason: reason, updatedAt: new Date() })
+      .where(eq(opportunities.id, current.id))
+    await writeAudit(
+      {
+        actorAccountId: input.actor.id,
+        actorUserId: input.actor.userId,
+        action: `opportunity.${input.decision}`,
+        entityType: "opportunity",
+        entityId: current.id,
+        previousValue: { status: current.status },
+        newValue: { status: input.decision, reason },
+      },
+      tx,
+    )
+    return current
   })
+  if (!listing.organisationId) return
+  const [organisation] = await getDb()
+    .select()
+    .from(organisations)
+    .where(eq(organisations.id, listing.organisationId))
+  if (!organisation) return
+  await notifyRecipient({
+    recipientAccountId: listing.createdBy,
+    recipientEmail: organisation.officialEmail,
+    eventType: `opportunity.${input.decision}`,
+    entityId: listing.id,
+    eventVersion: randomUUID(),
+    title: `Opportunity ${NOTICE_WORDS[input.decision]}`,
+    body: `${listing.title} was ${NOTICE_WORDS[input.decision]}.${reason ? ` Reason: ${reason}` : ""}`,
+    href: input.decision === "approved" ? `/opportunities/${listing.id}` : "/employer/opportunities",
+    sendEmail: true,
+  })
+}
+
+const NOTICE_WORDS: Record<OpportunityDecision, string> = {
+  approved: "approved",
+  rejected: "rejected",
+  paused: "paused",
+  closed: "unpublished",
 }
 
 export const withdrawOpportunity = async (actor: PortalAccount, opportunityId: string) => {
@@ -346,6 +358,76 @@ export const listAdminOpportunities = async (status?: string) => {
     .from(opportunities)
     .where(status ? eq(opportunities.status, status) : undefined)
     .orderBy(desc(opportunities.createdAt))
+}
+
+export const searchAdminOpportunities = async (input: {
+  query?: string
+  status?: string
+  category?: string
+  page?: number
+  pageSize?: number
+}) => {
+  await expireOpportunities()
+  const db = getDb()
+  const page = Math.max(1, input.page ?? 1)
+  const pageSize = Math.min(50, Math.max(1, input.pageSize ?? 20))
+  const term = `%${input.query}%`
+  const where = and(
+    input.status ? eq(opportunities.status, input.status) : undefined,
+    input.category ? eq(opportunities.categorySlug, input.category) : undefined,
+    input.query ? or(ilike(opportunities.title, term), ilike(organisations.name, term)) : undefined,
+  )
+  const rows = await db
+    .select({
+      id: opportunities.id,
+      title: opportunities.title,
+      status: opportunities.status,
+      deadline: opportunities.deadline,
+      organisationName: organisations.name,
+    })
+    .from(opportunities)
+    .leftJoin(organisations, eq(organisations.id, opportunities.organisationId))
+    .where(where)
+    .orderBy(desc(sql`${opportunities.status} = 'pending_review'`), desc(opportunities.createdAt))
+    .limit(pageSize)
+    .offset((page - 1) * pageSize)
+  const [{ count }] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(opportunities)
+    .leftJoin(organisations, eq(organisations.id, opportunities.organisationId))
+    .where(where)
+  return { rows, total: Number(count), page, pageSize }
+}
+
+export const getOpportunityForReview = async (opportunityId: string) => {
+  await expireOpportunities()
+  const db = getDb()
+  const [row] = isUuid(opportunityId)
+    ? await db
+        .select({
+          listing: opportunities,
+          organisation: { id: organisations.id, name: organisations.name, status: organisations.status },
+          createdBy: accounts.fullName,
+          category: categories.name,
+        })
+        .from(opportunities)
+        .innerJoin(accounts, eq(accounts.id, opportunities.createdBy))
+        .leftJoin(organisations, eq(organisations.id, opportunities.organisationId))
+        .leftJoin(
+          categories,
+          and(eq(categories.kind, "opportunity"), eq(categories.slug, opportunities.categorySlug)),
+        )
+        .where(eq(opportunities.id, opportunityId))
+    : []
+  if (!row) throw new Error("Opportunity not found")
+  const [questions, [{ count }]] = await Promise.all([
+    db.select().from(opportunityQuestions).where(eq(opportunityQuestions.opportunityId, row.listing.id)),
+    db
+      .select({ count: sql<number>`count(*)` })
+      .from(applications)
+      .where(eq(applications.opportunityId, row.listing.id)),
+  ])
+  return { ...row, questions, applications: Number(count) }
 }
 
 export const listOwnOpportunities = async (account: PortalAccount) => {
