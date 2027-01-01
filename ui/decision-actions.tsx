@@ -153,6 +153,7 @@ export const DecisionActions = ({
                   name="reason"
                   maxLength={REASON_LIMIT}
                   required={active.reason.required}
+                  onChange={() => setReasonError("")}
                   aria-invalid={Boolean(reasonError)}
                   aria-describedby={`decision-reason-hint${reasonError ? " decision-reason-error" : ""}`}
                 />
