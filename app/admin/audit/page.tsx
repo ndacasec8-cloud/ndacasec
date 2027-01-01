@@ -62,7 +62,7 @@ export default async function AdminAuditPage({ searchParams }: { searchParams: P
           {filtered ? "Try a different name, type of action or date range." : "Activity appears here as people use the portal."}
         </EmptyState>
       ) : (
-        <div className="rounded border border-gray-200 bg-white">
+        <div className="rounded border border-gray-200 bg-white px-4">
           <AuditList entries={result.rows} roleLabels={roleLabels} />
         </div>
       )}

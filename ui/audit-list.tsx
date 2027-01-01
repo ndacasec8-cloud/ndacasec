@@ -58,17 +58,15 @@ const Details = ({ entry }: { entry: AuditEntry }) => {
 export const AuditList = ({
   entries,
   roleLabels,
-  compact = false,
 }: {
   entries: AuditEntry[]
   roleLabels: SchoolConfig["roleLabels"]
-  compact?: boolean
 }) => (
   <ul className="divide-y divide-gray-200">
     {entries.map((entry) => (
       <li
         key={entry.id}
-        className={compact ? "space-y-1 py-3" : "grid gap-2 px-4 py-4 md:grid-cols-[10rem_minmax(0,1fr)_minmax(0,1.4fr)] md:gap-4"}
+        className="grid gap-2 py-4 md:grid-cols-[10rem_minmax(0,1fr)_minmax(0,1.4fr)] md:gap-4"
       >
         <time dateTime={entry.occurredAt.toISOString()} className="block text-sm text-gray-600">
           {formatDateTime(entry.occurredAt)}
@@ -88,7 +86,7 @@ export const AuditList = ({
               )}
             </p>
           ) : null}
-          {compact ? null : <Details entry={entry} />}
+          <Details entry={entry} />
         </div>
       </li>
     ))}
