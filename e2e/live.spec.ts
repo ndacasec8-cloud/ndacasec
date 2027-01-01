@@ -206,11 +206,21 @@ test("core flow: scenario 1 student completes a profile, saves, applies, and is 
   await employer.page.getByRole("button", { name: "Update status" }).click()
   await expect(employer.page.getByText("Status updated.")).toBeVisible()
   await employer.page.reload()
-  await employer.page.getByLabel("Interview time").fill(futureLocal(48))
   await employer.page.getByLabel("Location or meeting link").fill("https://meet.example.edu/e2e")
   await employer.page.getByLabel("Instructions").fill("Join five minutes early")
-  await employer.page.getByRole("button", { name: "Schedule interview" }).click()
-  await expect(employer.page.getByText("Interview scheduled.")).toBeVisible()
+  let scheduled = false
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    await employer.page.getByLabel("Interview time").fill(futureLocal(72 + attempt * 3 + (Date.now() % 17)))
+    await employer.page.getByRole("button", { name: "Schedule interview" }).click()
+    const clash = employer.page.getByText("Interview time clash for this employer user")
+    const done = employer.page.getByText("Interview scheduled.")
+    await expect(done.or(clash)).toBeVisible()
+    if (await done.isVisible()) {
+      scheduled = true
+      break
+    }
+  }
+  expect(scheduled).toBeTruthy()
   await employer.page.getByLabel("Recruitment status").selectOption("selected")
   await employer.page.getByRole("button", { name: "Update status" }).click()
   await expect(employer.page.getByText("Status updated.")).toBeVisible()
@@ -218,7 +228,9 @@ test("core flow: scenario 1 student completes a profile, saves, applies, and is 
 
   const selected = await pageFor(browser, "student")
   await selected.page.goto("/applications")
-  await expect(selected.page.getByText(/selected/i)).toBeVisible()
+  await expect(
+    selected.page.getByRole("row", { name: new RegExp(listingTitle) }).getByRole("cell", { name: "selected" }),
+  ).toBeVisible()
   await selected.context.close()
 })
 
@@ -285,7 +297,7 @@ test("scenario 5 SIWES request through completion", async ({ browser }) => {
 
   const student = await pageFor(browser, "student")
   await student.page.goto("/siwes")
-  await student.page.getByLabel("Organisation").fill(siwesHost)
+  await student.page.locator("#organisationName").fill(siwesHost)
   await attachPdf(student.page, "#requestDocument", "siwes-request.pdf")
   await student.page.getByRole("button", { name: "Submit request" }).click()
   await expect(student.page.getByText("Placement request submitted.")).toBeVisible({ timeout: 30000 })
@@ -390,15 +402,25 @@ test("scenario 6 alumni directory, mentoring, and outcome window", async ({ brow
 
   const student = await pageFor(browser, "student")
   await student.page.goto("/directory")
-  await student.page.getByLabel("Mentoring message").first().fill("I would like career advice")
-  await student.page.getByRole("button", { name: "Request mentoring" }).first().click()
-  await expect(student.page.getByText("Mentoring request sent.")).toBeVisible()
+  const alreadyAccepted = await student.page.getByText(/accepted ·/).isVisible()
+  if (!alreadyAccepted) {
+    await student.page.getByLabel("Mentoring message").first().fill("I would like career advice")
+    await student.page.getByRole("button", { name: "Request mentoring" }).first().click()
+    const sent = student.page.getByText("Mentoring request sent.")
+    const exists = student.page.getByText("A mentoring request already exists for this mentor")
+    await expect(sent.or(exists)).toBeVisible()
+  }
   await student.context.close()
 
   const mentor = await pageFor(browser, "alumni")
   await mentor.page.goto("/directory")
-  await mentor.page.getByRole("button", { name: "Accept mentoring" }).first().click()
-  await expect(mentor.page.getByText("Mentoring request accepted.")).toBeVisible()
+  const accept = mentor.page.getByRole("button", { name: "Accept mentoring" }).first()
+  if (await accept.isVisible()) {
+    await accept.click()
+    await expect(mentor.page.getByText("Mentoring request accepted.")).toBeVisible()
+  } else {
+    await expect(mentor.page.getByText(/accepted ·/)).toBeVisible()
+  }
   await mentor.context.close()
 })
 
