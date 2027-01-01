@@ -3,11 +3,8 @@ import { isPermission, type Permission } from "@/server/auth/permissions"
 import { isRole } from "@/server/auth/roles"
 import { requirePermission } from "@/server/auth/session"
 import { assertSameOrigin, handleRouteError } from "@/server/http"
-import {
-  changeAccountRole,
-  listPermissionsForRole,
-  replaceRolePermissions,
-} from "@/server/services/accounts"
+import { assignAccountRole } from "@/server/services/account-admin"
+import { listPermissionsForRole, replaceRolePermissions } from "@/server/services/accounts"
 
 export const GET = async (request: Request) => {
   try {
@@ -29,17 +26,18 @@ export const PATCH = async (request: Request) => {
     const body = (await request.json()) as {
       accountId?: string
       role?: string
+      reason?: string
       permissions?: string[]
     }
     if (body.accountId && body.role) {
       if (!isRole(body.role)) {
         return NextResponse.json({ error: "Invalid role" }, { status: 400 })
       }
-      const account = await changeAccountRole({
+      const account = await assignAccountRole({
         accountId: body.accountId,
         role: body.role,
-        actorAccountId: session.account.id,
-        actorUserId: session.userId,
+        reason: body.reason,
+        actor: session.account,
       })
       return NextResponse.json({ account })
     }

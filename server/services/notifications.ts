@@ -66,9 +66,11 @@ const catalogueEntry = (eventType: string) =>
     email: true,
   }
 
+export const hasConfidentialCopy = (text: string) =>
+  CONFIDENTIAL_PATTERNS.some((pattern) => pattern.test(text))
+
 const assertSafeCopy = (title: string, body: string) => {
-  const text = `${title} ${body}`
-  if (CONFIDENTIAL_PATTERNS.some((pattern) => pattern.test(text))) {
+  if (hasConfidentialCopy(`${title} ${body}`)) {
     throw new Error("Notification copy contains confidential details")
   }
 }

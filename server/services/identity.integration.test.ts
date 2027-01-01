@@ -312,6 +312,7 @@ describe("P2 identity and verification", () => {
     await setAccountStatus({
       accountId: student.id,
       status: "suspended",
+      reason: "Shared their password",
       actor: admin,
     })
     const me = await gated(
