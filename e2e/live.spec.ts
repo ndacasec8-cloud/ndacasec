@@ -404,15 +404,13 @@ test("scenario 6 alumni directory, mentoring, and outcome window", async ({ brow
 
   const student = await pageFor(browser, "student")
   await student.page.goto("/directory")
-  const alreadyAccepted = await student.page.getByText(/accepted ·/).isVisible()
   const mentorField = student.page.locator(`#mentor-message-${alumniId}`)
-  if (!alreadyAccepted && (await mentorField.count()) > 0) {
-    await mentorField.fill("I would like career advice")
-    await student.page.locator("form").filter({ has: mentorField }).getByRole("button", { name: "Request mentoring" }).click()
-    const sent = student.page.getByText("Mentoring request sent.")
-    const exists = student.page.getByText("A mentoring request already exists for this mentor")
-    await expect(sent.or(exists)).toBeVisible()
-  }
+  await expect(mentorField).toBeVisible()
+  await mentorField.fill("I would like career advice")
+  await student.page.locator("form").filter({ has: mentorField }).getByRole("button", { name: "Request mentoring" }).click()
+  const sent = student.page.getByText("Mentoring request sent.")
+  const exists = student.page.getByText("A mentoring request already exists for this mentor")
+  await expect(sent.or(exists)).toBeVisible()
   await student.context.close()
 
   const mentor = await pageFor(browser, "alumni")
