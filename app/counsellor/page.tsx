@@ -1,28 +1,40 @@
-import Link from "next/link"
-import { getSchoolConfig } from "@/server/config/school"
+import { CalendarCheck, FileText } from "lucide-react"
+import { requirePageRole } from "@/server/auth/page-guards"
+import { getRoleDashboard } from "@/server/services/dashboard"
+import { listStaffBookings } from "@/server/services/counselling"
 import { RoleShell } from "@/ui/role-shell"
+import { SectionCard } from "@/ui/section-card"
+import { StatCard } from "@/ui/stat-card"
+import { StatusBadge } from "@/ui/status-badge"
 
-export default function CounsellorHomePage() {
-  const school = getSchoolConfig()
+export default async function CounsellorHomePage() {
+  const session = await requirePageRole(["counsellor"])
+  const figures = await getRoleDashboard(session.account)
+  const bookings = await listStaffBookings(session.account)
+  const pending = "pendingBookings" in figures ? Number(figures.pendingBookings ?? 0) : 0
+  const clinic = "clinicQueue" in figures ? Number(figures.clinicQueue ?? 0) : 0
   return (
-    <RoleShell title={school.dashboard.counsellorTitle}>
-      <ul className="list-disc pl-5">
-        <li>
-          <Link href="/counsellor/bookings" className="underline">
-            Counselling calendar
-          </Link>
-        </li>
-        <li>
-          <Link href="/counsellor/cases" className="underline">
-            Case notes and at-risk list
-          </Link>
-        </li>
-        <li>
-          <Link href="/counsellor/clinic" className="underline">
-            CV clinic queue
-          </Link>
-        </li>
-      </ul>
+    <RoleShell title="Overview">
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <StatCard label="Pending bookings" value={pending} icon={<CalendarCheck size={20} aria-hidden="true" />} />
+          <StatCard label="Clinic queue" value={clinic} icon={<FileText size={20} aria-hidden="true" />} />
+        </div>
+        <SectionCard title="Booking requests" href="/counsellor/bookings">
+          {bookings.length === 0 ? (
+            <p className="py-6 text-center text-sm text-gray-400">No booking requests</p>
+          ) : (
+            <ul className="divide-y divide-gray-100">
+              {bookings.slice(0, 5).map((row) => (
+                <li key={row.id} className="flex items-center justify-between gap-3 py-3">
+                  <p className="text-sm font-medium text-gray-800">{row.purpose}</p>
+                  <StatusBadge status={row.status} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </SectionCard>
+      </div>
     </RoleShell>
   )
 }

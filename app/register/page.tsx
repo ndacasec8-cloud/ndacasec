@@ -1,7 +1,8 @@
 import Link from "next/link"
+import { UserPlus } from "lucide-react"
 import { getSchoolConfig } from "@/server/config/school"
 import { getSetting } from "@/server/services/settings"
-import { PublicShell } from "@/ui/public-shell"
+import { AuthShell } from "@/ui/auth-shell"
 import { RegisterForm } from "@/ui/register-form"
 
 export default async function RegisterPage() {
@@ -14,12 +15,12 @@ export default async function RegisterPage() {
   }
 
   return (
-    <PublicShell>
-      <h1 className="font-[family-name:var(--font-display)] text-4xl font-semibold">
-        {school.auth.registerTitle}
-      </h1>
-      <p className="mt-4 max-w-xl text-lg">{school.auth.registerSubtitle}</p>
-      <p className="mt-3 max-w-xl">
+    <AuthShell
+      title={school.auth.registerTitle}
+      subtitle={school.auth.registerSubtitle}
+      icon={<UserPlus className="h-8 w-8" aria-hidden="true" />}
+    >
+      <p className="mb-4 text-sm text-gray-600">
         Read the <Link href="/privacy" className="underline">privacy notice</Link> before you
         register. Staff accounts are invited by an administrator.
       </p>
@@ -28,6 +29,6 @@ export default async function RegisterPage() {
         levels={school.levels}
         employerSignup={employerSignup}
       />
-    </PublicShell>
+    </AuthShell>
   )
 }

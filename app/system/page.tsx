@@ -1,31 +1,15 @@
-import Link from "next/link"
+import { ScrollText, Settings, ShieldCheck } from "lucide-react"
 import { RoleShell } from "@/ui/role-shell"
+import { StatCard } from "@/ui/stat-card"
 
 export default function SystemHomePage() {
   return (
-    <RoleShell title="System administration">
-      <ul className="list-disc pl-5">
-        <li>
-          <Link href="/system/settings" className="underline">
-            Portal settings
-          </Link>
-        </li>
-        <li>
-          <Link href="/system/roles" className="underline">
-            Roles and permissions
-          </Link>
-        </li>
-        <li>
-          <Link href="/system/customiser" className="underline">
-            School customiser
-          </Link>
-        </li>
-        <li>
-          <Link href="/admin/audit" className="underline">
-            Audit trail
-          </Link>
-        </li>
-      </ul>
+    <RoleShell title="Overview">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StatCard label="Portal settings" value="Open" icon={<Settings size={20} aria-hidden="true" />} />
+        <StatCard label="Roles" value="Manage" icon={<ShieldCheck size={20} aria-hidden="true" />} />
+        <StatCard label="Audit trail" value="Review" icon={<ScrollText size={20} aria-hidden="true" />} />
+      </div>
     </RoleShell>
   )
 }

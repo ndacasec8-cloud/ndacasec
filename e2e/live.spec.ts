@@ -30,7 +30,7 @@ const login = async (page: Page, role: string) => {
   await page.goto("/login")
   await page.getByLabel("Email").fill(account.email)
   await page.getByLabel("Password").fill(account.password)
-  await page.getByRole("button", { name: "Sign in" }).click()
+  await page.getByRole("button", { name: "Secure Login" }).click()
   await page.waitForURL((url) => !url.pathname.startsWith("/login"))
 }
 
@@ -212,7 +212,7 @@ test("scenario 2 verification setting can be turned on and a new registration st
   await page.goto("/login")
   await page.getByLabel("Email").fill(accountFor("student").email)
   await page.getByLabel("Password").fill(accountFor("student").password)
-  await page.getByRole("button", { name: "Sign in" }).click()
+  await page.getByRole("button", { name: "Secure Login" }).click()
   await page.waitForURL((url) => !url.pathname.startsWith("/login"))
   await page.close()
 

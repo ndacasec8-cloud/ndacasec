@@ -1,16 +1,15 @@
-import { PublicShell } from "@/ui/public-shell"
+import { KeyRound } from "lucide-react"
+import { AuthShell } from "@/ui/auth-shell"
 import { ForgotPasswordForm } from "@/ui/forgot-password-form"
 
 export default function ForgotPasswordPage() {
   return (
-    <PublicShell>
-      <h1 className="font-[family-name:var(--font-display)] text-4xl font-semibold">
-        Reset your password
-      </h1>
-      <p className="mt-4 max-w-xl text-lg">
-        Enter your email. If an account exists, we will send a time-limited reset link.
-      </p>
+    <AuthShell
+      title="Forgot password"
+      subtitle="Enter your email. If an account exists, we will send a time-limited reset link."
+      icon={<KeyRound className="h-8 w-8" aria-hidden="true" />}
+    >
       <ForgotPasswordForm />
-    </PublicShell>
+    </AuthShell>
   )
 }

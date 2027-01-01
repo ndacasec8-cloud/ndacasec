@@ -1,15 +1,23 @@
 export const aboutContent = {
-  title: "About the career centre",
+  title: "About Career Services Centre",
   intro:
-    "The career centre helps students and graduates prepare for work, connect with employers, and record outcomes.",
+    "Career Services Centre, University, Nigeria empowers students to discover and achieve their professional aspirations.",
   sections: [
     {
-      title: "What we do",
-      body: "We publish career opportunities, provide guidance resources, and support industrial training and graduate recruitment.",
+      title: "Vision",
+      body: "To empower students to discover and achieve their professional aspirations by providing comprehensive career development support and facilitating successful transitions into the workforce.",
     },
     {
-      title: "Who we serve",
-      body: "Students, alumni, employers, and centre staff use this portal for career services.",
+      title: "Mission",
+      body: "To offer personalized career guidance, connect students with employers, and enhance students' employability through skill development, networking opportunities and resources that foster professional growth.",
+    },
+    {
+      title: "Career Counseling",
+      body: "Personalized guidance to help you navigate and achieve your career goals.",
+    },
+    {
+      title: "Job & Internship Listings",
+      body: "Access curated opportunities from top employers and organizations.",
     },
   ],
 }

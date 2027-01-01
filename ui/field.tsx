@@ -11,7 +11,7 @@ type FieldProps = {
 
 export const Field = ({ id, label, error, hint, children }: FieldProps) => (
   <div className="space-y-1">
-    <label htmlFor={id} className="block text-base font-semibold">
+    <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-gray-700">
       {label}
     </label>
     {children}
@@ -25,7 +25,7 @@ export const Field = ({ id, label, error, hint, children }: FieldProps) => (
 )
 
 const controlClass =
-  "min-h-11 w-full rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-base"
+  "min-h-11 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
 
 export const Input = ({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) => (
   <input className={cn(controlClass, className)} {...props} />

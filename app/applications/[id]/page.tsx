@@ -35,17 +35,17 @@ export default async function ApplicationDetailPage({
           "Department not set"}
       </p>
       <h2 className="mt-6 text-xl font-semibold">History</h2>
-      <ul className="mt-2 list-disc pl-5">
+      <ul className="mt-2 divide-y divide-gray-100 rounded border border-gray-200 bg-white">
         {detail.events.map((event) => (
-          <li key={event.id}>
+          <li key={event.id} className="px-4 py-3 text-sm text-gray-700">
             {event.toStatus.replaceAll("_", " ")} · {event.createdAt.toISOString()}
           </li>
         ))}
       </ul>
       <h2 className="mt-6 text-xl font-semibold">Interviews</h2>
-      <ul className="mt-2 list-disc pl-5">
+      <ul className="mt-2 divide-y divide-gray-100 rounded border border-gray-200 bg-white">
         {detail.interviews.map((interview) => (
-          <li key={interview.id}>
+          <li key={interview.id} className="px-4 py-3 text-sm text-gray-700">
             {interview.status} · {interview.scheduledAt.toISOString()} · {interview.mode} ·{" "}
             {interview.locationOrLink}
             <p>{interview.instructions}</p>
