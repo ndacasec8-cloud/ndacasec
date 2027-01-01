@@ -9,7 +9,9 @@ export const GET = async (request: Request) => {
     const url = new URL(request.url)
     const limit = Math.min(100, Number(url.searchParams.get("limit") ?? "50"))
     const offset = Math.max(0, Number(url.searchParams.get("offset") ?? "0"))
-    const rows = await listAuditLogs(limit, offset)
+    const query = url.searchParams.get("query") ?? undefined
+    const action = url.searchParams.get("action") ?? undefined
+    const rows = await listAuditLogs(limit, offset, query, action)
     return NextResponse.json({ rows })
   } catch (error) {
     return handleRouteError(error)

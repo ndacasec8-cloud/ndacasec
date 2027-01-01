@@ -77,6 +77,7 @@ export const dashboardNav = (role: Role): DashboardNavItem[] => {
   if (role === "system_admin") {
     return [
       { href: "/system", label: "Overview", icon: "dashboard" },
+      { href: "/admin/users", label: "Users", icon: "users" },
       { href: "/system/settings", label: "Settings", icon: "settings" },
       { href: "/system/roles", label: "Roles", icon: "roles" },
       { href: "/system/customiser", label: "Customiser", icon: "settings" },
@@ -86,13 +87,22 @@ export const dashboardNav = (role: Role): DashboardNavItem[] => {
   return [
     { href: "/admin", label: "Overview", icon: "dashboard" },
     { href: "/admin/opportunities", label: "Opportunities", icon: "jobs" },
-    { href: "/admin/content", label: "Events", icon: "events" },
-    { href: "/admin/content", label: "Resources", icon: "resources" },
+    { href: "/admin/events", label: "Events", icon: "events" },
+    { href: "/admin/resources", label: "Resources", icon: "resources" },
+    { href: "/admin/content", label: "Content & Notices", icon: "events" },
     { href: "/admin/verification", label: "Verification", icon: "verify" },
     { href: "/admin/employers", label: "Employers", icon: "users" },
     { href: "/admin/applications", label: "Applications", icon: "applications" },
     { href: "/admin/siwes", label: "Industrial training", icon: "training" },
+    { href: "/admin/seasons", label: "Trainee seasons", icon: "jobs" },
+    { href: "/counsellor/bookings", label: "Counselling", icon: "bookings" },
+    { href: "/counsellor/cases", label: "Case notes & At-risk", icon: "users" },
+    { href: "/counsellor/clinic", label: "CV clinic", icon: "clinic" },
     { href: "/admin/users", label: "User Management", icon: "users" },
+    { href: "/admin/categories", label: "Categories & Labels", icon: "settings" },
+    { href: "/admin/readiness", label: "Readiness & Outcomes", icon: "outcomes" },
+    { href: "/admin/privacy", label: "Privacy & Directory", icon: "verify" },
+    { href: "/admin/migration", label: "Data migration", icon: "applications" },
     { href: "/admin/reports", label: "Reports", icon: "reports" },
     { href: "/admin/audit", label: "Audit trail", icon: "audit" },
   ]

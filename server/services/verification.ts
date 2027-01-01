@@ -265,8 +265,20 @@ export const attachEvidence = async (account: PortalAccount, documentId: string)
 export const listPendingCases = async () => {
   const db = getDb()
   return db
-    .select()
+    .select({
+      id: verificationCases.id,
+      accountId: verificationCases.accountId,
+      kind: verificationCases.kind,
+      status: verificationCases.status,
+      evidenceDocumentId: verificationCases.evidenceDocumentId,
+      reason: verificationCases.reason,
+      createdAt: verificationCases.createdAt,
+      fullName: accounts.fullName,
+      email: accounts.email,
+      matricNumber: accounts.matricNumber,
+    })
     .from(verificationCases)
+    .leftJoin(accounts, eq(verificationCases.accountId, accounts.id))
     .where(eq(verificationCases.status, "pending"))
     .orderBy(desc(verificationCases.createdAt))
 }

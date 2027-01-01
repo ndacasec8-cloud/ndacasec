@@ -193,10 +193,14 @@ export const auth = betterAuth({
             Number((returned as { status?: number }).status) >= 400)
         if (failed) {
           await recordLoginFailure(email)
+          const failedAccount = email ? await getAccountByEmail(email) : null
           await writeAudit({
+            actorAccountId: failedAccount?.id,
+            actorUserId: failedAccount?.userId,
             action: "auth.sign_in_failed",
             entityType: "session",
             entityId: email,
+            metadata: { email },
           })
           return
         }
@@ -214,15 +218,32 @@ export const auth = betterAuth({
         }
       }
       if (ctx.path === "/sign-out") {
+        const userId = ctx.context.session?.user.id
+        const account = userId ? await getAccountByUserId(userId) : null
         await writeAudit({
+          actorAccountId: account?.id,
+          actorUserId: userId,
           action: "auth.sign_out",
           entityType: "session",
+          entityId: ctx.context.session?.session.id ?? account?.id,
         })
       }
       if (ctx.path === "/change-password" || ctx.path === "/reset-password") {
+        const userId =
+          ctx.context.session?.user.id ??
+          ctx.context.newSession?.user.id ??
+          (ctx.context.returned &&
+          typeof ctx.context.returned === "object" &&
+          "user" in ctx.context.returned
+            ? String((ctx.context.returned as { user?: { id?: string } }).user?.id ?? "")
+            : "")
+        const account = userId ? await getAccountByUserId(userId) : null
         await writeAudit({
+          actorAccountId: account?.id,
+          actorUserId: userId || undefined,
           action: ctx.path === "/change-password" ? "auth.password_change" : "auth.password_reset",
           entityType: "user",
+          entityId: account?.id ?? (userId || undefined),
         })
       }
       if (ctx.path.startsWith("/verify-email")) {

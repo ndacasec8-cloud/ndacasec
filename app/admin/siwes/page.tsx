@@ -1,23 +1,28 @@
 import { requirePageRole } from "@/server/auth/page-guards"
+import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { searchSiwes } from "@/server/services/siwes"
-import { SiwesStaffActions } from "@/ui/siwes-forms"
+import { AdminSiwesManager } from "@/ui/admin-siwes-manager"
 import { RoleShell } from "@/ui/role-shell"
 
 export default async function AdminSiwesPage() {
   const session = await requirePageRole(["casec_admin"])
-  const rows = await searchSiwes({ actor: session.account })
+  const [rows, school] = await Promise.all([
+    searchSiwes({ actor: session.account }),
+    getLiveSchoolConfig(),
+  ])
   return (
     <RoleShell title="Industrial training queue">
-      <ul className="space-y-6">
-        {rows.map((row) => (
-          <li key={row.id} className="rounded-[var(--radius)] border border-[var(--color-border)] p-4">
-            <p>
-              {row.fullName} · {row.organisationName} · {row.status.replaceAll("_", " ")}
-            </p>
-            <SiwesStaffActions placementId={row.id} status={row.status} />
-          </li>
-        ))}
-      </ul>
+      <AdminSiwesManager
+        initialRows={rows.map((row) => ({
+          id: row.id,
+          fullName: row.fullName,
+          organisationName: row.organisationName,
+          department: row.department,
+          sessionLabel: row.sessionLabel,
+          status: row.status,
+        }))}
+        departments={school.departments}
+      />
     </RoleShell>
   )
 }

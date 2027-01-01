@@ -1,32 +1,26 @@
-import { listAdminOpportunities } from "@/server/services/opportunities"
-import { ReviewActions } from "@/ui/review-actions"
+import { requirePagePermission } from "@/server/auth/page-guards"
+import { listAdminOpportunities, manageCategories } from "@/server/services/opportunities"
+import { AdminOpportunitiesManager } from "@/ui/admin-opportunities-manager"
 import { RoleShell } from "@/ui/role-shell"
-import { Table } from "@/ui/table"
 
 export default async function AdminOpportunitiesPage() {
-  const rows = await listAdminOpportunities()
+  await requirePagePermission("opportunities.manage")
+  const [rows, categories] = await Promise.all([listAdminOpportunities(), manageCategories.list()])
   return (
     <RoleShell title="Opportunity queue">
-      <Table headers={["Title", "Status", "Deadline", "Decision"]}>
-        {rows.map((row) => (
-          <tr key={row.id} className="border-t border-[var(--color-border)]">
-            <td className="px-3 py-3">{row.title}</td>
-            <td className="px-3 py-3">{row.status}</td>
-            <td className="px-3 py-3">{row.deadline.toISOString()}</td>
-            <td className="px-3 py-3">
-              {row.status === "pending_review" || row.status === "submitted" ? (
-                <ReviewActions
-                  endpoint={`/api/admin/opportunities/${row.id}`}
-                  approveBody={{ decision: "approved" }}
-                  rejectBody={{ decision: "rejected", reason: "Does not meet centre requirements" }}
-                />
-              ) : (
-                "—"
-              )}
-            </td>
-          </tr>
-        ))}
-      </Table>
+      <AdminOpportunitiesManager
+        initialRows={rows.map((row) => ({
+          id: row.id,
+          title: row.title,
+          description: row.description,
+          location: row.location,
+          categorySlug: row.categorySlug,
+          status: row.status,
+          deadline: row.deadline.toISOString(),
+          isCentreOwned: row.centreOwned,
+        }))}
+        categories={categories.map((cat) => ({ slug: cat.slug, name: cat.name }))}
+      />
     </RoleShell>
   )
 }

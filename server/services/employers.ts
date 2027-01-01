@@ -238,11 +238,30 @@ export const searchEmployers = async (input: {
     .orderBy(desc(organisations.createdAt))
     .limit(pageSize)
     .offset((page - 1) * pageSize)
+  const orgDocs = await db
+    .select({
+      organisationId: organisationDocuments.organisationId,
+      kind: organisationDocuments.kind,
+      documentId: organisationDocuments.documentId,
+      filename: documents.originalFilename,
+    })
+    .from(organisationDocuments)
+    .innerJoin(documents, eq(documents.id, organisationDocuments.documentId))
+  const docsByOrg = new Map<string, { kind: string; documentId: string; filename: string }[]>()
+  for (const doc of orgDocs) {
+    const list = docsByOrg.get(doc.organisationId) ?? []
+    list.push({ kind: doc.kind, documentId: doc.documentId, filename: doc.filename })
+    docsByOrg.set(doc.organisationId, list)
+  }
+  const enriched = rows.map((row) => ({
+    ...row,
+    documents: docsByOrg.get(row.id) ?? [],
+  }))
   const [{ count }] = await db
     .select({ count: sql<number>`count(*)` })
     .from(organisations)
     .where(where)
-  return { rows, total: Number(count), page, pageSize }
+  return { rows: enriched, total: Number(count), page, pageSize }
 }
 
 export const getEmployerOnboarding = async (account: PortalAccount) => {

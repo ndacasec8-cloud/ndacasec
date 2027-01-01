@@ -10,19 +10,31 @@ type PublicHeaderProps = {
   centreName: string
   schoolName: string
   shortName: string
+  logoSrc?: string
+  logoAlt?: string
   nav: NavItem[]
 }
 
-export const PublicHeader = ({ centreName, schoolName, shortName, nav }: PublicHeaderProps) => {
+export const PublicHeader = ({ centreName, schoolName, shortName, logoSrc, logoAlt, nav }: PublicHeaderProps) => {
   const pathname = usePathname()
   const [isOpen, setIsOpen] = useState(false)
+  const [logoFailed, setLogoFailed] = useState(false)
 
   return (
     <header className="sticky top-0 z-50 w-full bg-[var(--color-primary)] shadow-md">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-5">
         <Link href="/" className="flex min-h-11 items-center gap-3">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white shadow-inner">
-            <span className="text-sm font-black leading-none text-[var(--color-primary)]">{shortName}</span>
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white shadow-inner">
+            {logoSrc && !logoFailed ? (
+              <img
+                src={logoSrc}
+                alt={logoAlt || centreName}
+                className="h-full w-full object-contain p-1"
+                onError={() => setLogoFailed(true)}
+              />
+            ) : (
+              <span className="text-sm font-black leading-none text-[var(--color-primary)]">{shortName}</span>
+            )}
           </span>
           <span>
             <span className="block text-lg font-extrabold leading-tight text-white">{centreName}</span>

@@ -1,6 +1,6 @@
-import { desc, eq } from "drizzle-orm"
+import { and, desc, eq, ilike, or } from "drizzle-orm"
 import { getDb } from "@/server/db/client"
-import { auditLogs } from "@/server/db/schema"
+import { accounts, auditLogs } from "@/server/db/schema"
 
 export type AuditInput = {
   actorAccountId?: string | null
@@ -31,14 +31,45 @@ export const writeAudit = async (input: AuditInput): Promise<void> => {
   })
 }
 
-export const listAuditLogs = async (limit = 50, offset = 0) => {
+export const listAuditLogs = async (limit = 50, offset = 0, query?: string, action?: string) => {
   const db = getDb()
-  return db
-    .select()
+  const filters = []
+  if (action?.trim()) {
+    filters.push(ilike(auditLogs.action, `%${action.trim()}%`))
+  }
+  if (query?.trim()) {
+    const term = `%${query.trim()}%`
+    const match = or(
+      ilike(auditLogs.action, term),
+      ilike(auditLogs.entityType, term),
+      ilike(auditLogs.entityId, term),
+      ilike(accounts.fullName, term),
+      ilike(accounts.email, term),
+    )
+    if (match) filters.push(match)
+  }
+  const rows = await db
+    .select({
+      id: auditLogs.id,
+      occurredAt: auditLogs.occurredAt,
+      actorAccountId: auditLogs.actorAccountId,
+      actorUserId: auditLogs.actorUserId,
+      actorName: accounts.fullName,
+      actorEmail: accounts.email,
+      action: auditLogs.action,
+      entityType: auditLogs.entityType,
+      entityId: auditLogs.entityId,
+      previousValue: auditLogs.previousValue,
+      newValue: auditLogs.newValue,
+      metadata: auditLogs.metadata,
+    })
     .from(auditLogs)
+    .leftJoin(accounts, eq(auditLogs.actorAccountId, accounts.id))
+    .where(filters.length > 0 ? and(...filters) : undefined)
     .orderBy(desc(auditLogs.occurredAt))
     .limit(limit)
     .offset(offset)
+  return rows
 }
 
 export const getAuditByEntity = async (entityType: string, entityId: string) => {

@@ -35,19 +35,35 @@ export const contrastRatio = (foreground: string, background: string): number =>
   return (lighter + 0.05) / (darker + 0.05)
 }
 
+export const suggestDarkerHex = (hexColour: string): string => {
+  const clean = hexColour.replace("#", "")
+  if (!/^[0-9A-Fa-f]{6}$/.test(clean)) return "#0D4B3E"
+  let r = Number.parseInt(clean.slice(0, 2), 16)
+  let g = Number.parseInt(clean.slice(2, 4), 16)
+  let b = Number.parseInt(clean.slice(4, 6), 16)
+  for (let step = 0; step < 12; step += 1) {
+    const candidate = `#${[r, g, b].map((c) => Math.max(0, Math.round(c)).toString(16).padStart(2, "0")).join("")}`
+    if (contrastRatio("#FFFFFF", candidate) >= 4.5) return candidate
+    r *= 0.82
+    g *= 0.82
+    b *= 0.82
+  }
+  return "#0D4B3E"
+}
+
 export const contrastWarnings = (document: OverlayDocument): string[] => {
   const warnings: string[] = []
   if (contrastRatio("#FFFFFF", document.theme.primary) < 4.5) {
-    warnings.push("White text on the primary colour is below WCAG AA 4.5:1.")
+    warnings.push("White text will be hard to read on this primary colour. Try a darker shade.")
   }
   if (contrastRatio(document.theme.text, document.theme.background) < 4.5) {
-    warnings.push("Body text on the background colour is below WCAG AA 4.5:1.")
+    warnings.push("Body text will be hard to read on this background colour. Try more contrast.")
   }
   if (contrastRatio("#FFFFFF", document.theme.sidebar) < 4.5) {
-    warnings.push("White text on the sidebar colour is below WCAG AA 4.5:1.")
+    warnings.push("White text will be hard to read on this sidebar colour. Try a darker shade.")
   }
   if (contrastRatio(document.theme.footerMuted, document.theme.footer) < 4.5) {
-    warnings.push("Footer text on the footer colour is below WCAG AA 4.5:1.")
+    warnings.push("Footer text will be hard to read on this footer colour. Try a darker footer or lighter text.")
   }
   return warnings
 }
@@ -64,9 +80,9 @@ export const overlayDocumentSchema = z.object({
     centreName: text(120),
     shortName: text(40),
     tagline: optionalText(200),
-    logoSrc: text(300),
-    logoAlt: text(120),
-    faviconSrc: text(300),
+    logoSrc: optionalText(300),
+    logoAlt: optionalText(120),
+    faviconSrc: optionalText(300),
     address: optionalText(200),
     phone: optionalText(40),
     supportEmail: z.string().email(),
