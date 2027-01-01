@@ -94,7 +94,7 @@ const uploadDocument = async (page: Page, path: string, kind: string, name: stri
     page.waitForResponse((row) => row.url().endsWith(path) && row.request().method() === "POST", {
       timeout: 30000,
     }),
-    page.locator("form").filter({ has: input }).getByRole("button").click(),
+    page.locator("form").filter({ has: input }).locator("button[type=submit]").click(),
   ])
   expect(response.status()).toBe(200)
   await expect(page.getByRole("link", { name })).toBeVisible()
