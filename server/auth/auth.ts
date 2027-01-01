@@ -47,6 +47,7 @@ const queueAuthEmail = async (input: {
       subject: input.subject,
       text: input.text,
       html: input.html,
+      sensitive: true,
     },
   })
 }
@@ -55,6 +56,19 @@ export const auth = betterAuth({
   secret: getAuthSecret(),
   baseURL: getAppUrl(),
   trustedOrigins: [getAppUrl()],
+  // The portal's /api/otp routes add the cooldown, lockout, and audit that these endpoints lack.
+  disabledPaths: [
+    "/email-otp/send-verification-otp",
+    "/email-otp/check-verification-otp",
+    "/email-otp/verify-email",
+    "/sign-in/email-otp",
+    "/email-otp/request-password-reset",
+    "/forget-password/email-otp",
+    "/email-otp/reset-password",
+    "/email-otp/request-email-change",
+    "/email-otp/change-email",
+    "/send-verification-email",
+  ],
   database: drizzleAdapter(getDb(), {
     provider: "pg",
     schema: {
@@ -95,7 +109,7 @@ export const auth = betterAuth({
   },
   emailVerification: {
     sendOnSignUp: false,
-    sendOnSignIn: true,
+    sendOnSignIn: false,
     autoSignInAfterVerification: true,
     expiresIn: 3600,
     afterEmailVerification: async (user) => {
@@ -139,8 +153,6 @@ export const auth = betterAuth({
       "/sign-in/email": { window: 60, max: 8 },
       "/request-password-reset": { window: 60, max: 5 },
       "/reset-password": { window: 60, max: 5 },
-      "/email-otp/send-verification-otp": { window: 60, max: 5 },
-      "/email-otp/verify-email": { window: 60, max: 8 },
     },
   },
   hooks: {
@@ -255,7 +267,7 @@ export const auth = betterAuth({
           subject: template.subject,
           text: template.text,
           html: template.html,
-          idempotencyKey: `email:otp:${email}:${otp}:${Date.now()}`,
+          idempotencyKey: `email:otp:${email}:${crypto.randomUUID()}`,
         })
         await captureE2eOtp(email, otp)
       },
