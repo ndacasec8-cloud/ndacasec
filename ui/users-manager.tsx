@@ -180,7 +180,7 @@ export const UsersManager = ({
               onChange={(event) => setInviteRole(event.target.value as "counsellor" | "casec_admin" | "system_admin")}
             >
               <option value="counsellor">Counsellor</option>
-              <option value="casec_admin">CASEC Administrator</option>
+              <option value="casec_admin">Centre Administrator</option>
               <option value="system_admin">System Administrator</option>
             </Select>
           </Field>

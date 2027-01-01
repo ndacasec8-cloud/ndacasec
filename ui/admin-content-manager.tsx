@@ -59,7 +59,7 @@ export const AdminContentManager = ({
   const [evDesc, setEvDesc] = useState("")
   const [evDate, setEvDate] = useState("")
   const [evLocation, setEvLocation] = useState("")
-  const [evOrganiser, setEvOrganiser] = useState("CASEC")
+  const [evOrganiser, setEvOrganiser] = useState("Career Centre")
 
   // Resource form
   const [resTitle, setResTitle] = useState("")

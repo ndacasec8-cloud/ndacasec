@@ -62,7 +62,7 @@ const PERMISSION_GROUPS: {
     ],
   },
   {
-    group: "CASEC Administration",
+    group: "Centre Administration",
     items: [
       { key: "admin.access", label: "Access admin portal", description: "Open the /admin workspace" },
       { key: "document.read_any", label: "View review documents", description: "Open verification and CAC documents" },

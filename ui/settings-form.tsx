@@ -184,7 +184,7 @@ export const SettingsForm = ({ settings }: SettingsFormProps) => {
             value={String(values.opportunityApprovalMode ?? "school_review")}
             onChange={(event) => void save("opportunityApprovalMode", event.target.value)}
           >
-            <option value="school_review">School review (CASEC approves before publishing)</option>
+            <option value="school_review">School review (Centre approves before publishing)</option>
             <option value="auto_approve">Auto approve (verified employers publish immediately)</option>
           </Select>
         </Field>
