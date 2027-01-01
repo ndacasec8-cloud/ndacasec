@@ -28,6 +28,16 @@ describe("P10 security checks", () => {
     expect(response.headers.get("location")).toContain("/login")
   })
 
+  it("keeps the public alumni page open and still protects the alumni portal", () => {
+    const publicPage = proxy(new NextRequest("https://portal.example/alumni-connect"))
+    expect(publicPage.status).toBe(200)
+    expect(publicPage.headers.get("location")).toBeNull()
+
+    const portal = proxy(new NextRequest("https://portal.example/alumni"))
+    expect(portal.status).toBe(307)
+    expect(portal.headers.get("location")).toContain("/login")
+  })
+
   it("rejects a cross-origin mutation", () => {
     const request = new Request("http://localhost:3000/api/account", {
       method: "POST",

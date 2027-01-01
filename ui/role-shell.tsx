@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 import { getPortalSession } from "@/server/auth/session"
 import { getLiveSchoolConfig, getPublishedDocument } from "@/server/services/overlay"
 import { DashboardFrame } from "@/ui/dashboard-frame"
-import { dashboardNav } from "@/ui/dashboard-nav"
+import { applySidebarLabels, dashboardNav } from "@/ui/dashboard-nav"
 
 export const RoleShell = async ({
   title,
@@ -15,9 +15,8 @@ export const RoleShell = async ({
   const document = await getPublishedDocument()
   const session = await getPortalSession()
   const role = session?.account.role ?? "student"
-  const labels = new Map((document.sidebar[role] ?? []).map((item) => [item.href, item.label]))
-  const nav = dashboardNav(role)
-    .filter((item) => {
+  const nav = applySidebarLabels(
+    dashboardNav(role).filter((item) => {
       if (item.href.includes("opportunit") && !school.modules.opportunities) return false
       if (item.href.includes("event") && !school.modules.events) return false
       if (item.href.includes("resource") && !school.modules.resources) return false
@@ -25,8 +24,9 @@ export const RoleShell = async ({
       if (item.href.includes("siwes") && !school.modules.siwes) return false
       if (item.href.includes("directory") && !school.modules.alumni) return false
       return true
-    })
-    .map((item) => ({ ...item, label: labels.get(item.href) ?? item.label }))
+    }),
+    document.sidebar[role],
+  )
   return (
     <DashboardFrame
       shortName={school.shortName}

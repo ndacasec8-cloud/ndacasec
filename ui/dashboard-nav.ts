@@ -21,6 +21,19 @@ export type DashboardIcon =
 
 export type DashboardNavItem = { href: string; label: string; icon: DashboardIcon }
 
+export const applySidebarLabels = (
+  nav: DashboardNavItem[],
+  overlay: { href: string; label: string }[] = [],
+): DashboardNavItem[] => {
+  const remaining = overlay.map((item) => ({ ...item }))
+  return nav.map((item) => {
+    const index = remaining.findIndex((entry) => entry.href === item.href)
+    if (index === -1) return item
+    const [match] = remaining.splice(index, 1)
+    return { ...item, label: match.label }
+  })
+}
+
 export const dashboardNav = (role: Role): DashboardNavItem[] => {
   if (role === "student") {
     return [

@@ -6,6 +6,7 @@ import {
   getLiveTheme,
   getPublishedDocument,
   publishOverlay,
+  revertOverlay,
   saveOverlayDraft,
 } from "@/server/services/overlay"
 import { signInHeaders } from "@/test/auth-headers"
@@ -69,5 +70,25 @@ describe("customiser overlay", () => {
     draft.identity.centreName = "Draft Centre"
     await saveOverlayDraft(admin, draft)
     expect((await getLiveSchoolConfig()).centreName).not.toBe("Draft Centre")
+  })
+
+  it("reverts a published centre name and colour to the previous version", async () => {
+    const admin = await createPortalUser({
+      email: "revert-admin@example.edu",
+      password: PASSWORD,
+      fullName: "Admin",
+      role: "system_admin",
+    })
+    const first = defaultOverlayDocument()
+    first.identity.centreName = "First Centre"
+    first.theme.primary = "#123456"
+    await publishOverlay(admin, first)
+    const second = defaultOverlayDocument()
+    second.identity.centreName = "Second Centre"
+    second.theme.primary = "#0b5fff"
+    await publishOverlay(admin, second)
+    await revertOverlay(admin)
+    expect((await getLiveSchoolConfig()).centreName).toBe("First Centre")
+    expect((await getLiveTheme()).colors.primary).toBe("#123456")
   })
 })

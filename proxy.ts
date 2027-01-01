@@ -34,8 +34,9 @@ export const proxy = (request: NextRequest) => {
     response.headers.set("Strict-Transport-Security", "max-age=63072000; includeSubDomains")
   }
 
-  const needsSession = PROTECTED_PREFIXES.some((prefix) =>
-    request.nextUrl.pathname.startsWith(prefix),
+  const needsSession = PROTECTED_PREFIXES.some(
+    (prefix) =>
+      request.nextUrl.pathname === prefix || request.nextUrl.pathname.startsWith(`${prefix}/`),
   )
   if (needsSession) {
     if (!hasSessionCookie(request.cookies)) {
