@@ -12,6 +12,6 @@ export default defineConfig({
   },
   projects: [
     { name: "chromium", use: { channel: "chrome" } },
-    { name: "firefox", use: { browserName: "firefox" }, grep: /core flow/ },
+    { name: "firefox", use: { browserName: "firefox" } },
   ],
 })
