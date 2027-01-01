@@ -77,6 +77,7 @@ export const dashboardNav = (role: Role): DashboardNavItem[] => {
   if (role === "system_admin") {
     return [
       { href: "/system", label: "Overview", icon: "dashboard" },
+      { href: "/admin/users", label: "Users", icon: "users" },
       { href: "/system/settings", label: "Settings", icon: "settings" },
       { href: "/system/roles", label: "Roles", icon: "roles" },
       { href: "/system/customiser", label: "Customiser", icon: "settings" },

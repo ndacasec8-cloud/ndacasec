@@ -21,6 +21,7 @@ export type SchoolConfig = {
   centreName: string
   shortName: string
   domain: string
+  timeZone: string
   supportEmail: string
   contactPhone: string
   address: string
@@ -74,6 +75,7 @@ export const schoolConfig: SchoolConfig = {
   centreName: "Career Services Centre",
   shortName: "CASEC",
   domain: "localhost",
+  timeZone: "Africa/Lagos",
   supportEmail: "info@utrust.com.ng",
   contactPhone: "+234 (0)703",
   address: "Ede, Osun State",

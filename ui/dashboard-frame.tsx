@@ -104,7 +104,8 @@ export const DashboardFrame = ({
         <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Dashboard">
           <ul className="space-y-0.5">
             {nav.map((item) => {
-              const active = pathname === item.href
+              const isSection = item.href.split("/").length > 2
+              const active = pathname === item.href || (isSection && pathname.startsWith(`${item.href}/`))
               return (
                 <li key={`${item.href}-${item.label}`}>
                   <Link
