@@ -84,87 +84,320 @@ export const createE2eAccounts = async (runId: string): Promise<E2eAccountRecord
   return created
 }
 
+const PLACEHOLDER_ID = "00000000-0000-4000-8000-000000000000"
+
+const uuidList = (ids: string[]) =>
+  sql.join((ids.length > 0 ? ids : [PLACEHOLDER_ID]).map((id) => sql`${id}::uuid`), sql`, `)
+
 export const cleanupE2eAccounts = async (): Promise<{ accounts: number; organisations: number }> => {
   const db = getDb()
   const allAccounts = await db.select().from(accounts)
   const e2eAccounts = allAccounts.filter((row) => isE2eAccount(row))
   const accountIds = e2eAccounts.map((row) => row.id)
   const userIds = e2eAccounts.map((row) => row.userId)
+  const emails = e2eAccounts.map((row) => row.email)
   const allOrganisations = await db.select().from(organisations)
   const e2eOrganisations = allOrganisations.filter((row) => isE2eOrganisation(row))
   const organisationIds = e2eOrganisations.map((row) => row.id)
+  const owned =
+    accountIds.length > 0
+      ? await db.select().from(documents).where(inArray(documents.ownerAccountId, accountIds))
+      : []
+  const documentIds = owned.map((row) => row.id)
+  const accountsSql = uuidList(accountIds)
+  const organisationsSql = uuidList(organisationIds)
+  const documentsSql = uuidList(documentIds)
+  const usersSql = uuidList(userIds)
 
-  if (accountIds.length > 0) {
-    const owned = await db
-      .select()
-      .from(documents)
-      .where(inArray(documents.ownerAccountId, accountIds))
-    const store = getObjectStore()
-    for (const document of owned) {
-      await store.delete(document.objectKey)
-    }
+  const store = getObjectStore()
+  for (const document of owned) {
+    await store.delete(document.objectKey)
   }
 
-  const accountList = accountIds.length > 0 ? accountIds : ["00000000-0000-4000-8000-000000000000"]
-  const organisationList =
-    organisationIds.length > 0 ? organisationIds : ["00000000-0000-4000-8000-000000000000"]
+  const foreignApplications = await db.execute(sql`
+    SELECT count(*)::int AS count
+    FROM applications
+    WHERE applicant_account_id NOT IN (${accountsSql})
+      AND opportunity_id IN (
+        SELECT id FROM opportunities
+        WHERE created_by IN (${accountsSql})
+           OR organisation_id IN (${organisationsSql})
+      )
+  `)
+  const foreignBookings = await db.execute(sql`
+    SELECT count(*)::int AS count
+    FROM bookings
+    WHERE requester_account_id IS NOT NULL
+      AND requester_account_id NOT IN (${accountsSql})
+      AND slot_id IN (SELECT id FROM availability_slots WHERE provider_account_id IN (${accountsSql}))
+  `)
+  const foreignCount = (result: unknown) => {
+    const rows = Array.isArray(result) ? result : ((result as { rows?: { count: number }[] }).rows ?? [])
+    return Number((rows[0] as { count?: number } | undefined)?.count ?? 0)
+  }
+  const foreignNotes = await db.execute(sql`
+    SELECT count(*)::int AS count FROM case_notes
+    WHERE author_account_id IN (${accountsSql}) AND subject_account_id NOT IN (${accountsSql})
+  `)
+  const foreignSaved = await db.execute(sql`
+    SELECT count(*)::int AS count FROM saved_opportunities
+    WHERE account_id NOT IN (${accountsSql})
+      AND opportunity_id IN (
+        SELECT id FROM opportunities
+        WHERE created_by IN (${accountsSql}) OR organisation_id IN (${organisationsSql})
+      )
+  `)
+  const foreignRecommendations = await db.execute(sql`
+    SELECT count(*)::int AS count FROM recommendations
+    WHERE account_id NOT IN (${accountsSql})
+      AND opportunity_id IN (
+        SELECT id FROM opportunities
+        WHERE created_by IN (${accountsSql}) OR organisation_id IN (${organisationsSql})
+      )
+  `)
+  const foreignInterviews = await db.execute(sql`
+    SELECT count(*)::int AS count FROM interviews
+    WHERE created_by IN (${accountsSql})
+      AND application_id NOT IN (
+        SELECT id FROM applications WHERE applicant_account_id IN (${accountsSql})
+      )
+  `)
+  const foreignFollowUps = await db.execute(sql`
+    SELECT count(*)::int AS count FROM follow_up_tasks
+    WHERE author_account_id IN (${accountsSql}) AND subject_account_id NOT IN (${accountsSql})
+  `)
+  if (
+    foreignCount(foreignApplications) > 0 ||
+    foreignCount(foreignBookings) > 0 ||
+    foreignCount(foreignNotes) > 0 ||
+    foreignCount(foreignSaved) > 0 ||
+    foreignCount(foreignRecommendations) > 0 ||
+    foreignCount(foreignInterviews) > 0 ||
+    foreignCount(foreignFollowUps) > 0
+  ) {
+    throw new Error("Cleanup stopped because a non-E2E account still uses E2E records")
+  }
 
   await db.execute(sql`
-    DELETE FROM application_answers WHERE application_id IN (
-      SELECT id FROM applications WHERE applicant_account_id IN (${sql.join(accountList.map((id) => sql`${id}::uuid`), sql`, `)})
+    DELETE FROM application_answers
+    WHERE document_id IN (${documentsSql})
+       OR application_id IN (
+         SELECT id FROM applications WHERE applicant_account_id IN (${accountsSql})
+       )
+  `)
+  await db.execute(sql`
+    DELETE FROM interviews
+    WHERE application_id IN (
+      SELECT id FROM applications WHERE applicant_account_id IN (${accountsSql})
     )
   `)
   await db.execute(sql`
-    DELETE FROM interviews WHERE application_id IN (
-      SELECT id FROM applications WHERE applicant_account_id IN (${sql.join(accountList.map((id) => sql`${id}::uuid`), sql`, `)})
+    DELETE FROM application_events
+    WHERE application_id IN (
+      SELECT id FROM applications WHERE applicant_account_id IN (${accountsSql})
     )
   `)
   await db.execute(sql`
-    DELETE FROM application_events WHERE application_id IN (
-      SELECT id FROM applications WHERE applicant_account_id IN (${sql.join(accountList.map((id) => sql`${id}::uuid`), sql`, `)})
-    )
+    DELETE FROM applications WHERE applicant_account_id IN (${accountsSql})
   `)
   await db.execute(sql`
-    DELETE FROM applications
-    WHERE applicant_account_id IN (${sql.join(accountList.map((id) => sql`${id}::uuid`), sql`, `)})
+    DELETE FROM deadline_exceptions
+    WHERE granted_by IN (${accountsSql})
+       OR applicant_account_id IN (${accountsSql})
   `)
   await db.execute(sql`
-    DELETE FROM opportunity_questions WHERE opportunity_id IN (
-      SELECT id FROM opportunities WHERE created_by IN (${sql.join(accountList.map((id) => sql`${id}::uuid`), sql`, `)})
-         OR organisation_id IN (${sql.join(organisationList.map((id) => sql`${id}::uuid`), sql`, `)})
+    DELETE FROM saved_opportunities WHERE account_id IN (${accountsSql})
+  `)
+  await db.execute(sql`
+    DELETE FROM recommendations WHERE account_id IN (${accountsSql})
+  `)
+  await db.execute(sql`
+    DELETE FROM opportunity_questions
+    WHERE opportunity_id IN (
+      SELECT id FROM opportunities
+      WHERE created_by IN (${accountsSql})
+         OR organisation_id IN (${organisationsSql})
     )
   `)
   await db.execute(sql`
     DELETE FROM opportunities
-    WHERE created_by IN (${sql.join(accountList.map((id) => sql`${id}::uuid`), sql`, `)})
-       OR organisation_id IN (${sql.join(organisationList.map((id) => sql`${id}::uuid`), sql`, `)})
+    WHERE created_by IN (${accountsSql})
+       OR organisation_id IN (${organisationsSql})
   `)
   await db.execute(sql`
-    DELETE FROM documents WHERE owner_account_id IN (${sql.join(accountList.map((id) => sql`${id}::uuid`), sql`, `)})
+    DELETE FROM bookings WHERE requester_account_id IN (${accountsSql})
+  `)
+  await db.execute(sql`DELETE FROM availability_slots WHERE provider_account_id IN (${accountsSql})`)
+  await db.execute(sql`
+    DELETE FROM case_notes WHERE subject_account_id IN (${accountsSql})
   `)
   await db.execute(sql`
-    DELETE FROM notifications WHERE recipient_account_id IN (${sql.join(accountList.map((id) => sql`${id}::uuid`), sql`, `)})
+    DELETE FROM follow_up_tasks WHERE subject_account_id IN (${accountsSql})
   `)
   await db.execute(sql`
-    DELETE FROM employer_profiles WHERE account_id IN (${sql.join(accountList.map((id) => sql`${id}::uuid`), sql`, `)})
+    DELETE FROM at_risk_flags WHERE subject_account_id IN (${accountsSql})
   `)
   await db.execute(sql`
-    DELETE FROM student_profiles WHERE account_id IN (${sql.join(accountList.map((id) => sql`${id}::uuid`), sql`, `)})
+    UPDATE at_risk_flags SET created_by = NULL WHERE created_by IN (${accountsSql})
   `)
   await db.execute(sql`
-    DELETE FROM alumni_profiles WHERE account_id IN (${sql.join(accountList.map((id) => sql`${id}::uuid`), sql`, `)})
+    DELETE FROM cv_clinic_events
+    WHERE actor_account_id IN (${accountsSql})
+       OR case_id IN (
+         SELECT id FROM cv_clinic_cases
+         WHERE account_id IN (${accountsSql})
+            OR reviewer_account_id IN (${accountsSql})
+            OR document_id IN (${documentsSql})
+       )
   `)
+  await db.execute(sql`
+    DELETE FROM cv_clinic_cases
+    WHERE account_id IN (${accountsSql})
+       OR document_id IN (${documentsSql})
+  `)
+  await db.execute(sql`
+    UPDATE cv_clinic_cases SET reviewer_account_id = NULL
+    WHERE reviewer_account_id IN (${accountsSql})
+  `)
+  await db.execute(sql`DELETE FROM cvs WHERE account_id IN (${accountsSql}) OR pdf_document_id IN (${documentsSql})`)
+  await db.execute(sql`
+    DELETE FROM siwes_evaluations
+    WHERE evaluator_account_id IN (${accountsSql})
+       OR document_id IN (${documentsSql})
+       OR placement_id IN (
+         SELECT id FROM siwes_placements
+         WHERE student_account_id IN (${accountsSql})
+            OR evaluator_account_id IN (${accountsSql})
+            OR organisation_id IN (${organisationsSql})
+       )
+  `)
+  await db.execute(sql`
+    DELETE FROM siwes_midpoints
+    WHERE placement_id IN (
+      SELECT id FROM siwes_placements
+      WHERE student_account_id IN (${accountsSql})
+         OR evaluator_account_id IN (${accountsSql})
+         OR organisation_id IN (${organisationsSql})
+    )
+  `)
+  await db.execute(sql`
+    DELETE FROM siwes_log_entries
+    WHERE placement_id IN (
+      SELECT id FROM siwes_placements
+      WHERE student_account_id IN (${accountsSql})
+         OR evaluator_account_id IN (${accountsSql})
+         OR organisation_id IN (${organisationsSql})
+    )
+  `)
+  await db.execute(sql`
+    DELETE FROM siwes_placements
+    WHERE student_account_id IN (${accountsSql})
+       OR request_document_id IN (${documentsSql})
+       OR placement_document_id IN (${documentsSql})
+       OR report_document_id IN (${documentsSql})
+  `)
+  await db.execute(sql`
+    UPDATE siwes_placements SET evaluator_account_id = NULL
+    WHERE evaluator_account_id IN (${accountsSql})
+  `)
+  await db.execute(sql`
+    UPDATE siwes_placements SET organisation_id = NULL
+    WHERE organisation_id IN (${organisationsSql})
+  `)
+  await db.execute(sql`
+    DELETE FROM mentoring_reports
+    WHERE reporter_account_id IN (${accountsSql})
+       OR directory_account_id IN (${accountsSql})
+       OR mentoring_request_id IN (
+         SELECT id FROM mentoring_requests
+         WHERE mentor_account_id IN (${accountsSql})
+            OR requester_account_id IN (${accountsSql})
+       )
+  `)
+  await db.execute(sql`
+    DELETE FROM mentoring_requests
+    WHERE mentor_account_id IN (${accountsSql}) OR requester_account_id IN (${accountsSql})
+  `)
+  await db.execute(sql`DELETE FROM directory_entries WHERE account_id IN (${accountsSql})`)
+  await db.execute(sql`DELETE FROM outcome_surveys WHERE account_id IN (${accountsSql})`)
+  await db.execute(sql`DELETE FROM readiness_scores WHERE account_id IN (${accountsSql})`)
+  await db.execute(sql`
+    DELETE FROM trainee_season_employers WHERE organisation_id IN (${organisationsSql})
+  `)
+  await db.execute(sql`DELETE FROM trainee_seasons WHERE created_by IN (${accountsSql})`)
+  await db.execute(sql`
+    DELETE FROM verification_cases
+    WHERE account_id IN (${accountsSql})
+       OR evidence_document_id IN (${documentsSql})
+  `)
+  await db.execute(sql`
+    UPDATE verification_cases SET reviewed_by = NULL WHERE reviewed_by IN (${accountsSql})
+  `)
+  await db.execute(sql`DELETE FROM staff_invitations WHERE invited_by IN (${accountsSql})`)
+  await db.execute(sql`DELETE FROM import_jobs WHERE actor_account_id IN (${accountsSql})`)
+  await db.execute(sql`
+    DELETE FROM privacy_requests WHERE account_id IN (${accountsSql})
+  `)
+  await db.execute(sql`
+    UPDATE privacy_requests SET handled_by = NULL WHERE handled_by IN (${accountsSql})
+  `)
+  await db.execute(sql`DELETE FROM password_setup_tokens WHERE account_id IN (${accountsSql})`)
+  await db.execute(sql`
+    DELETE FROM profile_documents
+    WHERE account_id IN (${accountsSql}) OR document_id IN (${documentsSql})
+  `)
+  await db.execute(sql`
+    DELETE FROM organisation_documents
+    WHERE organisation_id IN (${organisationsSql}) OR document_id IN (${documentsSql})
+  `)
+  await db.execute(sql`
+    UPDATE student_profiles SET cv_document_id = NULL
+    WHERE cv_document_id IN (${documentsSql})
+  `)
+  await db.execute(sql`
+    UPDATE alumni_profiles SET cv_document_id = NULL
+    WHERE cv_document_id IN (${documentsSql})
+  `)
+  await db.execute(sql`
+    UPDATE resources SET document_id = NULL WHERE document_id IN (${documentsSql})
+  `)
+  await db.execute(sql`DELETE FROM resources WHERE created_by IN (${accountsSql})`)
+  await db.execute(sql`DELETE FROM events WHERE created_by IN (${accountsSql})`)
+  await db.execute(sql`DELETE FROM announcements WHERE created_by IN (${accountsSql})`)
+  await db.execute(sql`
+    UPDATE content_pages SET updated_by = NULL WHERE updated_by IN (${accountsSql})
+  `)
+  await db.execute(sql`DELETE FROM employer_profiles WHERE account_id IN (${accountsSql})`)
+  await db.execute(sql`DELETE FROM student_profiles WHERE account_id IN (${accountsSql})`)
+  await db.execute(sql`DELETE FROM alumni_profiles WHERE account_id IN (${accountsSql})`)
+  await db.execute(sql`DELETE FROM notifications WHERE recipient_account_id IN (${accountsSql})`)
+  await db.execute(sql`
+    UPDATE audit_logs SET actor_account_id = NULL WHERE actor_account_id IN (${accountsSql})
+  `)
+  await db.execute(sql`
+    UPDATE audit_logs SET actor_user_id = NULL WHERE actor_user_id IN (${usersSql})
+  `)
+  await db.execute(sql`UPDATE settings SET updated_by = NULL WHERE updated_by IN (${accountsSql})`)
+  await db.execute(sql`
+    UPDATE overlay_config SET updated_by = NULL WHERE updated_by IN (${accountsSql})
+  `)
+  await db.execute(sql`
+    UPDATE overlay_versions SET published_by = NULL WHERE published_by IN (${accountsSql})
+  `)
+  await db.execute(sql`
+    UPDATE brand_assets SET updated_by = NULL WHERE updated_by IN (${accountsSql})
+  `)
+  await db.execute(sql`DELETE FROM documents WHERE id IN (${documentsSql})`)
+  if (emails.length > 0) {
+    await db.execute(sql`
+      DELETE FROM login_lockouts
+      WHERE email IN (${sql.join(emails.map((email) => sql`${email}`), sql`, `)})
+    `)
+  }
   if (accountIds.length > 0) {
-    await db
-      .update(accounts)
-      .set({ organisationId: null })
-      .where(inArray(accounts.id, accountIds))
+    await db.update(accounts).set({ organisationId: null }).where(inArray(accounts.id, accountIds))
   }
   if (organisationIds.length > 0) {
-    await db.execute(sql`
-      DELETE FROM organisation_documents
-      WHERE organisation_id IN (${sql.join(organisationList.map((id) => sql`${id}::uuid`), sql`, `)})
-    `)
     await db.delete(organisations).where(inArray(organisations.id, organisationIds))
   }
   if (accountIds.length > 0) {
