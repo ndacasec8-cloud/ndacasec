@@ -13,6 +13,21 @@ describe("P10 security checks", () => {
     expect(response.headers.get("Content-Security-Policy")).toContain("frame-ancestors 'none'")
   })
 
+  it("lets an HTTPS session cookie open a protected page", () => {
+    const request = new NextRequest("https://portal.example/student", {
+      headers: { cookie: "__Secure-better-auth.session_token=session-token" },
+    })
+    const response = proxy(request)
+    expect(response.status).toBe(200)
+    expect(response.headers.get("location")).toBeNull()
+  })
+
+  it("still redirects a protected page when no session cookie is present", () => {
+    const response = proxy(new NextRequest("https://portal.example/student"))
+    expect(response.status).toBe(307)
+    expect(response.headers.get("location")).toContain("/login")
+  })
+
   it("rejects a cross-origin mutation", () => {
     const request = new Request("http://localhost:3000/api/account", {
       method: "POST",

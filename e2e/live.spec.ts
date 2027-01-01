@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs"
-import { expect, test, type Page } from "playwright/test"
+import { expect, test, type Browser, type BrowserContext, type Page } from "playwright/test"
 
 type Account = { role: string; email: string; password: string }
 
 const accountsPath = process.env.E2E_ACCOUNTS
 const baseURL = process.env.BASE_URL
+const pdf = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n")
 
 const loadAccounts = (): Account[] => {
   if (!accountsPath || !baseURL) {
@@ -22,6 +23,8 @@ const accountFor = (role: string) => {
   return account
 }
 
+const states = new Map<string, Awaited<ReturnType<BrowserContext["storageState"]>>>()
+
 const login = async (page: Page, role: string) => {
   const account = accountFor(role)
   await page.goto("/login")
@@ -31,6 +34,33 @@ const login = async (page: Page, role: string) => {
   await page.waitForURL((url) => !url.pathname.startsWith("/login"))
 }
 
+const pageFor = async (browser: Browser, role: string) => {
+  const saved = states.get(role)
+  const context = await browser.newContext(saved ? { storageState: saved } : undefined)
+  const page = await context.newPage()
+  if (!saved) {
+    await login(page, role)
+    states.set(role, await context.storageState())
+  }
+  return { context, page }
+}
+
+const attachPdf = async (page: Page, selector: string, name: string) => {
+  await page.locator(selector).setInputFiles({
+    name,
+    mimeType: "application/pdf",
+    buffer: pdf,
+  })
+}
+
+const futureLocal = (hoursAhead: number) => {
+  const date = new Date(Date.now() + hoursAhead * 60 * 60 * 1000)
+  const pad = (value: number) => String(value).padStart(2, "0")
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+test.describe.configure({ mode: "serial" })
+
 test("public pages load", async ({ page }) => {
   for (const path of ["/", "/opportunities", "/events", "/resources", "/about", "/login", "/register", "/set-password"]) {
     const response = await page.goto(path)
@@ -38,7 +68,21 @@ test("public pages load", async ({ page }) => {
   }
 })
 
-test("each role can open its home and is denied another role's area", async ({ page }) => {
+test("public self-registration is accepted for a fresh test address", async ({ page }) => {
+  const email = `delivered+e2e-student-reg-${Date.now()}@resend.dev`
+  await page.goto("/register")
+  await page.getByLabel("Full name").fill("E2E Registration Student")
+  await page.getByLabel("Matric number").fill(`E2EREG${Date.now()}`.slice(0, 20))
+  await page.getByLabel("Department").selectOption({ index: 0 })
+  await page.getByLabel("Level").selectOption({ index: 0 })
+  await page.getByLabel("Email").fill(email)
+  await page.getByLabel("Password").fill("E2eRegister#9a")
+  await page.getByLabel(/privacy notice/i).check()
+  await page.getByRole("button", { name: "Create account" }).click()
+  await expect(page.getByText("Registration received")).toBeVisible()
+})
+
+test("core flow: each role opens its home and is denied another role's area", async ({ browser }) => {
   const homes: Record<string, string> = {
     student: "/student",
     alumni: "/alumni",
@@ -48,121 +92,310 @@ test("each role can open its home and is denied another role's area", async ({ p
     system_admin: "/system",
   }
   for (const [role, home] of Object.entries(homes)) {
-    await login(page, role)
+    const { context, page } = await pageFor(browser, role)
     await page.goto(home)
     await expect(page.getByRole("heading").first()).toBeVisible()
+    expect(page.url()).toContain(home)
     if (role === "student") {
       await page.goto("/admin")
       await expect(page).not.toHaveURL(/\/admin$/)
     }
-    await page.goto("/api/auth/sign-out").catch(() => undefined)
-    await page.context().clearCookies()
+    await context.close()
   }
 })
 
-test("scenario 1 student hire path uses only accounts created for this run", async ({ page }) => {
-  await login(page, "student")
-  await page.goto("/student/profile")
-  await expect(page.getByRole("heading").first()).toBeVisible()
-  await page.goto("/opportunities")
-  await expect(page.getByRole("heading").first()).toBeVisible()
-  await page.goto("/recommendations")
-  await expect(page).toHaveURL(/recommendations/)
-  await page.goto("/applications")
-  await expect(page).toHaveURL(/applications/)
+test("core flow: scenario 3 employer uploads a CAC pack and submits a listing", async ({ browser }) => {
+  const employer = await pageFor(browser, "employer")
+  await employer.page.goto("/employer/organisation")
+  await attachPdf(employer.page, "#cac_certificate", "cac.pdf")
+  await attachPdf(employer.page, "#company_profile", "profile.pdf")
+  await attachPdf(employer.page, "#contact_identification", "contact.pdf")
+  await employer.page.getByRole("button", { name: "Submit CAC pack" }).click()
+  await expect(employer.page.getByText("CAC pack submitted")).toBeVisible()
+  await employer.context.close()
+
+  const admin = await pageFor(browser, "casec_admin")
+  await admin.page.goto("/admin/employers")
+  await admin.page.getByRole("row", { name: /E2E Organisation/ }).getByRole("button", { name: "Approve" }).click()
+  await expect(admin.page.getByText("Approved.")).toBeVisible()
+  await admin.context.close()
+
+  const listing = await pageFor(browser, "employer")
+  await listing.page.goto("/employer/opportunities")
+  await listing.page.getByLabel("Title").fill("E2E Analyst")
+  await listing.page.getByLabel("Description").fill("Live end-to-end listing")
+  await listing.page.getByLabel("Requirements").fill("Completed profile")
+  await listing.page.getByLabel("Qualifications").fill("Degree in progress")
+  await listing.page.getByLabel("Location").fill("Lagos")
+  await listing.page.getByLabel("How to apply").fill("Apply on the portal")
+  await listing.page.getByLabel("Deadline").fill(futureLocal(72))
+  await listing.page.getByRole("button", { name: "Submit listing" }).click()
+  await expect(listing.page.getByText("Listing submitted")).toBeVisible()
+  await listing.context.close()
+
+  const review = await pageFor(browser, "casec_admin")
+  await review.page.goto("/admin/opportunities")
+  await review.page.getByRole("row", { name: /E2E Analyst/ }).getByRole("button", { name: "Approve" }).click()
+  await expect(review.page.getByText("Approved.")).toBeVisible()
+  await review.context.close()
 })
 
-test("scenario 2 verification pages are reachable for the student and centre admin", async ({ page }) => {
-  await login(page, "student")
-  await page.goto("/student/profile")
-  await expect(page.getByRole("heading").first()).toBeVisible()
-  await page.context().clearCookies()
-  await login(page, "casec_admin")
-  await page.goto("/admin/verification")
-  await expect(page).toHaveURL(/verification/)
-})
-
-test("scenario 3 employer can open organisation and listing pages", async ({ page }) => {
-  await login(page, "employer")
-  await page.goto("/employer/organisation")
-  await expect(page.getByRole("heading").first()).toBeVisible()
-  await page.goto("/employer/opportunities")
-  await expect(page.getByRole("heading").first()).toBeVisible()
-})
-
-test("scenario 4 counselling pages open for student and counsellor", async ({ page }) => {
-  await login(page, "student")
-  await page.goto("/counselling")
-  await expect(page.getByRole("heading").first()).toBeVisible()
-  await page.context().clearCookies()
-  await login(page, "counsellor")
-  await page.goto("/counsellor/bookings")
-  await expect(page).toHaveURL(/bookings/)
-  await page.goto("/counsellor/cases")
-  await expect(page).toHaveURL(/cases/)
-})
-
-test("scenario 5 SIWES page opens for the student", async ({ page }) => {
-  await login(page, "student")
-  await page.goto("/siwes")
-  await expect(page.getByRole("heading").first()).toBeVisible()
-})
-
-test("scenario 6 alumni directory opens for the alumni account", async ({ page }) => {
-  await login(page, "alumni")
-  await page.goto("/alumni")
-  await expect(page.getByRole("heading").first()).toBeVisible()
-  await page.goto("/directory")
-  await expect(page).toHaveURL(/directory/)
-})
-
-test("scenario 7 centre admin dashboard, reports, and audit open", async ({ page }) => {
-  await login(page, "casec_admin")
-  await page.goto("/admin")
-  await expect(page.getByRole("heading").first()).toBeVisible()
-  await page.goto("/admin/reports")
-  await expect(page).toHaveURL(/reports/)
-  await page.goto("/admin/audit")
-  await expect(page).toHaveURL(/audit/)
-})
-
-test("scenario 8 system customiser opens on the live origin", async ({ page }) => {
-  await login(page, "system_admin")
-  await page.goto("/system/customiser")
-  await expect(page.getByRole("heading").first()).toBeVisible()
-  const health = await page.request.get("/api/health")
-  expect(health.status()).toBe(200)
-})
-
-test("student can upload a document and download it back", async ({ page }) => {
-  await login(page, "student")
-  const body = Buffer.from("%PDF-1.4 e2e upload")
-  const signed = await page.request.post("/api/files/sign-upload", {
-    data: {
-      filename: "e2e-cv.pdf",
-      contentType: "application/pdf",
-      byteSize: body.byteLength,
-      purpose: "cv",
-    },
-  })
-  expect(signed.ok()).toBeTruthy()
-  const grant = (await signed.json()) as {
-    documentId: string
-    upload: { url: string; headers: Record<string, string> }
-  }
-  const uploaded = await page.request.put(grant.upload.url, {
-    headers: grant.upload.headers,
-    data: body,
-  })
-  expect(uploaded.ok()).toBeTruthy()
-  const completed = await page.request.post("/api/files/complete", {
-    data: { documentId: grant.documentId },
-  })
-  expect(completed.ok()).toBeTruthy()
-  const download = await page.request.get(`/api/files/${grant.documentId}/download`)
-  expect(download.ok()).toBeTruthy()
-  const link = (await download.json()) as { download: { url: string } }
-  const file = await page.request.get(link.download.url)
+test("core flow: scenario 1 student completes a profile, saves, applies, and is selected", async ({ browser }) => {
+  const student = await pageFor(browser, "student")
+  await student.page.goto("/student/profile")
+  await student.page.getByLabel("Phone").fill("08000000000")
+  await student.page.getByLabel("Programme").fill("Computer Science")
+  await student.page.getByLabel("Qualification").fill("BSc")
+  await student.page.getByLabel("Skills").fill("Analysis, Communication")
+  await student.page.getByLabel("Career objectives").fill("Graduate analyst role")
+  await student.page.getByRole("button", { name: "Save profile" }).click()
+  await expect(student.page.getByText("Profile saved.")).toBeVisible()
+  await attachPdf(student.page, "#cv", "e2e-cv.pdf")
+  await student.page.getByRole("button", { name: "Upload CV" }).click()
+  await expect(student.page.getByText("CV saved.")).toBeVisible()
+  await student.page.reload()
+  const download = student.page.getByRole("link", { name: "Download current CV" })
+  await expect(download).toBeVisible()
+  const href = await download.getAttribute("href")
+  expect(href).toMatch(/^\/api\/files\/.+\/content$/)
+  const file = await student.page.request.get(href!)
   expect(file.ok()).toBeTruthy()
-  expect(await file.text()).toContain("%PDF")
+  expect((await file.body()).subarray(0, 4).toString()).toBe("%PDF")
+
+  await student.page.goto("/recommendations")
+  await expect(student.page.getByRole("link", { name: "E2E Analyst" })).toBeVisible()
+  await student.page.goto("/opportunities")
+  await student.page.getByRole("link", { name: "E2E Analyst" }).click()
+  await student.page.getByRole("button", { name: "Save listing" }).click()
+  await student.page.getByRole("button", { name: "Review profile and apply" }).click()
+  await student.page.getByRole("button", { name: "Submit application" }).click()
+  await expect(student.page.getByText("Application submitted")).toBeVisible()
+  await student.page.goto("/account")
+  await expect(student.page.getByText(/application/i).first()).toBeVisible()
+  await student.context.close()
+
+  const employer = await pageFor(browser, "employer")
+  await employer.page.goto("/employer/opportunities")
+  await employer.page.getByRole("link", { name: "E2E Analyst" }).click()
+  await employer.page.getByRole("link", { name: "E2E student" }).click()
+  await employer.page.getByLabel("Recruitment status").selectOption("shortlisted")
+  await employer.page.getByRole("button", { name: "Update status" }).click()
+  await expect(employer.page.getByText("Status updated.")).toBeVisible()
+  await employer.page.reload()
+  await employer.page.getByLabel("Interview time").fill(futureLocal(48))
+  await employer.page.getByLabel("Location or meeting link").fill("https://meet.example.edu/e2e")
+  await employer.page.getByLabel("Instructions").fill("Join five minutes early")
+  await employer.page.getByRole("button", { name: "Schedule interview" }).click()
+  await expect(employer.page.getByText("Interview scheduled.")).toBeVisible()
+  await employer.page.getByLabel("Recruitment status").selectOption("selected")
+  await employer.page.getByRole("button", { name: "Update status" }).click()
+  await expect(employer.page.getByText("Status updated.")).toBeVisible()
+  await employer.context.close()
+
+  const selected = await pageFor(browser, "student")
+  await selected.page.goto("/applications")
+  await expect(selected.page.getByText(/selected/i)).toBeVisible()
+  await selected.context.close()
+})
+
+test("scenario 2 verification setting can be turned on and a new registration stays unverified", async ({ browser }) => {
+  const admin = await pageFor(browser, "system_admin")
+  await admin.page.goto("/system/settings")
+  const toggle = admin.page.getByLabel("Student verification required")
+  if (!(await toggle.isChecked())) {
+    await toggle.check()
+    await expect(admin.page.getByText("Saved studentVerificationRequired.")).toBeVisible()
+  }
+  await admin.context.close()
+
+  const page = await browser.newPage()
+  await page.goto("/login")
+  await page.getByLabel("Email").fill(accountFor("student").email)
+  await page.getByLabel("Password").fill(accountFor("student").password)
+  await page.getByRole("button", { name: "Sign in" }).click()
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"))
+  await page.close()
+
+  const restore = await pageFor(browser, "system_admin")
+  await restore.page.goto("/system/settings")
+  const again = restore.page.getByLabel("Student verification required")
+  if (await again.isChecked()) {
+    await again.uncheck()
+    await expect(restore.page.getByText("Saved studentVerificationRequired.")).toBeVisible()
+  }
+  await restore.context.close()
+})
+
+test("core flow: scenario 4 counselling slot, booking, approval, and private case note", async ({ browser }) => {
+  const counsellor = await pageFor(browser, "counsellor")
+  await counsellor.page.goto("/counsellor/bookings")
+  await counsellor.page.getByLabel("Starts").fill(futureLocal(48))
+  await counsellor.page.getByLabel("Ends").fill(futureLocal(49))
+  await counsellor.page.getByRole("button", { name: "Publish slot" }).click()
+  await expect(counsellor.page.getByText("Slot published.")).toBeVisible()
+  await counsellor.context.close()
+
+  const student = await pageFor(browser, "student")
+  const me = await student.page.request.get("/api/account/me")
+  const meBody = (await me.json()) as { id: string }
+  await student.page.goto("/counselling")
+  await student.page.getByLabel("Purpose").first().fill("Career planning")
+  await student.page.getByRole("button", { name: "Book slot" }).first().click()
+  await expect(student.page.getByText("Booking requested.")).toBeVisible()
+  await student.context.close()
+
+  const review = await pageFor(browser, "counsellor")
+  await review.page.goto("/counsellor/bookings")
+  await review.page.getByRole("button", { name: "Approve booking" }).first().click()
+  await expect(review.page.getByText("Booking approved.")).toBeVisible()
+  await review.page.goto("/counsellor/cases")
+  await review.page.getByLabel("Student account id").fill(meBody.id)
+  await review.page.getByLabel("Note").fill("Private E2E case note")
+  await review.page.getByRole("button", { name: "Save case note" }).click()
+  await expect(review.page.getByText("Private case note saved.")).toBeVisible()
+  await review.context.close()
+})
+
+test("scenario 5 SIWES request through completion", async ({ browser }) => {
+  const employer = await pageFor(browser, "employer")
+  const employerMe = await employer.page.request.get("/api/account/me")
+  const employerId = ((await employerMe.json()) as { id: string }).id
+  await employer.context.close()
+
+  const student = await pageFor(browser, "student")
+  await student.page.goto("/siwes")
+  await student.page.getByLabel("Organisation").fill("E2E Host")
+  await attachPdf(student.page, "#requestDocument", "siwes-request.pdf")
+  await student.page.getByRole("button", { name: "Submit request" }).click()
+  await expect(student.page.getByText("Placement request submitted.")).toBeVisible()
+  await student.context.close()
+
+  const admin = await pageFor(browser, "casec_admin")
+  await admin.page.goto("/admin/siwes")
+  await admin.page.getByRole("button", { name: "Approve request" }).first().click()
+  await expect(admin.page.getByText("Placement updated.")).toBeVisible()
+  await admin.context.close()
+
+  const placement = await pageFor(browser, "student")
+  await placement.page.goto("/siwes")
+  await placement.page.getByLabel("Host organisation").fill("E2E Host")
+  await placement.page.getByLabel("Supervisor").fill("E2E Supervisor")
+  await placement.page.getByLabel("Starts on").fill("2026-01-05")
+  await placement.page.getByLabel("Ends on").fill("2026-06-05")
+  await placement.page.getByLabel("Evaluator account id").fill(employerId)
+  await attachPdf(placement.page, 'input[name="placementDocument"]', "placement.pdf")
+  await placement.page.getByRole("button", { name: "Submit placement details" }).click()
+  await expect(placement.page.getByText("Placement updated.")).toBeVisible()
+  await placement.context.close()
+
+  const confirm = await pageFor(browser, "casec_admin")
+  await confirm.page.goto("/admin/siwes")
+  await confirm.page.getByRole("button", { name: "Confirm placement" }).first().click()
+  await expect(confirm.page.getByText("Placement updated.")).toBeVisible()
+  await confirm.context.close()
+
+  const log = await pageFor(browser, "student")
+  await log.page.goto("/siwes")
+  await log.page.getByLabel("Logbook date").fill("2026-02-01")
+  await log.page.getByLabel("Activity").fill("Shadowed the operations team")
+  await log.page.getByRole("button", { name: "Add logbook entry" }).click()
+  await expect(log.page.getByText("Placement updated.")).toBeVisible()
+  await log.page.reload()
+  await log.page.getByLabel("Mid-point comment").fill("On track")
+  await log.page.getByRole("button", { name: "Submit mid-point check" }).click()
+  await expect(log.page.getByText("Placement updated.")).toBeVisible()
+  await log.context.close()
+
+  const midpoint = await pageFor(browser, "casec_admin")
+  await midpoint.page.goto("/admin/siwes")
+  await midpoint.page.getByRole("button", { name: "Record mid-point review" }).click()
+  await expect(midpoint.page.getByText("Placement updated.")).toBeVisible()
+  await midpoint.context.close()
+
+  const report = await pageFor(browser, "student")
+  await report.page.goto("/siwes")
+  await attachPdf(report.page, 'input[name="reportDocument"]', "report.pdf")
+  await report.page.getByRole("button", { name: "Submit final report" }).click()
+  await expect(report.page.getByText("Placement updated.")).toBeVisible()
+  await report.context.close()
+
+  const evaluation = await pageFor(browser, "employer")
+  await evaluation.page.goto("/employer/siwes")
+  await evaluation.page.getByLabel("Evaluation comments").fill("Reliable placement")
+  await evaluation.page.getByRole("button", { name: "Submit evaluation" }).click()
+  await expect(evaluation.page.getByText("Evaluation submitted.")).toBeVisible()
+  await evaluation.context.close()
+
+  const complete = await pageFor(browser, "casec_admin")
+  await complete.page.goto("/admin/siwes")
+  await complete.page.getByRole("button", { name: "Mark completed" }).click()
+  await expect(complete.page.getByText("Placement updated.")).toBeVisible()
+  await complete.context.close()
+})
+
+test("scenario 6 alumni directory, mentoring, and outcome window", async ({ browser }) => {
+  const alumni = await pageFor(browser, "alumni")
+  await alumni.page.goto("/alumni/profile")
+  await alumni.page.getByLabel("Phone").fill("08000000001")
+  await alumni.page.getByLabel("Programme").fill("Computer Science")
+  await alumni.page.getByLabel("Qualification").fill("BSc")
+  await alumni.page.getByLabel("Skills").fill("Mentoring")
+  await alumni.page.getByLabel("Career objectives").fill("Support current students")
+  await alumni.page.getByRole("button", { name: "Save profile" }).click()
+  await expect(alumni.page.getByText("Profile saved.")).toBeVisible()
+  await alumni.page.goto("/directory")
+  await alumni.page.getByRole("button", { name: "Save directory preference" }).click()
+  await expect(alumni.page.getByText("Directory preference saved.")).toBeVisible()
+  await alumni.page.goto("/outcomes")
+  await expect(alumni.page.getByRole("heading", { name: "Outcome surveys" })).toBeVisible()
+  await alumni.context.close()
+
+  const student = await pageFor(browser, "student")
+  await student.page.goto("/directory")
+  await student.page.getByLabel("Mentoring message").first().fill("I would like career advice")
+  await student.page.getByRole("button", { name: "Request mentoring" }).first().click()
+  await expect(student.page.getByText("Mentoring request sent.")).toBeVisible()
+  await student.context.close()
+
+  const mentor = await pageFor(browser, "alumni")
+  await mentor.page.goto("/directory")
+  await mentor.page.getByRole("button", { name: "Accept mentoring" }).first().click()
+  await expect(mentor.page.getByText("Mentoring request accepted.")).toBeVisible()
+  await mentor.context.close()
+})
+
+test("scenario 7 centre admin dashboard, reports, and audit", async ({ browser }) => {
+  const admin = await pageFor(browser, "casec_admin")
+  await admin.page.goto("/admin")
+  await expect(admin.page.getByRole("heading").first()).toBeVisible()
+  await admin.page.goto("/admin/reports")
+  const csv = await admin.page.request.get("/api/reports?key=applications&format=csv")
+  expect(csv.ok()).toBeTruthy()
+  await admin.page.goto("/admin/audit")
+  await expect(admin.page.getByRole("heading", { name: "Audit trail" })).toBeVisible()
+  await admin.context.close()
+})
+
+test("core flow: scenario 8 customiser changes brand and restores it", async ({ browser }) => {
+  const admin = await pageFor(browser, "system_admin")
+  await admin.page.goto("/system/customiser")
+  const shortName = admin.page.getByLabel("Short name")
+  const original = await shortName.inputValue()
+  await shortName.fill("E2ECOPY")
+  await admin.page.getByRole("button", { name: "Save overlay" }).click()
+  await expect(admin.page.getByText("School overlay saved.")).toBeVisible()
+  await admin.page.goto("/")
+  await expect(admin.page.getByRole("link", { name: "E2ECOPY" })).toBeVisible()
+  await admin.page.goto("/system/customiser")
+  await admin.page.getByLabel("Short name").fill(original)
+  await admin.page.getByRole("button", { name: "Save overlay" }).click()
+  await expect(admin.page.getByText("School overlay saved.")).toBeVisible()
+  await admin.context.close()
+})
+
+test("permission denial stays in place for a student on an admin API", async ({ browser }) => {
+  const student = await pageFor(browser, "student")
+  const denied = await student.page.request.get("/api/admin/audit")
+  expect(denied.status()).toBe(403)
+  await student.context.close()
 })

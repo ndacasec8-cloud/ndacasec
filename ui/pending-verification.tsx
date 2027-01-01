@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { Field, Input } from "@/ui/field"
+import { uploadPortalFile } from "@/ui/upload-file"
 
 export const PendingVerification = () => {
   const [error, setError] = useState("")
@@ -20,50 +21,18 @@ export const PendingVerification = () => {
       setError("Choose an evidence file.")
       return
     }
-    const grantResponse = await fetch("/api/files/sign-upload", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        filename: file.name,
-        contentType: file.type,
-        byteSize: file.size,
-        purpose: "verification_evidence",
-      }),
-    })
-    const grant = (await grantResponse.json()) as {
-      error?: string
-      documentId?: string
-      upload?: { url: string; headers: Record<string, string> }
-    }
-    if (!grantResponse.ok || !grant.documentId || !grant.upload) {
+    let documentId = ""
+    try {
+      documentId = await uploadPortalFile(file, "verification_evidence")
+    } catch (uploadError) {
       setPending(false)
-      setError(grant.error ?? "Upload could not start")
-      return
-    }
-    const uploaded = await fetch(grant.upload.url, {
-      method: "PUT",
-      headers: grant.upload.headers,
-      body: file,
-    })
-    if (!uploaded.ok) {
-      setPending(false)
-      setError("The file could not be stored")
-      return
-    }
-    const completed = await fetch("/api/files/complete", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ documentId: grant.documentId }),
-    })
-    if (!completed.ok) {
-      setPending(false)
-      setError("The file failed validation")
+      setError(uploadError instanceof Error ? uploadError.message : "Upload failed")
       return
     }
     const attached = await fetch("/api/verification/evidence", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ documentId: grant.documentId }),
+      body: JSON.stringify({ documentId }),
     })
     setPending(false)
     if (!attached.ok) {

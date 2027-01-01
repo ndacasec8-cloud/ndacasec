@@ -1,5 +1,6 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { listOpenSlots, listOwnBookings } from "@/server/services/counselling"
+import { BookSlotForm } from "@/ui/counselling-forms"
 import { RoleShell } from "@/ui/role-shell"
 import { Table } from "@/ui/table"
 
@@ -12,11 +13,14 @@ export default async function CounsellingPage() {
   return (
     <RoleShell title="Counselling">
       <h2 className="text-2xl font-semibold">Open slots</h2>
-      <Table headers={["Starts", "Ends"]}>
+      <Table headers={["Starts", "Ends", "Book"]}>
         {slots.map((slot) => (
           <tr key={slot.id} className="border-t border-[var(--color-border)]">
             <td className="px-3 py-3">{slot.startsAt.toISOString()}</td>
             <td className="px-3 py-3">{slot.endsAt.toISOString()}</td>
+            <td className="px-3 py-3">
+              <BookSlotForm slotId={slot.id} />
+            </td>
           </tr>
         ))}
       </Table>

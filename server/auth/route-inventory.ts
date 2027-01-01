@@ -36,6 +36,7 @@ const ACCESS: Record<string, RouteAccess> = {
   "api/files/sign-upload": "session",
   "api/files/complete": "session",
   "api/files/[id]/download": "session",
+  "api/files/[id]/content": "session",
   "api/profile": ["student", "alumni"],
   "api/profile/[accountId]": ["student", "alumni", "casec_admin", "system_admin"],
   "api/profile/documents": ["student", "alumni"],

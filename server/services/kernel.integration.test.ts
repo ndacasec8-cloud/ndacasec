@@ -8,7 +8,12 @@ import { getObjectStore } from "@/server/files"
 import { processDueJobs } from "@/server/jobs/worker"
 import { enqueueJob } from "@/server/jobs/queue"
 import { createPortalUser, listPermissionsForRole } from "@/server/services/accounts"
-import { completeUpload, requestDownload, requestUpload } from "@/server/services/documents"
+import {
+  completeUpload,
+  requestDownload,
+  requestUpload,
+  storeUploadContent,
+} from "@/server/services/documents"
 import { notifyRecipient } from "@/server/services/notifications"
 import { getAllSettings, updateSetting } from "@/server/services/settings"
 import { getDb, getSql } from "@/server/db/client"
@@ -150,7 +155,45 @@ describe("kernel integration", () => {
       actorUserId: owner.userId,
       canReadAny: false,
     })
-    expect(allowed.download.url.length).toBeGreaterThan(0)
+    expect(allowed.download.url).toBe(`/api/files/${grant.documentId}/content`)
+  })
+
+  it("stores and returns a document through the same-origin content path", async () => {
+    const owner = await createPortalUser({
+      email: "same-origin-files@example.edu",
+      password: PASSWORD,
+      fullName: "Files",
+      role: "student",
+    })
+    const pdf = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34])
+    const grant = await requestUpload({
+      ownerAccountId: owner.id,
+      actorUserId: owner.userId,
+      filename: "cv.pdf",
+      contentType: "application/pdf",
+      byteSize: pdf.byteLength,
+      purpose: "cv",
+    })
+    expect(grant.upload.url).toBe(`/api/files/${grant.documentId}/content`)
+    expect(grant.upload.url).not.toContain("r2.cloudflarestorage.com")
+    await storeUploadContent({
+      documentId: grant.documentId,
+      actorAccountId: owner.id,
+      bytes: pdf,
+    })
+    await completeUpload({
+      documentId: grant.documentId,
+      actorAccountId: owner.id,
+      actorUserId: owner.userId,
+      canReadAny: false,
+    })
+    const downloaded = await requestDownload({
+      documentId: grant.documentId,
+      actorAccountId: owner.id,
+      actorUserId: owner.userId,
+      canReadAny: false,
+    })
+    expect(Buffer.from(downloaded.bytes).subarray(0, 4).toString()).toBe("%PDF")
   })
 
   it("rejects a file whose signature does not match the declared type", async () => {

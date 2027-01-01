@@ -53,6 +53,6 @@ describe("P8 permission matrix", () => {
     const response = await getOutcomes(
       new Request("http://localhost:3000/api/outcomes", { headers }),
     )
-    expect(response.status).toBe(role === "casec_admin" ? 200 : 404)
+    expect(response.status).toBe(role === "casec_admin" || role === "alumni" ? 200 : 404)
   })
 })

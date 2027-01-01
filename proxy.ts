@@ -1,6 +1,15 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 
+export const SESSION_COOKIE_NAMES = [
+  "better-auth.session_token",
+  "__Secure-better-auth.session_token",
+] as const
+
+export const hasSessionCookie = (cookies: {
+  get: (name: string) => { value: string } | undefined
+}): boolean => SESSION_COOKIE_NAMES.some((name) => Boolean(cookies.get(name)?.value))
+
 const PROTECTED_PREFIXES = [
   "/student",
   "/alumni",
@@ -29,8 +38,7 @@ export const proxy = (request: NextRequest) => {
     request.nextUrl.pathname.startsWith(prefix),
   )
   if (needsSession) {
-    const cookie = request.cookies.get("better-auth.session_token")
-    if (!cookie) {
+    if (!hasSessionCookie(request.cookies)) {
       const login = new URL("/login", request.url)
       return NextResponse.redirect(login)
     }

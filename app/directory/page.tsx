@@ -1,5 +1,10 @@
 import { requirePageSession } from "@/server/auth/page-guards"
-import { searchDirectory } from "@/server/services/alumni-campus"
+import { listMentoringRequests, searchDirectory } from "@/server/services/alumni-campus"
+import {
+  DirectoryPreferenceForm,
+  MentoringDecisionForm,
+  MentoringRequestForm,
+} from "@/ui/alumni-forms"
 import { RoleShell } from "@/ui/role-shell"
 import { Table } from "@/ui/table"
 
@@ -17,17 +22,46 @@ export default async function DirectoryPage() {
     )
   }
   const rows = await searchDirectory({ viewer: session.account })
+  const mentoring =
+    session.account.role === "student" || session.account.role === "alumni"
+      ? await listMentoringRequests(session.account)
+      : []
   return (
     <RoleShell title="Alumni directory">
-      <Table headers={["Name", "Department", "Year"]}>
+      {session.account.role === "alumni" ? <DirectoryPreferenceForm /> : null}
+      <Table headers={["Name", "Department", "Year", "Mentoring"]}>
         {rows.map((row) => (
           <tr key={row.accountId} className="border-t border-[var(--color-border)]">
             <td className="px-3 py-3">{row.fullName}</td>
             <td className="px-3 py-3">{row.department ?? "—"}</td>
             <td className="px-3 py-3">{row.graduationYear ?? "—"}</td>
+            <td className="px-3 py-3">
+              {row.mentoringAvailable && session.account.role === "student" ? (
+                <MentoringRequestForm mentorAccountId={row.accountId} />
+              ) : row.mentoringAvailable ? (
+                "Available"
+              ) : (
+                "—"
+              )}
+            </td>
           </tr>
         ))}
       </Table>
+      {mentoring.length > 0 ? (
+        <div className="mt-8 space-y-4">
+          <h2 className="text-2xl font-semibold">Mentoring requests</h2>
+          {mentoring.map((request) => (
+            <div key={request.id} className="rounded-[var(--radius)] border border-[var(--color-border)] p-4">
+              <p>
+                {request.status} · {request.message}
+              </p>
+              {session.account.role === "alumni" && request.status === "pending" ? (
+                <MentoringDecisionForm requestId={request.id} />
+              ) : null}
+            </div>
+          ))}
+        </div>
+      ) : null}
     </RoleShell>
   )
 }

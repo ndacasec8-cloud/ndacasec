@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server"
 import { requirePermission, requireSession } from "@/server/auth/session"
 import { assertSameOrigin, handleRouteError } from "@/server/http"
-import { outcomeSummary, submitOutcome } from "@/server/services/alumni-campus"
+import { listOwnOutcomeSurveys, outcomeSummary, submitOutcome } from "@/server/services/alumni-campus"
 
 export const GET = async (request: Request) => {
   try {
     const session = await requireSession(request.headers)
+    if (session.account.role === "alumni") {
+      return NextResponse.json({ rows: await listOwnOutcomeSurveys(session.account) })
+    }
     return NextResponse.json(await outcomeSummary(session.account))
   } catch (error) {
     return handleRouteError(error)

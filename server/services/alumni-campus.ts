@@ -174,6 +174,31 @@ export const searchDirectory = async (input: {
     })
 }
 
+export const listMentoringRequests = async (account: PortalAccount) => {
+  await requireModule("alumni")
+  const db = getDb()
+  return db
+    .select()
+    .from(mentoringRequests)
+    .where(
+      account.role === "alumni"
+        ? eq(mentoringRequests.mentorAccountId, account.id)
+        : eq(mentoringRequests.requesterAccountId, account.id),
+    )
+}
+
+export const listOwnOutcomeSurveys = async (account: PortalAccount) => {
+  await requireModule("outcomes")
+  if (account.role !== "alumni") throw new Error("Outcome survey not found")
+  const db = getDb()
+  const rows = await db.select().from(outcomeSurveys).where(eq(outcomeSurveys.accountId, account.id))
+  const now = Date.now()
+  return rows.map((row) => ({
+    ...row,
+    open: row.opensAt.getTime() <= now && row.closesAt.getTime() > now && !row.submittedAt,
+  }))
+}
+
 export const requestMentoring = async (input: {
   account: PortalAccount
   mentorAccountId: string

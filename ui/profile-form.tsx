@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { Field, Input, Textarea } from "@/ui/field"
+import { uploadPortalFile } from "@/ui/upload-file"
 
 type ProfileFormProps = {
   role: "student" | "alumni"
@@ -25,6 +26,7 @@ type ProfileFormProps = {
     biography: string | null
     completeness: number
     missing: string[]
+    cvDocumentId: string | null
   }
 }
 
@@ -85,39 +87,17 @@ export const ProfileForm = ({ role, departments, levels, initial }: ProfileFormP
     setError("")
     const file = (event.currentTarget.elements.namedItem("cv") as HTMLInputElement).files?.[0]
     if (!file) return
-    const grantResponse = await fetch("/api/files/sign-upload", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        filename: file.name,
-        contentType: file.type || "application/pdf",
-        byteSize: file.size,
-        purpose: "cv",
-      }),
-    })
-    const grant = (await grantResponse.json()) as {
-      error?: string
-      documentId?: string
-      upload?: { url: string; headers: Record<string, string> }
-    }
-    if (!grantResponse.ok || !grant.documentId || !grant.upload) {
-      setError(grant.error ?? "CV upload could not start")
-      return
-    }
-    await fetch(grant.upload.url, { method: "PUT", headers: grant.upload.headers, body: file })
-    const complete = await fetch("/api/files/complete", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ documentId: grant.documentId }),
-    })
-    if (!complete.ok) {
-      setError("CV failed validation")
+    let documentId = ""
+    try {
+      documentId = await uploadPortalFile(file, "cv")
+    } catch (uploadError) {
+      setError(uploadError instanceof Error ? uploadError.message : "CV upload failed")
       return
     }
     const attached = await fetch("/api/profile/documents", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ documentId: grant.documentId, kind: "cv" }),
+      body: JSON.stringify({ documentId, kind: "cv" }),
     })
     const body = (await attached.json()) as {
       error?: string
@@ -141,6 +121,13 @@ export const ProfileForm = ({ role, departments, levels, initial }: ProfileFormP
       </p>
       {message ? <Alert tone="success">{message}</Alert> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
+      {initial.cvDocumentId ? (
+        <p>
+          <a className="underline" href={`/api/files/${initial.cvDocumentId}/content`}>
+            Download current CV
+          </a>
+        </p>
+      ) : null}
       <form className="grid max-w-2xl gap-4" onSubmit={save}>
         <Field id="phone" label="Phone">
           <Input id="phone" name="phone" defaultValue={initial.phone ?? ""} />

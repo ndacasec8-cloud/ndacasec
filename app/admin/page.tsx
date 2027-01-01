@@ -76,6 +76,20 @@ export default async function AdminHomePage() {
             </Link>
           </li>
         ) : null}
+        {session.permissions.includes("users.manage") ? (
+          <li>
+            <Link href="/admin/verification" className="underline">
+              Verification
+            </Link>
+          </li>
+        ) : null}
+        {session.account.role === "casec_admin" ? (
+          <li>
+            <Link href="/admin/siwes" className="underline">
+              Industrial training
+            </Link>
+          </li>
+        ) : null}
         {session.permissions.includes("reports.read") ? (
           <li>
             <Link href="/admin/reports" className="underline">

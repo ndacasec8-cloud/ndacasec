@@ -34,6 +34,14 @@ export default async function StudentHomePage() {
             Counselling
           </Link>
           {" · "}
+          <Link href="/siwes" className="underline">
+            Industrial training
+          </Link>
+          {" · "}
+          <Link href="/directory" className="underline">
+            Alumni directory
+          </Link>
+          {" · "}
           <Link href="/cv" className="underline">
             CV builder
           </Link>
