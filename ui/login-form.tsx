@@ -33,9 +33,9 @@ export const LoginForm = () => {
   }
 
   return (
-    <form className="mt-6 max-w-md space-y-4" onSubmit={handleSubmit}>
+    <form className="space-y-5" onSubmit={handleSubmit}>
       {error ? <Alert tone="error">{error}</Alert> : null}
-      <Field id="email" label="Email">
+      <Field id="email" label="Email Address">
         <Input
           id="email"
           name="email"
@@ -57,8 +57,8 @@ export const LoginForm = () => {
           onChange={(event) => setPassword(event.target.value)}
         />
       </Field>
-      <Button type="submit" disabled={pending}>
-        {pending ? "Signing in…" : "Sign in"}
+      <Button type="submit" className="w-full" disabled={pending}>
+        {pending ? "Processing..." : "Secure Login"}
       </Button>
     </form>
   )

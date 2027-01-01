@@ -1,22 +1,5 @@
 @import "tailwindcss";
 
-:root {
-  --color-primary: #1f2937;
-  --color-on-primary: #ffffff;
-  --color-secondary: #374151;
-  --color-accent: #92400e;
-  --color-background: #f8fafc;
-  --color-foreground: #111827;
-  --color-muted: #e5e7eb;
-  --color-border: #d1d5db;
-  --color-destructive: #b42318;
-  --color-ring: #1f2937;
-  --color-card: #ffffff;
-  --font-sans: "Source Sans 3", "Segoe UI", sans-serif;
-  --font-display: "Source Serif 4", Georgia, serif;
-  --radius: 0.75rem;
-}
-
 @theme inline {
   --color-primary: var(--color-primary);
   --color-on-primary: var(--color-on-primary);
@@ -38,13 +21,9 @@ html {
   scroll-behavior: smooth;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-}
-
 body {
+  margin: 0;
+  min-height: 100%;
   background: var(--color-background);
   color: var(--color-foreground);
   font-family: var(--font-sans);
@@ -52,7 +31,57 @@ body {
   line-height: 1.5;
 }
 
+h1:not(.text-white),
+h2:not(.text-white),
+h3:not(.text-white) {
+  color: var(--color-heading);
+}
+
 :focus-visible {
   outline: 3px solid var(--color-ring);
   outline-offset: 2px;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-primary) 20%, white);
+}
+
+@keyframes hero-fade {
+  0%,
+  30% {
+    opacity: 1;
+  }
+  34%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.hero-slide {
+  animation: hero-fade 18s infinite;
+}
+
+.hero-slide-2 {
+  animation-delay: 6s;
+}
+
+.hero-slide-3 {
+  animation-delay: 12s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .hero-slide,
+  .hero-slide-2,
+  .hero-slide-3 {
+    animation: none;
+  }
+
+  .hero-slide-2,
+  .hero-slide-3 {
+    opacity: 0;
+  }
 }

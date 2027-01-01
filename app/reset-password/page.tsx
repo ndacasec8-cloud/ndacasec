@@ -1,16 +1,18 @@
 import { Suspense } from "react"
-import { PublicShell } from "@/ui/public-shell"
+import { KeyRound } from "lucide-react"
+import { AuthShell } from "@/ui/auth-shell"
 import { ResetPasswordForm } from "@/ui/reset-password-form"
 
 export default function ResetPasswordPage() {
   return (
-    <PublicShell>
-      <h1 className="font-[family-name:var(--font-display)] text-4xl font-semibold">
-        Choose a new password
-      </h1>
-      <Suspense fallback={<p className="mt-4">Loading reset form…</p>}>
+    <AuthShell
+      title="Choose a new password"
+      subtitle="Use the link from your email to set a new password."
+      icon={<KeyRound className="h-8 w-8" aria-hidden="true" />}
+    >
+      <Suspense fallback={<p>Loading reset form…</p>}>
         <ResetPasswordForm />
       </Suspense>
-    </PublicShell>
+    </AuthShell>
   )
 }

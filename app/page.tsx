@@ -1,53 +1,189 @@
+import Image from "next/image"
+import Link from "next/link"
+import { BookOpen, CheckCircle, Monitor, Users } from "lucide-react"
 import { getHomeContent, getSchoolConfig } from "@/server/config/school"
-import { Button } from "@/ui/button"
+import { listPublicEvents } from "@/server/services/content"
+import { listPublicOpportunities } from "@/server/services/opportunities"
+import { JobCard } from "@/ui/job-card"
 import { PublicShell } from "@/ui/public-shell"
 
-export default function HomePage() {
+const featureIcons = [Users, Monitor, CheckCircle, BookOpen]
+
+export default async function HomePage() {
   const school = getSchoolConfig()
   const home = getHomeContent()
+  const [opportunities, events] = await Promise.all([
+    listPublicOpportunities({ page: 1, pageSize: 5 }).catch(() => ({ rows: [] })),
+    listPublicEvents().catch(() => ({ upcoming: [], past: [] })),
+  ])
 
   return (
-    <PublicShell>
-      <section className="grid gap-8 lg:grid-cols-[1.4fr_1fr] lg:items-center">
-        <div className="space-y-5">
-          <p className="text-sm font-semibold uppercase tracking-wide text-[var(--color-secondary)]">
-            {home.heroEyebrow}
-          </p>
-          <h1 className="font-[family-name:var(--font-display)] text-4xl font-semibold leading-tight md:text-5xl">
-            {home.heroTitle}
-          </h1>
-          <p className="max-w-2xl text-lg">{home.heroBody}</p>
-          <div className="flex flex-wrap gap-3">
-            <Button href={home.primaryCta.href}>{home.primaryCta.label}</Button>
-            <Button href={home.secondaryCta.href} variant="secondary">
-              {home.secondaryCta.label}
-            </Button>
+    <PublicShell wide>
+      <section className="relative h-[400px] overflow-hidden md:h-[500px]">
+        {home.slides.map((slide, index) => (
+          <div
+            key={slide.title}
+            className={`hero-slide absolute inset-0 bg-cover bg-center ${index === 1 ? "hero-slide-2" : ""} ${index === 2 ? "hero-slide-3" : ""}`}
+            style={{ backgroundImage: "url('/images/hero-bg.jpg')" }}
+          >
+            <div className="absolute inset-0 bg-[var(--color-primary)]/80" />
+            <div className="relative mx-auto flex h-full max-w-7xl flex-col justify-center px-6 text-white">
+              <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em]">{slide.eyebrow}</p>
+              <h1 className="text-3xl font-black leading-tight text-white md:text-5xl">{slide.title}</h1>
+              <h2 className="mb-4 text-xl font-bold text-white md:text-3xl">{slide.subtitle}</h2>
+              <p className="mb-6 max-w-2xl text-sm leading-relaxed text-white md:text-base">{slide.body}</p>
+              <div className="flex flex-wrap gap-3">
+                <Link href={slide.primary.href} className="inline-flex min-h-11 items-center rounded-md bg-white px-7 font-bold text-[var(--color-primary)]">
+                  {slide.primary.label}
+                </Link>
+                <Link href={slide.secondary.href} className="inline-flex min-h-11 items-center rounded-md border-2 border-white px-7 font-bold text-white">
+                  {slide.secondary.label}
+                </Link>
+              </div>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <section className="bg-gray-50 py-20">
+        <div className="mx-auto max-w-7xl px-6">
+          <div className="mb-12 text-center">
+            <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-primary)]">{home.featuresEyebrow}</p>
+            <h2 className="text-4xl font-black">{home.featuresTitle}</h2>
+            <div className="mx-auto mt-6 h-1.5 w-24 rounded-full bg-[var(--color-primary)]" />
+          </div>
+          <div className="grid gap-8 md:grid-cols-4">
+            {home.features.map((feature, index) => {
+              const Icon = featureIcons[index] ?? Users
+              return (
+                <article key={feature.title} className="rounded-2xl border border-gray-100 bg-white p-8 text-center shadow-sm">
+                  <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
+                    <Icon size={32} aria-hidden="true" />
+                  </div>
+                  <h3 className="mb-3 text-xl font-black">{feature.title}</h3>
+                  <p className="text-base leading-relaxed text-gray-600">{feature.body}</p>
+                </article>
+              )
+            })}
           </div>
         </div>
-        <aside className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-6">
-          <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold">
-            {school.centreName}
-          </h2>
-          <p className="mt-3">
-            Sign in to manage applications, appointments, and your career profile.
-          </p>
-        </aside>
       </section>
-      <section className="mt-12 grid gap-4 md:grid-cols-3">
-        {home.roleCards.map((card) => (
-          <article
-            key={card.title}
-            className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-5"
-          >
-            <h2 className="text-xl font-semibold">{card.title}</h2>
-            <p className="mt-2">{card.body}</p>
-            <div className="mt-4">
-              <Button href={card.href} variant="secondary">
-                Continue
-              </Button>
+
+      <section className="bg-white py-20">
+        <div className="mx-auto flex max-w-7xl flex-col items-center gap-12 px-6 lg:flex-row">
+          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl shadow-2xl lg:w-1/2">
+            <Image src="/images/hero-bg.jpg" alt={`${school.shortName} building`} fill className="object-cover" />
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-[var(--color-primary)]/55 p-8 text-center text-white">
+              <p className="text-6xl font-black tracking-tighter">{school.shortName}</p>
+              <p className="text-lg font-bold">{home.buildingCaption}</p>
             </div>
-          </article>
-        ))}
+          </div>
+          <div className="w-full space-y-8 lg:w-1/2">
+            <div>
+              <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-primary)]">{home.aboutEyebrow}</p>
+              <h2 className="text-4xl font-black leading-tight">{home.aboutTitle}</h2>
+            </div>
+            <div className="border-l-4 border-[var(--color-primary)] pl-6">
+              <h3 className="mb-3 text-xl font-black">{home.visionTitle}</h3>
+              <p className="text-lg leading-relaxed text-gray-600">{home.vision}</p>
+            </div>
+            <div className="border-l-4 border-[var(--color-primary)] pl-6">
+              <h3 className="mb-3 text-xl font-black">{home.missionTitle}</h3>
+              <p className="text-lg leading-relaxed text-gray-600">{home.mission}</p>
+            </div>
+            <Link href="/about" className="inline-flex min-h-11 items-center rounded-lg bg-[var(--color-primary)] px-8 font-bold text-white">
+              Read More
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-gray-50 py-20">
+        <div className="mx-auto max-w-7xl px-6">
+          <div className="mb-10 flex items-end justify-between gap-4">
+            <div>
+              <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-primary)]">{home.opportunitiesEyebrow}</p>
+              <h2 className="text-4xl font-black">{home.opportunitiesTitle}</h2>
+            </div>
+            <Link href="/opportunities" className="font-bold text-[var(--color-primary)]">View All Opportunities</Link>
+          </div>
+          <div className="space-y-4">
+            {opportunities.rows.length === 0 ? (
+              <p className="rounded-2xl border border-gray-100 bg-white p-12 text-center text-gray-500">No active opportunities found at the moment.</p>
+            ) : (
+              opportunities.rows.map((row) => (
+                <JobCard
+                  key={row.id}
+                  href={`/opportunities/${row.id}`}
+                  title={row.title}
+                  organisation={row.location || "Career opportunity"}
+                  location={row.location}
+                  deadline={row.deadline.toISOString().slice(0, 10)}
+                />
+              ))
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-white py-20">
+        <div className="mx-auto max-w-7xl px-6">
+          <div className="mb-10 flex items-end justify-between">
+            <div>
+              <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-primary)]">{home.eventsEyebrow}</p>
+              <h2 className="text-4xl font-black">{home.eventsTitle}</h2>
+            </div>
+            <Link href="/events" className="font-bold text-[var(--color-primary)]">View All Events</Link>
+          </div>
+          <div className="grid gap-6 md:grid-cols-3">
+            {events.upcoming.length === 0 ? (
+              <p className="rounded-2xl border border-gray-100 bg-white p-12 text-center text-gray-500 md:col-span-3">No upcoming events scheduled.</p>
+            ) : (
+              events.upcoming.slice(0, 3).map((event) => (
+                <article key={event.id} className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+                  <h3 className="text-xl font-bold">{event.title}</h3>
+                  <p className="mt-2 text-sm text-gray-600">{event.startsAt.toISOString().slice(0, 10)}</p>
+                </article>
+              ))
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section className="relative overflow-hidden bg-[var(--color-primary)] py-20 text-white">
+        <div className="mx-auto max-w-7xl px-6">
+          <div className="mb-12 text-center">
+            <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-white/90">{home.testimonialsEyebrow}</p>
+            <h2 className="text-4xl font-black text-white">{home.testimonialsTitle}</h2>
+          </div>
+          <div className="grid gap-8 lg:grid-cols-3">
+            {home.testimonials.map((item) => (
+              <article key={item.author} className="rounded-3xl bg-white p-8 shadow-2xl">
+                <p className="mb-8 text-lg italic leading-relaxed text-gray-600">&quot;{item.text}&quot;</p>
+                <div className="flex items-center gap-4 border-t border-gray-100 pt-6">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--color-primary)] text-xl font-black text-white">
+                    {item.initials}
+                  </div>
+                  <div>
+                    <h3 className="font-black">{item.author}</h3>
+                    <p className="text-sm font-bold uppercase tracking-wider text-[var(--color-primary)]">{item.dept}</p>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-gray-50 py-20">
+        <div className="mx-auto max-w-3xl px-6 text-center">
+          <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-primary)]">{home.bookingEyebrow}</p>
+          <h2 className="text-4xl font-black">{home.bookingTitle}</h2>
+          <p className="mt-4 text-lg text-gray-600">{home.bookingBody}</p>
+          <Link href="/login" className="mt-8 inline-flex min-h-11 items-center rounded-lg bg-[var(--color-primary)] px-8 font-bold text-white">
+            Login to book
+          </Link>
+        </div>
       </section>
     </PublicShell>
   )
