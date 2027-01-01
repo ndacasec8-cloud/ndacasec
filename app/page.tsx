@@ -1,7 +1,8 @@
 import Image from "next/image"
 import Link from "next/link"
 import { BookOpen, CheckCircle, Monitor, Users } from "lucide-react"
-import { getHomeContent, getSchoolConfig } from "@/server/config/school"
+import { getLiveHomeContent } from "@/server/config/school"
+import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { listPublicEvents } from "@/server/services/content"
 import { listPublicOpportunities } from "@/server/services/opportunities"
 import { JobCard } from "@/ui/job-card"
@@ -10,8 +11,10 @@ import { PublicShell } from "@/ui/public-shell"
 const featureIcons = [Users, Monitor, CheckCircle, BookOpen]
 
 export default async function HomePage() {
-  const school = getSchoolConfig()
-  const home = getHomeContent()
+  const school = await getLiveSchoolConfig()
+  const home = await getLiveHomeContent()
+  const hidden = new Set(home.hiddenSections)
+  const sections = home.sectionOrder.filter((section) => !hidden.has(section))
   const [opportunities, events] = await Promise.all([
     listPublicOpportunities({ page: 1, pageSize: 5 }).catch(() => ({ rows: [] })),
     listPublicEvents().catch(() => ({ upcoming: [], past: [] })),
@@ -19,15 +22,19 @@ export default async function HomePage() {
 
   return (
     <PublicShell wide>
+      {sections.includes("hero") ? (
       <section className="relative h-[400px] overflow-hidden md:h-[500px]">
         {home.slides.map((slide, index) => (
           <div
             key={slide.title}
-            className={`hero-slide absolute inset-0 bg-cover bg-center ${index === 1 ? "hero-slide-2" : ""} ${index === 2 ? "hero-slide-3" : ""}`}
-            style={{ backgroundImage: "url('/images/hero-bg.jpg')" }}
+            className={`absolute inset-0 overflow-hidden ${index === 0 ? "hero-slide-1" : ""} ${index === 1 ? "hero-slide-2 opacity-0" : ""} ${index === 2 ? "hero-slide-3 opacity-0" : ""}`}
           >
-            <div className="absolute inset-0 bg-[var(--color-primary)]/80" />
-            <div className="relative mx-auto flex h-full max-w-7xl flex-col justify-center px-6 text-white">
+            <div
+              className="hero-zoom absolute inset-0 bg-cover bg-center"
+              style={{ backgroundImage: `url('${slide.image}')` }}
+            />
+            <div className="absolute inset-0 bg-[var(--color-primary)]/70" />
+            <div className={`relative mx-auto flex h-full max-w-7xl flex-col justify-center px-6 text-white ${index === 0 ? "hero-copy-1" : ""} ${index === 1 ? "hero-copy-2" : ""} ${index === 2 ? "hero-copy-3" : ""}`}>
               <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em]">{slide.eyebrow}</p>
               <h1 className="text-3xl font-black leading-tight text-white md:text-5xl">{slide.title}</h1>
               <h2 className="mb-4 text-xl font-bold text-white md:text-3xl">{slide.subtitle}</h2>
@@ -43,8 +50,15 @@ export default async function HomePage() {
             </div>
           </div>
         ))}
+        <div className="absolute right-0 bottom-8 left-0 z-10 flex justify-center gap-2" aria-hidden="true">
+          <span className="h-2 w-2 rounded-full bg-white" />
+          <span className="h-2 w-2 rounded-full bg-white/40" />
+          <span className="h-2 w-2 rounded-full bg-white/40" />
+        </div>
       </section>
+      ) : null}
 
+      {sections.includes("features") ? (
       <section className="bg-gray-50 py-20">
         <div className="mx-auto max-w-7xl px-6">
           <div className="mb-12 text-center">
@@ -68,7 +82,9 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+      ) : null}
 
+      {sections.includes("about") ? (
       <section className="bg-white py-20">
         <div className="mx-auto flex max-w-7xl flex-col items-center gap-12 px-6 lg:flex-row">
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl shadow-2xl lg:w-1/2">
@@ -97,7 +113,9 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+      ) : null}
 
+      {sections.includes("opportunities") ? (
       <section className="bg-gray-50 py-20">
         <div className="mx-auto max-w-7xl px-6">
           <div className="mb-10 flex items-end justify-between gap-4">
@@ -125,7 +143,9 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+      ) : null}
 
+      {sections.includes("events") ? (
       <section className="bg-white py-20">
         <div className="mx-auto max-w-7xl px-6">
           <div className="mb-10 flex items-end justify-between">
@@ -149,7 +169,9 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+      ) : null}
 
+      {sections.includes("testimonials") ? (
       <section className="relative overflow-hidden bg-[var(--color-primary)] py-20 text-white">
         <div className="mx-auto max-w-7xl px-6">
           <div className="mb-12 text-center">
@@ -174,7 +196,9 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+      ) : null}
 
+      {sections.includes("booking") ? (
       <section className="bg-gray-50 py-20">
         <div className="mx-auto max-w-3xl px-6 text-center">
           <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-primary)]">{home.bookingEyebrow}</p>
@@ -185,6 +209,7 @@ export default async function HomePage() {
           </Link>
         </div>
       </section>
+      ) : null}
     </PublicShell>
   )
 }

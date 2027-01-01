@@ -1,17 +1,15 @@
-import { getContactContent, getSchoolConfig } from "@/server/config/school"
+import { getLivePages } from "@/server/config/school"
+import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { PublicShell } from "@/ui/public-shell"
 
-export default function ContactPage() {
-  const school = getSchoolConfig()
-  const contact = getContactContent()
+export default async function ContactPage() {
+  const school = await getLiveSchoolConfig()
+  const pages = await getLivePages()
 
   return (
-    <PublicShell>
-      <h1 className="font-[family-name:var(--font-display)] text-4xl font-semibold">
-        {contact.title}
-      </h1>
-      <p className="mt-4 max-w-3xl text-lg">{contact.intro}</p>
-      <dl className="mt-8 space-y-3 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-5">
+    <PublicShell banner={pages.banners.contact}>
+      <p className="max-w-3xl text-lg text-gray-600">{pages.contactIntro}</p>
+      <dl className="mt-8 space-y-4 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
         <div>
           <dt className="font-semibold">Email</dt>
           <dd>{school.supportEmail}</dd>

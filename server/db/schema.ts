@@ -992,6 +992,25 @@ export const announcements = pgTable(
 export const overlayConfig = pgTable("overlay_config", {
   id: text("id").primaryKey().default("school"),
   payload: jsonb("payload").notNull().default({}),
+  draft: jsonb("draft"),
+  publishedVersion: integer("published_version").notNull().default(0),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by").references(() => accounts.id),
+})
+
+export const overlayVersions = pgTable("overlay_versions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  version: integer("version").notNull().unique(),
+  payload: jsonb("payload").notNull(),
+  publishedAt: timestamp("published_at", { withTimezone: true }).notNull().defaultNow(),
+  publishedBy: uuid("published_by").references(() => accounts.id),
+})
+
+export const brandAssets = pgTable("brand_assets", {
+  id: text("id").primaryKey(),
+  objectKey: text("object_key").notNull(),
+  contentType: text("content_type").notNull(),
+  byteSize: integer("byte_size").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   updatedBy: uuid("updated_by").references(() => accounts.id),
 })
@@ -1095,6 +1114,8 @@ export const schema = {
   contentPages,
   announcements,
   overlayConfig,
+  overlayVersions,
+  brandAssets,
   statusLabels,
   privacyRequests,
   passwordSetupTokens,

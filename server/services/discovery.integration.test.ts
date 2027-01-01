@@ -371,7 +371,7 @@ describe("P6 notifications, saved jobs, recommendations", () => {
   it("FR-NTF-14 FR-CUS-08: email templates use overlay sender and support address", async () => {
     const { genericNoticeEmail } = await import("@/server/email/templates")
     const { schoolConfig } = await import("@/school/school.config")
-    const template = genericNoticeEmail("Hello", "Body")
+    const template = await genericNoticeEmail("Hello", "Body")
     expect(template.subject.startsWith(schoolConfig.email.senderName)).toBe(true)
     expect(template.text).toContain(schoolConfig.supportEmail)
   })

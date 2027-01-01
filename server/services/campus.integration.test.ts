@@ -127,8 +127,12 @@ describe("P8 campus processes", () => {
       account: student,
       organisationName: "Host Co",
       sessionLabel: "2026",
+      startsOn: "",
+      endsOn: "",
       requestDocumentId: formId,
     })
+    expect(request.startsOn).toBeNull()
+    expect(request.endsOn).toBeNull()
     await reviewSiwesRequest({
       actor: admin,
       placementId: request.id,

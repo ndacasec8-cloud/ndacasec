@@ -3,7 +3,17 @@ import path from "node:path"
 import { describe, expect, it } from "vitest"
 
 const CORE_DIRS = ["app", "server", "modules", "ui", "db"]
-const FORBIDDEN = [/CASEC/, /#0F6B4C/i, /#097969/i]
+const FORBIDDEN = [
+  /CASEC/,
+  /Career Services Centre/,
+  /University, Nigeria/,
+  /#0F6B4C/i,
+  /#097969/i,
+  /#065f52/i,
+  /#1a1a2e/i,
+  /#1a2e4a/i,
+  /#0f172a/i,
+]
 
 const walk = async (directory: string): Promise<string[]> => {
   const entries = await readdir(directory, { withFileTypes: true })

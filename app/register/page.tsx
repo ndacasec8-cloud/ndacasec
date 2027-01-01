@@ -1,12 +1,12 @@
 import Link from "next/link"
 import { UserPlus } from "lucide-react"
-import { getSchoolConfig } from "@/server/config/school"
+import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { getSetting } from "@/server/services/settings"
 import { AuthShell } from "@/ui/auth-shell"
 import { RegisterForm } from "@/ui/register-form"
 
 export default async function RegisterPage() {
-  const school = getSchoolConfig()
+  const school = await getLiveSchoolConfig()
   let employerSignup = school.publicEmployerSignup
   try {
     employerSignup = employerSignup && Boolean(await getSetting("publicEmployerSelfRegistration"))
@@ -29,6 +29,12 @@ export default async function RegisterPage() {
         levels={school.levels}
         employerSignup={employerSignup}
       />
+      <p className="mt-6 text-center text-sm text-gray-600">
+        Already have an account?{" "}
+        <Link href="/login" className="font-bold text-[var(--color-primary)]">
+          Sign In
+        </Link>
+      </p>
     </AuthShell>
   )
 }

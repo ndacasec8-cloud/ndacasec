@@ -1,24 +1,24 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
-import { getOverlayPayload } from "@/server/services/overlay"
-import { getSchoolConfig } from "@/server/config/school"
-import { getLiveTheme } from "@/server/services/overlay"
+import { getDraftDocument, getPublishedDocument, listOverlayVersions } from "@/server/services/overlay"
+import { contrastWarnings } from "@/server/customiser/validate"
 import { CustomiserForm } from "@/ui/customiser-form"
 import { RoleShell } from "@/ui/role-shell"
 
 export default async function CustomiserPage() {
   await requirePagePermission("settings.write")
-  const overlay = await getOverlayPayload()
-  const school = getSchoolConfig()
-  const theme = await getLiveTheme()
+  const draft = await getDraftDocument()
+  const published = await getPublishedDocument()
+  const versions = await listOverlayVersions()
   return (
     <RoleShell title="School customiser">
-      <p>Brand, modules, and copy can be changed without a code change.</p>
+      <p className="mb-4 text-gray-600">
+        Edit identity, theme, public content, navigation, and campus language. Save a draft, then publish to apply it on the next request.
+      </p>
       <CustomiserForm
-        initial={{
-          shortName: overlay.shortName ?? school.shortName,
-          centreName: overlay.centreName ?? school.centreName,
-          primaryColor: overlay.primaryColor ?? theme.colors.primary,
-        }}
+        initial={draft}
+        publishedVersion={versions[0]?.version ?? 0}
+        warnings={contrastWarnings(draft)}
+        publishedName={published.identity.centreName}
       />
     </RoleShell>
   )

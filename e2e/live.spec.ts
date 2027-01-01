@@ -27,16 +27,31 @@ const states = new Map<string, Awaited<ReturnType<BrowserContext["storageState"]
 
 const login = async (page: Page, role: string) => {
   const account = accountFor(role)
-  await page.goto("/login")
-  await page.getByLabel("Email").fill(account.email)
-  await page.getByLabel("Password").fill(account.password)
-  await page.getByRole("button", { name: "Secure Login" }).click()
-  await page.waitForURL((url) => !url.pathname.startsWith("/login"))
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await page.goto("/login")
+    await page.getByLabel("Email").fill(account.email)
+    await page.getByRole("textbox", { name: "Password" }).fill(account.password)
+    await page.getByRole("button", { name: "Secure Login" }).click()
+    const limited = page.getByText("Too many requests. Please try again later.")
+    const outcome = await Promise.race([
+      page.waitForURL((url) => !url.pathname.startsWith("/login")).then(() => "ok" as const),
+      limited.waitFor({ timeout: 15000 }).then(() => "limited" as const),
+    ]).catch(() => "timeout" as const)
+    if (outcome === "ok") return
+    if (outcome !== "limited") {
+      throw new Error(`Sign-in did not leave the login page for ${role}`)
+    }
+    await page.waitForTimeout(65000)
+  }
+  throw new Error(`Sign-in stayed rate-limited for ${role}`)
 }
 
 const pageFor = async (browser: Browser, role: string) => {
   const saved = states.get(role)
-  const context = await browser.newContext(saved ? { storageState: saved } : undefined)
+  const context = await browser.newContext({
+    baseURL,
+    ...(saved ? { storageState: saved } : {}),
+  })
   const page = await context.newPage()
   if (!saved) {
     await login(page, role)
@@ -59,7 +74,7 @@ const futureLocal = (hoursAhead: number) => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
-test.describe.configure({ mode: "serial" })
+test.describe.configure({ mode: "default" })
 
 test("public pages load", async ({ page }) => {
   for (const path of ["/", "/opportunities", "/events", "/resources", "/about", "/login", "/register", "/set-password"]) {
@@ -76,7 +91,7 @@ test("public self-registration is accepted for a fresh test address", async ({ p
   await page.getByLabel("Department").selectOption({ index: 0 })
   await page.getByLabel("Level").selectOption({ index: 0 })
   await page.getByLabel("Email").fill(email)
-  await page.getByLabel("Password").fill("E2eRegister#9a")
+  await page.getByRole("textbox", { name: "Password" }).fill("E2eRegister#9a")
   await page.getByLabel(/privacy notice/i).check()
   await page.getByRole("button", { name: "Create account" }).click()
   await expect(page.getByText("Registration received")).toBeVisible()
@@ -208,13 +223,10 @@ test("scenario 2 verification setting can be turned on and a new registration st
   }
   await admin.context.close()
 
-  const page = await browser.newPage()
-  await page.goto("/login")
-  await page.getByLabel("Email").fill(accountFor("student").email)
-  await page.getByLabel("Password").fill(accountFor("student").password)
-  await page.getByRole("button", { name: "Secure Login" }).click()
-  await page.waitForURL((url) => !url.pathname.startsWith("/login"))
-  await page.close()
+  const context = await browser.newContext({ baseURL })
+  const page = await context.newPage()
+  await login(page, "student")
+  await context.close()
 
   const restore = await pageFor(browser, "system_admin")
   await restore.page.goto("/system/settings")
@@ -379,17 +391,20 @@ test("scenario 7 centre admin dashboard, reports, and audit", async ({ browser }
 test("core flow: scenario 8 customiser changes brand and restores it", async ({ browser }) => {
   const admin = await pageFor(browser, "system_admin")
   await admin.page.goto("/system/customiser")
-  const shortName = admin.page.getByLabel("Short name")
-  const original = await shortName.inputValue()
-  await shortName.fill("E2ECOPY")
-  await admin.page.getByRole("button", { name: "Save overlay" }).click()
-  await expect(admin.page.getByText("School overlay saved.")).toBeVisible()
+  const centre = admin.page.getByLabel("Centre name")
+  const original = await centre.inputValue()
+  await centre.fill("E2E Custom Centre")
+  await admin.page.getByRole("tab", { name: "Theme" }).click()
+  await admin.page.locator("#primary").fill("#0b5fff")
+  await admin.page.getByRole("button", { name: "Publish" }).click()
+  await expect(admin.page.getByText("Published. Public pages will use this version on the next request.")).toBeVisible()
   await admin.page.goto("/")
-  await expect(admin.page.getByRole("link", { name: "E2ECOPY" })).toBeVisible()
+  await expect(admin.page.getByText("E2E Custom Centre").first()).toBeVisible()
   await admin.page.goto("/system/customiser")
-  await admin.page.getByLabel("Short name").fill(original)
-  await admin.page.getByRole("button", { name: "Save overlay" }).click()
-  await expect(admin.page.getByText("School overlay saved.")).toBeVisible()
+  await admin.page.getByRole("button", { name: "Reset to school defaults" }).click()
+  await expect(admin.page.getByText("Reset to the school defaults.")).toBeVisible()
+  await admin.page.goto("/")
+  await expect(admin.page.getByText(original).first()).toBeVisible()
   await admin.context.close()
 })
 

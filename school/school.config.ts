@@ -61,6 +61,11 @@ export type SchoolConfig = {
   legal: {
     privacyLabel: string
     termsLabel: string
+    aboutLabel: string
+    contactLabel: string
+    footerPrivacyLabel: string
+    footerTermsLabel: string
+    faqLabel: string
   }
 }
 
@@ -94,7 +99,7 @@ export const schoolConfig: SchoolConfig = {
     { href: "/events", label: "Events", module: "events" },
     { href: "/resources", label: "Resources", module: "resources" },
     { href: "/alumni-connect", label: "Alumni Connect", module: "alumni" },
-    { href: "/cv", label: "RUN-LAS" },
+    { href: "/run-las", label: "RUN-LAS" },
   ],
   departments: [
     "Computing",
@@ -134,5 +139,10 @@ export const schoolConfig: SchoolConfig = {
   legal: {
     privacyLabel: "Privacy notice",
     termsLabel: "Terms of use",
+    aboutLabel: "About Us",
+    contactLabel: "Contact Us",
+    footerPrivacyLabel: "Privacy Policy",
+    footerTermsLabel: "Terms & Condition",
+    faqLabel: "FAQs & Help",
   },
 }

@@ -218,6 +218,18 @@ export const requestMentoring = async (input: {
   if (!mentor?.optedIn || !mentor.mentoringAvailable || mentor.hiddenByStaff) {
     throw new Error("This mentor is not available")
   }
+  const [existing] = await db
+    .select()
+    .from(mentoringRequests)
+    .where(
+      and(
+        eq(mentoringRequests.mentorAccountId, input.mentorAccountId),
+        eq(mentoringRequests.requesterAccountId, input.account.id),
+      ),
+    )
+  if (existing && (existing.status === "pending" || existing.status === "accepted")) {
+    throw new Error("A mentoring request already exists for this mentor")
+  }
   const [created] = await db
     .insert(mentoringRequests)
     .values({

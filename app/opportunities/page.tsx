@@ -1,3 +1,4 @@
+import { getLivePages } from "@/server/config/school"
 import { listPublicOpportunities } from "@/server/services/opportunities"
 import { JobCard } from "@/ui/job-card"
 import { PublicShell } from "@/ui/public-shell"
@@ -8,16 +9,15 @@ export default async function OpportunitiesPage({
   searchParams: Promise<{ query?: string; category?: string; page?: string }>
 }) {
   const params = await searchParams
+  const pages = await getLivePages()
   const result = await listPublicOpportunities({
     query: params.query,
     category: params.category,
     page: Number(params.page ?? "1"),
   })
   return (
-    <PublicShell>
-      <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-primary)]">Opportunities</p>
-      <h1 className="mt-2 text-4xl font-black">Career Opportunities</h1>
-      <form className="mt-6 flex flex-wrap gap-3">
+    <PublicShell banner={pages.banners.opportunities}>
+      <form className="flex flex-wrap gap-3">
         <label className="sr-only" htmlFor="query">Search opportunities</label>
         <input
           id="query"
@@ -48,7 +48,7 @@ export default async function OpportunitiesPage({
           ))
         )}
       </div>
-      <p className="mt-4">
+      <p className="mt-4 text-sm text-gray-600">
         Page {result.page} of {Math.max(1, Math.ceil(result.total / result.pageSize))}
       </p>
     </PublicShell>

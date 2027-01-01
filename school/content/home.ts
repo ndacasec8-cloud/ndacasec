@@ -7,6 +7,7 @@ export const homeContent = {
       body: "Welcome to the Career Services Centre University, Nigeria, your gateway to professional success. Whether you're exploring career options, searching for internships, or preparing for life after graduation, we are here to support you.",
       primary: { href: "/about", label: "Read More" },
       secondary: { href: "/opportunities", label: "Career Opportunities" },
+      image: "/images/hero-slide-1.jpg",
     },
     {
       eyebrow: "Get Prepared",
@@ -15,6 +16,7 @@ export const homeContent = {
       body: "Access workshops, webinars, and CV guidance. Prepare for interviews with expert coaching and career counselling from industry professionals.",
       primary: { href: "/resources", label: "Explore Resources" },
       secondary: { href: "/about", label: "Learn More" },
+      image: "/images/hero-slide-2.jpg",
     },
     {
       eyebrow: "Find Your Path",
@@ -23,6 +25,7 @@ export const homeContent = {
       body: "Explore career opportunities tailored to your skills and aspirations. Access scholarships, internships, and job placements from top employers.",
       primary: { href: "/opportunities", label: "Browse Opportunities" },
       secondary: { href: "/events", label: "Upcoming Events" },
+      image: "/images/hero-slide-3.jpg",
     },
   ],
   featuresEyebrow: "Our Services",

@@ -1,3 +1,4 @@
+import { FileText } from "lucide-react"
 import { listPublicResources } from "@/server/services/content"
 import { PublicShell } from "@/ui/public-shell"
 
@@ -7,28 +8,40 @@ export default async function ResourcesPage() {
     rows = await listPublicResources()
   } catch {
     return (
-      <PublicShell>
-        <h1 className="font-[family-name:var(--font-display)] text-4xl font-semibold">Resources</h1>
-        <p className="mt-4">Resources are not available.</p>
+      <PublicShell banner={{ title: "Resources", crumb: "Resources" }}>
+        <p className="rounded-2xl border border-gray-100 bg-white p-12 text-center text-gray-500">
+          Resources are not available.
+        </p>
       </PublicShell>
     )
   }
   return (
-    <PublicShell>
-      <h1 className="font-[family-name:var(--font-display)] text-4xl font-semibold">Resources</h1>
-      <ul className="mt-6 space-y-3">
-        {rows.map((row) => (
-          <li key={row.id} className="rounded-[var(--radius)] border border-[var(--color-border)] p-4">
-            <p className="font-semibold">{row.title}</p>
-            <p className="mt-2">{row.description}</p>
-            {row.externalUrl ? (
-              <a className="underline" href={row.externalUrl}>
-                Open resource
-              </a>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+    <PublicShell banner={{ title: "Resources", crumb: "Resources" }}>
+      <p className="max-w-3xl text-lg text-gray-600">
+        Guides, templates, and links that support CV writing, interviews, and career planning.
+      </p>
+      <div className="mt-8 grid gap-4 md:grid-cols-2">
+        {rows.length === 0 ? (
+          <p className="rounded-2xl border border-gray-100 bg-white p-12 text-center text-gray-500 md:col-span-2">
+            No resources are published yet.
+          </p>
+        ) : (
+          rows.map((row) => (
+            <article key={row.id} className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
+                <FileText size={22} aria-hidden="true" />
+              </div>
+              <h2 className="text-xl font-bold">{row.title}</h2>
+              <p className="mt-2 text-gray-600">{row.description}</p>
+              {row.externalUrl ? (
+                <a className="mt-4 inline-flex min-h-11 items-center font-semibold text-[var(--color-primary)]" href={row.externalUrl}>
+                  Open resource
+                </a>
+              ) : null}
+            </article>
+          ))
+        )}
+      </div>
     </PublicShell>
   )
 }

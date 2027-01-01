@@ -55,7 +55,7 @@ export const handleJob = async (jobType: string, payload: JobPayload): Promise<v
   if (!to || !title) {
     throw new Error("Email job payload is incomplete")
   }
-  const template = genericNoticeEmail(title, body, href)
+  const template = await genericNoticeEmail(title, body, href)
   if (payload.subject) {
     template.subject = String(payload.subject)
   }

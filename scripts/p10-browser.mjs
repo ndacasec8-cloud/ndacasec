@@ -90,7 +90,7 @@ const run = async () => {
     const page = await browser.newPage()
     await page.goto(`${base}/login`)
     await page.getByLabel("Email").fill(email)
-    await page.getByLabel("Password").fill("Campus#Portal9")
+    await page.getByRole("textbox", { name: "Password" }).fill("Campus#Portal9")
     await page.getByRole("button", { name: "Secure Login" }).click()
     await page.waitForURL((url) => !url.pathname.startsWith("/login"), { timeout: 15000 })
     for (const path of paths) {

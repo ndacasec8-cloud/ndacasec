@@ -1,18 +1,11 @@
-import { getSchoolConfig } from "@/server/config/school"
+import { getLivePages } from "@/server/config/school"
 import { PublicShell } from "@/ui/public-shell"
 
-export default function TermsPage() {
-  const school = getSchoolConfig()
-
+export default async function TermsPage() {
+  const pages = await getLivePages()
   return (
-    <PublicShell>
-      <h1 className="font-[family-name:var(--font-display)] text-4xl font-semibold">
-        {school.legal.termsLabel}
-      </h1>
-      <p className="mt-4 max-w-3xl text-lg">
-        Use of this portal is limited to career-centre services for students, alumni, employers,
-        and authorised staff.
-      </p>
+    <PublicShell banner={pages.banners.terms}>
+      <p className="max-w-3xl text-lg text-gray-600">{pages.termsBody}</p>
     </PublicShell>
   )
 }
