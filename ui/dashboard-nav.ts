@@ -1,68 +1,87 @@
 import type { Role } from "@/server/auth/roles"
 
-export type DashboardNavItem = { href: string; label: string }
+export type DashboardIcon =
+  | "dashboard"
+  | "jobs"
+  | "events"
+  | "resources"
+  | "applications"
+  | "bookings"
+  | "users"
+  | "profile"
+  | "reports"
+  | "audit"
+  | "settings"
+  | "verify"
+  | "training"
+  | "clinic"
+  | "directory"
+  | "outcomes"
+  | "roles"
+
+export type DashboardNavItem = { href: string; label: string; icon: DashboardIcon }
 
 export const dashboardNav = (role: Role): DashboardNavItem[] => {
   if (role === "student") {
     return [
-      { href: "/student", label: "Dashboard" },
-      { href: "/counselling", label: "Appointments" },
-      { href: "/opportunities", label: "Find Jobs" },
-      { href: "/applications", label: "My Applications" },
-      { href: "/events", label: "Events" },
-      { href: "/resources", label: "Resources" },
-      { href: "/cv", label: "RUN-LAS Forms" },
-      { href: "/siwes", label: "Industrial training" },
-      { href: "/student/profile", label: "My Profile" },
+      { href: "/student", label: "Dashboard", icon: "dashboard" },
+      { href: "/counselling", label: "Appointments", icon: "bookings" },
+      { href: "/opportunities", label: "Find Jobs", icon: "jobs" },
+      { href: "/applications", label: "My Applications", icon: "applications" },
+      { href: "/events", label: "Events", icon: "events" },
+      { href: "/resources", label: "Resources", icon: "resources" },
+      { href: "/cv", label: "RUN-LAS Forms", icon: "applications" },
+      { href: "/siwes", label: "Industrial training", icon: "training" },
+      { href: "/student/profile", label: "My Profile", icon: "profile" },
     ]
   }
   if (role === "alumni") {
     return [
-      { href: "/alumni", label: "Dashboard" },
-      { href: "/opportunities", label: "Find Jobs" },
-      { href: "/applications", label: "My Applications" },
-      { href: "/directory", label: "Alumni Connect" },
-      { href: "/outcomes", label: "Outcomes" },
-      { href: "/alumni/profile", label: "My Profile" },
+      { href: "/alumni", label: "Dashboard", icon: "dashboard" },
+      { href: "/opportunities", label: "Find Jobs", icon: "jobs" },
+      { href: "/applications", label: "My Applications", icon: "applications" },
+      { href: "/directory", label: "Alumni Connect", icon: "directory" },
+      { href: "/outcomes", label: "Outcomes", icon: "outcomes" },
+      { href: "/alumni/profile", label: "My Profile", icon: "profile" },
     ]
   }
   if (role === "employer") {
     return [
-      { href: "/employer", label: "Overview" },
-      { href: "/employer/organisation", label: "Profile" },
-      { href: "/employer/opportunities", label: "My Opportunities" },
-      { href: "/employer/siwes", label: "Evaluations" },
+      { href: "/employer", label: "Overview", icon: "dashboard" },
+      { href: "/employer/organisation", label: "Profile", icon: "profile" },
+      { href: "/employer/opportunities", label: "My Opportunities", icon: "jobs" },
+      { href: "/employer/siwes", label: "Evaluations", icon: "training" },
     ]
   }
   if (role === "counsellor") {
     return [
-      { href: "/counsellor", label: "Overview" },
-      { href: "/counsellor/bookings", label: "Booking Requests" },
-      { href: "/counsellor/cases", label: "Case notes" },
-      { href: "/counsellor/clinic", label: "CV clinic" },
+      { href: "/counsellor", label: "Overview", icon: "dashboard" },
+      { href: "/counsellor/bookings", label: "Booking Requests", icon: "bookings" },
+      { href: "/counsellor/cases", label: "Case notes", icon: "users" },
+      { href: "/counsellor/clinic", label: "CV clinic", icon: "clinic" },
     ]
   }
   if (role === "system_admin") {
     return [
-      { href: "/system", label: "Overview" },
-      { href: "/system/settings", label: "Settings" },
-      { href: "/system/roles", label: "Roles" },
-      { href: "/system/customiser", label: "Customiser" },
-      { href: "/admin/audit", label: "Audit trail" },
+      { href: "/system", label: "Overview", icon: "dashboard" },
+      { href: "/system/settings", label: "Settings", icon: "settings" },
+      { href: "/system/roles", label: "Roles", icon: "roles" },
+      { href: "/system/customiser", label: "Customiser", icon: "settings" },
+      { href: "/admin/audit", label: "Audit trail", icon: "audit" },
     ]
   }
   return [
-    { href: "/admin", label: "Overview" },
-    { href: "/admin/opportunities", label: "Opportunities" },
-    { href: "/admin/content", label: "Events" },
-    { href: "/admin/content", label: "Resources" },
-    { href: "/admin/verification", label: "Verification" },
-    { href: "/admin/employers", label: "Employers" },
-    { href: "/admin/applications", label: "Applications" },
-    { href: "/admin/siwes", label: "Industrial training" },
-    { href: "/admin/users", label: "User Management" },
-    { href: "/admin/reports", label: "Reports" },
-    { href: "/admin/audit", label: "Audit trail" },
+    { href: "/admin", label: "Overview", icon: "dashboard" },
+    { href: "/admin/opportunities", label: "Opportunities", icon: "jobs" },
+    { href: "/admin/content", label: "Events", icon: "events" },
+    { href: "/admin/content", label: "Resources", icon: "resources" },
+    { href: "/admin/verification", label: "Verification", icon: "verify" },
+    { href: "/admin/employers", label: "Employers", icon: "users" },
+    { href: "/admin/applications", label: "Applications", icon: "applications" },
+    { href: "/admin/siwes", label: "Industrial training", icon: "training" },
+    { href: "/admin/users", label: "User Management", icon: "users" },
+    { href: "/admin/reports", label: "Reports", icon: "reports" },
+    { href: "/admin/audit", label: "Audit trail", icon: "audit" },
   ]
 }
 

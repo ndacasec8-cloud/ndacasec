@@ -3,9 +3,45 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState, type ReactNode } from "react"
-import { GraduationCap, Menu, X } from "lucide-react"
+import {
+  Briefcase,
+  CalendarCheck,
+  CalendarDays,
+  ClipboardList,
+  FileText,
+  FolderOpen,
+  GraduationCap,
+  LayoutDashboard,
+  Menu,
+  ScrollText,
+  Settings,
+  ShieldCheck,
+  UserRound,
+  Users,
+  X,
+} from "lucide-react"
 import { LogoutButton } from "@/ui/logout-button"
-import type { DashboardNavItem } from "@/ui/dashboard-nav"
+import type { DashboardIcon, DashboardNavItem } from "@/ui/dashboard-nav"
+
+const icons: Record<DashboardIcon, ReactNode> = {
+  dashboard: <LayoutDashboard size={18} aria-hidden="true" />,
+  jobs: <Briefcase size={18} aria-hidden="true" />,
+  events: <CalendarDays size={18} aria-hidden="true" />,
+  resources: <FolderOpen size={18} aria-hidden="true" />,
+  applications: <ClipboardList size={18} aria-hidden="true" />,
+  bookings: <CalendarCheck size={18} aria-hidden="true" />,
+  users: <Users size={18} aria-hidden="true" />,
+  profile: <UserRound size={18} aria-hidden="true" />,
+  reports: <FileText size={18} aria-hidden="true" />,
+  audit: <ScrollText size={18} aria-hidden="true" />,
+  settings: <Settings size={18} aria-hidden="true" />,
+  verify: <ShieldCheck size={18} aria-hidden="true" />,
+  training: <GraduationCap size={18} aria-hidden="true" />,
+  clinic: <FileText size={18} aria-hidden="true" />,
+  directory: <Users size={18} aria-hidden="true" />,
+  outcomes: <ClipboardList size={18} aria-hidden="true" />,
+  roles: <ShieldCheck size={18} aria-hidden="true" />,
+}
 
 export const DashboardFrame = ({
   shortName,
@@ -28,7 +64,7 @@ export const DashboardFrame = ({
   const [open, setOpen] = useState(false)
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
+    <div className="flex h-screen overflow-hidden bg-gray-50">
       {open ? (
         <button
           type="button"
@@ -38,7 +74,7 @@ export const DashboardFrame = ({
         />
       ) : null}
       <aside
-        className={`fixed top-0 left-0 z-40 flex h-full w-64 flex-col bg-[var(--color-navy)] text-white transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed top-0 left-0 z-40 flex h-full w-64 flex-col bg-[var(--color-navy)] text-white transition-transform duration-200 ease-in-out lg:static lg:z-auto lg:translate-x-0 ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -66,10 +102,11 @@ export const DashboardFrame = ({
                   <Link
                     href={item.href}
                     onClick={() => setOpen(false)}
-                    className={`flex min-h-11 items-center rounded px-3 text-sm ${
+                    className={`flex min-h-11 items-center gap-3 rounded px-3 text-sm ${
                       active ? "bg-white/15 font-medium text-white" : "text-white/80 hover:bg-white/10 hover:text-white"
                     }`}
                   >
+                    <span className="flex-shrink-0">{icons[item.icon]}</span>
                     {item.label}
                   </Link>
                 </li>
@@ -83,8 +120,8 @@ export const DashboardFrame = ({
           </Link>
         </div>
       </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between border-b border-gray-200 bg-white px-4 py-3 lg:px-6">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="flex flex-shrink-0 items-center justify-between border-b border-gray-200 bg-white px-4 py-3 lg:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -103,7 +140,7 @@ export const DashboardFrame = ({
             <LogoutButton />
           </div>
         </header>
-        <main id="main" className="flex-1 p-4 lg:p-6">
+        <main id="main" className="flex-1 overflow-y-auto p-4 lg:p-6">
           {children}
         </main>
       </div>

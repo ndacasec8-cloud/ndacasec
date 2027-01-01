@@ -1,28 +1,38 @@
-import Link from "next/link"
-import { getSchoolConfig } from "@/server/config/school"
+import { Briefcase, CheckCircle, Inbox } from "lucide-react"
+import { requirePageRole } from "@/server/auth/page-guards"
+import { listOwnOpportunities } from "@/server/services/opportunities"
 import { RoleShell } from "@/ui/role-shell"
+import { SectionCard } from "@/ui/section-card"
+import { StatCard } from "@/ui/stat-card"
+import { StatusBadge } from "@/ui/status-badge"
 
-export default function EmployerHomePage() {
-  const school = getSchoolConfig()
+export default async function EmployerHomePage() {
+  const session = await requirePageRole(["employer"])
+  const listings = await listOwnOpportunities(session.account)
+  const active = listings.filter((row) => row.status === "approved").length
   return (
-    <RoleShell title={school.dashboard.employerTitle}>
-      <ul className="list-disc pl-5">
-        <li>
-          <Link href="/employer/organisation" className="underline">
-            Organisation profile and CAC pack
-          </Link>
-        </li>
-        <li>
-          <Link href="/employer/opportunities" className="underline">
-            Opportunities
-          </Link>
-        </li>
-        <li>
-          <Link href="/employer/siwes" className="underline">
-            Placement evaluations
-          </Link>
-        </li>
-      </ul>
+    <RoleShell title="Overview">
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <StatCard label="Posted Opportunities" value={listings.length} icon={<Briefcase size={20} aria-hidden="true" />} />
+          <StatCard label="Active Listings" value={active} icon={<CheckCircle size={20} aria-hidden="true" />} />
+          <StatCard label="Awaiting review" value={listings.filter((row) => row.status === "pending_review").length} icon={<Inbox size={20} aria-hidden="true" />} />
+        </div>
+        <SectionCard title="Recent opportunities" href="/employer/opportunities">
+          {listings.length === 0 ? (
+            <p className="py-6 text-center text-sm text-gray-400">No opportunities posted yet.</p>
+          ) : (
+            <ul className="divide-y divide-gray-100">
+              {listings.slice(0, 5).map((row) => (
+                <li key={row.id} className="flex items-center justify-between gap-3 py-3">
+                  <p className="text-sm font-medium text-gray-800">{row.title}</p>
+                  <StatusBadge status={row.status} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </SectionCard>
+      </div>
     </RoleShell>
   )
 }

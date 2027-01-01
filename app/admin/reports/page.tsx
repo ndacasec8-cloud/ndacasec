@@ -8,19 +8,17 @@ export default async function AdminReportsPage() {
   const report = await buildReport(session.account, "applications")
   return (
     <RoleShell title="Reports">
-      <ul className="mb-6 list-disc pl-5">
+      <div className="mb-6 grid gap-3 md:grid-cols-2">
         {Object.entries(REPORT_TITLES).map(([key, title]) => (
-          <li key={key}>
-            {title}{" "}
-            <a className="underline" href={`/api/reports?key=${key}&format=csv`}>
-              CSV
-            </a>{" "}
-            <a className="underline" href={`/api/reports?key=${key}&format=pdf`}>
-              PDF
-            </a>
-          </li>
+          <div key={key} className="flex items-center justify-between rounded border border-gray-200 bg-white px-4 py-3">
+            <p className="text-sm font-medium text-gray-800">{title}</p>
+            <div className="flex gap-3 text-sm font-medium text-[var(--color-primary)]">
+              <a href={`/api/reports?key=${key}&format=csv`}>CSV</a>
+              <a href={`/api/reports?key=${key}&format=pdf`}>PDF</a>
+            </div>
+          </div>
         ))}
-      </ul>
+      </div>
       <p>
         {report.title}: {report.total}
       </p>

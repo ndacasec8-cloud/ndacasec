@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { Field, Input, Select } from "@/ui/field"
+import { applyOptimisticSetting } from "@/ui/settings-toggle"
 
 type SettingsFormProps = {
   settings: Record<string, unknown>
@@ -41,6 +42,8 @@ export const SettingsForm = ({ settings }: SettingsFormProps) => {
   const save = async (key: string, value: unknown) => {
     setMessage("")
     setError("")
+    const previous = values[key]
+    setValues((current) => applyOptimisticSetting(current, key, value))
     const response = await fetch("/api/admin/settings", {
       method: "PATCH",
       headers: { "content-type": "application/json" },
@@ -48,6 +51,7 @@ export const SettingsForm = ({ settings }: SettingsFormProps) => {
     })
     const body = (await response.json()) as { error?: string; value?: unknown }
     if (!response.ok) {
+      setValues((current) => applyOptimisticSetting(current, key, previous))
       setError(body.error ?? "Setting could not be saved.")
       return
     }

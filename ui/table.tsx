@@ -7,18 +7,20 @@ export const Table = ({
   headers: string[]
   children: ReactNode
 }) => (
-  <div className="overflow-x-auto rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)]">
-    <table className="min-w-full text-left text-base">
-      <thead className="bg-[var(--color-muted)]">
-        <tr>
-          {headers.map((header) => (
-            <th key={header} className="px-3 py-3 font-semibold">
-              {header}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>{children}</tbody>
-    </table>
+  <div className="overflow-hidden rounded border border-gray-200 bg-white">
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-gray-200 bg-gray-50">
+            {headers.map((header) => (
+              <th key={header} className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+                {header}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
   </div>
 )
