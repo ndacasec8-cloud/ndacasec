@@ -2,7 +2,6 @@ import { NextResponse } from "next/server"
 import { assertSameOrigin, handleRouteError } from "@/server/http"
 import {
   assertPublicRole,
-  registerAlumni,
   registerEmployer,
   registerStudent,
 } from "@/server/services/registration"
@@ -15,20 +14,6 @@ export const POST = async (request: Request) => {
     if (role === "student") {
       const result = await registerStudent({
         fullName: String(body.fullName ?? ""),
-        matricNumber: String(body.matricNumber ?? ""),
-        department: String(body.department ?? ""),
-        level: String(body.level ?? ""),
-        email: String(body.email ?? ""),
-        password: String(body.password ?? ""),
-        privacyAccepted: Boolean(body.privacyAccepted),
-      })
-      return NextResponse.json(result, { status: 201 })
-    }
-    if (role === "alumni") {
-      const result = await registerAlumni({
-        fullName: String(body.fullName ?? ""),
-        matricNumber: String(body.matricNumber ?? ""),
-        graduationYear: Number(body.graduationYear),
         email: String(body.email ?? ""),
         password: String(body.password ?? ""),
         privacyAccepted: Boolean(body.privacyAccepted),
@@ -37,12 +22,8 @@ export const POST = async (request: Request) => {
     }
     const result = await registerEmployer({
       organisationName: String(body.organisationName ?? ""),
-      cacNumber: String(body.cacNumber ?? ""),
-      officialEmail: String(body.officialEmail ?? ""),
-      contactPerson: String(body.contactPerson ?? ""),
-      phone: body.phone ? String(body.phone) : undefined,
-      industry: body.industry ? String(body.industry) : undefined,
-      address: body.address ? String(body.address) : undefined,
+      email: String(body.email ?? ""),
+      phone: String(body.phone ?? ""),
       password: String(body.password ?? ""),
       privacyAccepted: Boolean(body.privacyAccepted),
     })

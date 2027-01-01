@@ -1,6 +1,5 @@
 import { hashPassword } from "better-auth/crypto"
-import { and, eq, inArray } from "drizzle-orm"
-import { auth } from "@/server/auth/auth"
+import { eq } from "drizzle-orm"
 import { validatePassword } from "@/server/auth/password-policy"
 import { STAFF_ROLES, type Role } from "@/server/auth/roles"
 import { schoolConfig } from "@/school/school.config"
@@ -12,10 +11,12 @@ import {
   organisations,
   users,
 } from "@/server/db/schema"
+import { normaliseNgPhone } from "@/server/identity/phone"
 import { getAccountById } from "@/server/services/accounts"
 import { writeAudit } from "@/server/services/audit"
 import { claimGuestBookings } from "@/server/services/counselling"
 import { notifyAdministrators, notifyRecipient } from "@/server/services/notifications"
+import { sendSignupOtp } from "@/server/services/otp"
 import { getSetting } from "@/server/services/settings"
 
 const PRIVACY_VERSION = "draft-1"
@@ -62,59 +63,58 @@ const createIdentity = async (input: {
   return user
 }
 
-const sendVerification = async (email: string) => {
-  await auth.api.sendVerificationEmail({
-    body: { email, callbackURL: "/login" },
+const afterRegister = async (input: {
+  accountId: string
+  email: string
+  role: "student" | "employer"
+}) => {
+  await sendSignupOtp(input.email)
+  await notifyRecipient({
+    recipientAccountId: input.accountId,
+    recipientEmail: input.email,
+    eventType: "registration.received",
+    entityId: input.accountId,
+    title: "Registration received",
+    body: "Enter the verification code from your email to continue.",
+    href: "/verify-email",
+    sendEmail: false,
+  })
+  await notifyAdministrators({
+    eventType: "admin.registration",
+    entityId: input.accountId,
+    title: "New registration",
+    body: input.role === "student" ? "A student account was registered." : "An employer account was registered.",
+    href: input.role === "student" ? "/admin/users" : "/admin/employers",
   })
 }
 
 export const registerStudent = async (input: {
   fullName: string
-  matricNumber: string
-  department: string
-  level: string
   email: string
   password: string
   privacyAccepted: boolean
 }) => {
   assertConsent(input.privacyAccepted)
   assertPassword(input.password, input.email)
-  if (!schoolConfig.departments.includes(input.department)) {
-    throw new Error("Department is not in the school list")
+  const fullName = input.fullName.trim()
+  if (fullName.length < 2) {
+    throw new Error("Full name is required")
   }
-  if (!schoolConfig.levels.includes(input.level)) {
-    throw new Error("Level is not in the school list")
-  }
-  const db = getDb()
-  const matric = input.matricNumber.trim().toUpperCase()
-  const [duplicateMatric] = await db
-    .select()
-    .from(accounts)
-    .where(
-      and(
-        eq(accounts.matricNumber, matric),
-        inArray(accounts.role, ["student", "alumni"]),
-      ),
-    )
-  if (duplicateMatric && duplicateMatric.status !== "deactivated") {
-    throw new Error("An account with this matric number already exists")
-  }
+  const email = input.email.trim().toLowerCase()
   const user = await createIdentity({
-    email: input.email,
+    email,
     password: input.password,
-    fullName: input.fullName.trim(),
+    fullName,
   })
+  const db = getDb()
   const [account] = await db
     .insert(accounts)
     .values({
       userId: user.id,
       role: "student",
       status: "unverified",
-      fullName: input.fullName.trim(),
-      email: input.email.trim().toLowerCase(),
-      matricNumber: matric,
-      department: input.department,
-      level: input.level,
+      fullName,
+      email,
       privacyNoticeVersion: PRIVACY_VERSION,
       privacyAcceptedAt: new Date(),
     })
@@ -127,149 +127,47 @@ export const registerStudent = async (input: {
     entityId: account.id,
     newValue: { role: "student" },
   })
-  await sendVerification(account.email)
-  await notifyRecipient({
-    recipientAccountId: account.id,
-    recipientEmail: account.email,
-    eventType: "registration.received",
-    entityId: account.id,
-    title: "Registration received",
-    body: "Verify your email to continue.",
-    href: "/verify-email",
-    sendEmail: false,
-  })
-  await notifyAdministrators({
-    eventType: "admin.registration",
-    entityId: account.id,
-    title: "New registration",
-    body: "A student account was registered.",
-    href: "/admin/users",
-  })
+  await afterRegister({ accountId: account.id, email: account.email, role: "student" })
   const createdStudent = await getAccountById(account.id)
   if (createdStudent) await claimGuestBookings(createdStudent)
-  return { accountId: account.id }
-}
-
-export const registerAlumni = async (input: {
-  fullName: string
-  matricNumber: string
-  graduationYear: number
-  email: string
-  password: string
-  privacyAccepted: boolean
-}) => {
-  assertConsent(input.privacyAccepted)
-  assertPassword(input.password, input.email)
-  if (!Number.isInteger(input.graduationYear) || input.graduationYear < 1950) {
-    throw new Error("Graduation year is invalid")
-  }
-  const db = getDb()
-  const matric = input.matricNumber.trim().toUpperCase()
-  const [duplicateMatric] = await db
-    .select()
-    .from(accounts)
-    .where(
-      and(
-        eq(accounts.matricNumber, matric),
-        inArray(accounts.role, ["student", "alumni"]),
-      ),
-    )
-  if (duplicateMatric && duplicateMatric.status !== "deactivated") {
-    throw new Error("An account with this matric number already exists")
-  }
-  const user = await createIdentity({
-    email: input.email,
-    password: input.password,
-    fullName: input.fullName.trim(),
-  })
-  const [account] = await db
-    .insert(accounts)
-    .values({
-      userId: user.id,
-      role: "alumni",
-      status: "unverified",
-      fullName: input.fullName.trim(),
-      email: input.email.trim().toLowerCase(),
-      matricNumber: matric,
-      graduationYear: input.graduationYear,
-      privacyNoticeVersion: PRIVACY_VERSION,
-      privacyAcceptedAt: new Date(),
-    })
-    .returning()
-  await writeAudit({
-    actorAccountId: account.id,
-    actorUserId: user.id,
-    action: "account.created",
-    entityType: "account",
-    entityId: account.id,
-    newValue: { role: "alumni" },
-  })
-  await sendVerification(account.email)
-  await notifyRecipient({
-    recipientAccountId: account.id,
-    recipientEmail: account.email,
-    eventType: "registration.received",
-    entityId: account.id,
-    title: "Registration received",
-    body: "Verify your email to continue.",
-    href: "/verify-email",
-    sendEmail: false,
-  })
-  await notifyAdministrators({
-    eventType: "admin.registration",
-    entityId: account.id,
-    title: "New registration",
-    body: "An alumni account was registered.",
-    href: "/admin/users",
-  })
-  const createdAlumni = await getAccountById(account.id)
-  if (createdAlumni) await claimGuestBookings(createdAlumni)
-  return { accountId: account.id }
+  return { accountId: account.id, email: account.email }
 }
 
 export const registerEmployer = async (input: {
   organisationName: string
-  cacNumber: string
-  officialEmail: string
-  contactPerson: string
-  phone?: string
-  industry?: string
-  address?: string
+  email: string
+  phone: string
   password: string
   privacyAccepted: boolean
 }) => {
   assertConsent(input.privacyAccepted)
-  assertPassword(input.password, input.officialEmail)
+  const email = input.email.trim().toLowerCase()
+  assertPassword(input.password, email)
   const signupOpen =
     Boolean(await getSetting("publicEmployerSelfRegistration")) &&
     schoolConfig.publicEmployerSignup
   if (!signupOpen) {
     throw new Error("Public employer registration is closed")
   }
-  const db = getDb()
-  const cac = input.cacNumber.trim().toUpperCase()
-  const [existingCac] = await db
-    .select()
-    .from(organisations)
-    .where(eq(organisations.cacNumber, cac))
-  if (existingCac && existingCac.status !== "rejected") {
-    throw new Error("An organisation with this CAC number already exists")
+  const organisationName = input.organisationName.trim()
+  if (organisationName.length < 2) {
+    throw new Error("Organisation name is required")
   }
+  const phone = normaliseNgPhone(input.phone)
   const user = await createIdentity({
-    email: input.officialEmail,
+    email,
     password: input.password,
-    fullName: input.contactPerson.trim(),
+    fullName: organisationName,
   })
+  const db = getDb()
   const [organisation] = await db
     .insert(organisations)
     .values({
-      name: input.organisationName.trim(),
-      cacNumber: cac,
-      officialEmail: input.officialEmail.trim().toLowerCase(),
-      contactPerson: input.contactPerson.trim(),
-      phone: input.phone ?? null,
-      industry: input.industry ?? null,
-      address: input.address ?? null,
+      name: organisationName,
+      cacNumber: null,
+      officialEmail: email,
+      contactPerson: null,
+      phone,
       status: "incomplete",
     })
     .returning()
@@ -279,9 +177,9 @@ export const registerEmployer = async (input: {
       userId: user.id,
       role: "employer",
       status: "unverified",
-      fullName: input.contactPerson.trim(),
-      email: input.officialEmail.trim().toLowerCase(),
-      phone: input.phone ?? null,
+      fullName: organisationName,
+      email,
+      phone,
       organisationId: organisation.id,
       privacyNoticeVersion: PRIVACY_VERSION,
       privacyAcceptedAt: new Date(),
@@ -297,32 +195,18 @@ export const registerEmployer = async (input: {
     action: "account.created",
     entityType: "account",
     entityId: account.id,
-    newValue: { role: "employer", cacNumber: cac },
+    newValue: { role: "employer" },
   })
-  await sendVerification(account.email)
-  await notifyRecipient({
-    recipientAccountId: account.id,
-    recipientEmail: account.email,
-    eventType: "registration.received",
-    entityId: account.id,
-    title: "Registration received",
-    body: "Verify your email to continue.",
-    href: "/verify-email",
-    sendEmail: false,
-  })
-  await notifyAdministrators({
-    eventType: "admin.registration",
-    entityId: account.id,
-    title: "New registration",
-    body: "An employer account was registered.",
-    href: "/admin/employers",
-  })
-  return { accountId: account.id, organisationId: organisation.id }
+  await afterRegister({ accountId: account.id, email: account.email, role: "employer" })
+  return { accountId: account.id, organisationId: organisation.id, email: account.email }
 }
 
 export const assertPublicRole = (role: string): Role => {
-  if (role === "student" || role === "alumni" || role === "employer") {
+  if (role === "student" || role === "employer") {
     return role
+  }
+  if (role === "alumni") {
+    throw new Error("Alumni accounts are classified from the student profile")
   }
   if ((STAFF_ROLES as string[]).includes(role)) {
     throw new Error("Staff roles cannot be self-registered")

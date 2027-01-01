@@ -124,6 +124,21 @@ export const loginLockouts = pgTable("login_lockouts", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 })
 
+export const emailOtpDispatches = pgTable("email_otp_dispatches", {
+  email: text("email").primaryKey(),
+  lastSentAt: timestamp("last_sent_at", { withTimezone: true }).notNull().defaultNow(),
+  failedCount: integer("failed_count").notNull().default(0),
+  lockedUntil: timestamp("locked_until", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const e2eOtpCaptures = pgTable("e2e_otp_captures", {
+  email: text("email").primaryKey(),
+  code: text("code").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+})
+
 export const settings = pgTable("settings", {
   key: text("key").primaryKey(),
   value: jsonb("value").notNull(),
@@ -233,9 +248,9 @@ export const notificationJobs = pgTable(
 export const organisations = pgTable("organisations", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
-  cacNumber: text("cac_number").notNull(),
+  cacNumber: text("cac_number"),
   officialEmail: text("official_email").notNull(),
-  contactPerson: text("contact_person").notNull(),
+  contactPerson: text("contact_person"),
   phone: text("phone"),
   industry: text("industry"),
   address: text("address"),
@@ -336,6 +351,8 @@ export const studentProfiles = pgTable(
     programme: text("programme"),
     department: text("department"),
     level: text("level"),
+    academicStatus: text("academic_status"),
+    graduationYear: integer("graduation_year"),
     qualification: text("qualification"),
     matricNumber: text("matric_number"),
     cgpa: numeric("cgpa", { precision: 4, scale: 2 }),
@@ -1119,4 +1136,6 @@ export const schema = {
   statusLabels,
   privacyRequests,
   passwordSetupTokens,
+  emailOtpDispatches,
+  e2eOtpCaptures,
 }

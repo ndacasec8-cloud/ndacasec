@@ -21,6 +21,7 @@ import {
   submitOpportunity,
 } from "@/server/services/opportunities"
 import { attachProfileDocument, updateProfile } from "@/server/services/profiles"
+import { attachStudentPack } from "@/test/profile-pack"
 import {
   cancelInterview,
   exportOpportunityApplicationsCsv,
@@ -101,6 +102,7 @@ const makeStudent = async (email: string, complete = true) => {
     phone: "08001112222",
     programme: "BSc Computing",
     department: "Computing",
+    academicStatus: "current_student",
     level: "300",
     qualification: "BSc",
     matricNumber: email.slice(0, 8).toUpperCase(),
@@ -108,6 +110,7 @@ const makeStudent = async (email: string, complete = true) => {
     careerObjectives: "Build useful systems.",
   })
   const cvDocumentId = await attachCv(account)
+  await attachStudentPack(account)
   return { account, cvDocumentId }
 }
 
@@ -684,6 +687,9 @@ describe("P5 applications and recruitment", () => {
         cacNumber: "RC-S3",
         officialEmail: employerAccount.email,
         contactPerson: "Hire",
+        phone: "+2348031234567",
+        industry: "ICT",
+        address: "Abuja",
         status: "incomplete",
       })
       .returning()

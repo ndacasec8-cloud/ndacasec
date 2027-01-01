@@ -22,7 +22,12 @@ export const LoginForm = () => {
     const result = await authClient.signIn.email({ email, password, rememberMe })
     if (result.error) {
       setPending(false)
-      setError(result.error.message ?? "Sign-in failed. Check your email and password.")
+      const message = result.error.message ?? "Sign-in failed. Check your email and password."
+      if (/verif/i.test(message)) {
+        window.location.assign(`/verify-email?email=${encodeURIComponent(email)}`)
+        return
+      }
+      setError(message)
       return
     }
     const me = await fetch("/api/account/me")
@@ -80,12 +85,6 @@ export const LoginForm = () => {
       <Button type="submit" className="w-full" disabled={pending}>
         {pending ? "Processing..." : "Secure Login"}
       </Button>
-      <p className="text-center text-xs text-gray-500">
-        Need a new verification email?{" "}
-        <Link href="/verify-email" className="underline">
-          Resend verification
-        </Link>
-      </p>
     </form>
   )
 }

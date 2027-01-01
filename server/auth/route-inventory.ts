@@ -17,6 +17,8 @@ const ACCESS: Record<string, RouteAccess> = {
   "api/health": "public",
   "api/auth/[...all]": "public",
   "api/register": "public",
+  "api/otp/verify": "public",
+  "api/otp/resend": "public",
   "api/opportunities": "public",
   "api/opportunities/[id]": "public",
   "api/events": "public",

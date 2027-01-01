@@ -24,6 +24,12 @@ export const verificationEmail = (url: string) =>
     url,
   )
 
+export const otpEmail = (code: string) =>
+  wrap(
+    "Your verification code",
+    `Your verification code is ${code}. It expires in 10 minutes and can be used once.`,
+  )
+
 export const resetPasswordEmail = (url: string) =>
   wrap(
     "Reset your password",

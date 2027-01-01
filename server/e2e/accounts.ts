@@ -52,6 +52,9 @@ export const createE2eAccounts = async (runId: string): Promise<E2eAccountRecord
           cacNumber: `E2E${runId}`.slice(0, 20).toUpperCase(),
           officialEmail: email,
           contactPerson: "E2E Employer",
+          phone: "+2348031234567",
+          industry: "ICT",
+          address: "Abuja",
           status: "incomplete",
         })
         .returning()
@@ -383,6 +386,14 @@ export const cleanupE2eAccounts = async (): Promise<{ accounts: number; organisa
   if (emails.length > 0) {
     await db.execute(sql`
       DELETE FROM login_lockouts
+      WHERE email IN (${sql.join(emails.map((email) => sql`${email}`), sql`, `)})
+    `)
+    await db.execute(sql`
+      DELETE FROM email_otp_dispatches
+      WHERE email IN (${sql.join(emails.map((email) => sql`${email}`), sql`, `)})
+    `)
+    await db.execute(sql`
+      DELETE FROM e2e_otp_captures
       WHERE email IN (${sql.join(emails.map((email) => sql`${email}`), sql`, `)})
     `)
   }

@@ -12,11 +12,36 @@ import {
   users,
 } from "@/server/db/schema"
 import { writeAudit } from "@/server/services/audit"
-import { notifyRecipient } from "@/server/services/notifications"
+import { notifyAdministrators, notifyRecipient } from "@/server/services/notifications"
 import { getSetting } from "@/server/services/settings"
 import type { PortalAccount } from "@/server/services/accounts"
+import { EMPLOYER_PACK } from "@/server/services/document-packs"
+import { normaliseNgPhone } from "@/server/identity/phone"
 
-const REQUIRED_PACK = ["cac_certificate", "company_profile", "contact_identification"] as const
+const REQUIRED_PACK = EMPLOYER_PACK
+const REQUIRED_FIELDS = ["name", "cacNumber", "contactPerson", "phone", "industry", "address"] as const
+
+const employerMissing = (data: {
+  organisation: {
+    name: string
+    cacNumber: string | null
+    contactPerson: string | null
+    phone: string | null
+    industry: string | null
+    address: string | null
+  }
+  documents: { kind: string }[]
+}) => {
+  const missing: string[] = []
+  for (const field of REQUIRED_FIELDS) {
+    if (!data.organisation[field]) missing.push(field)
+  }
+  const kinds = new Set(data.documents.map((row) => row.kind))
+  for (const kind of REQUIRED_PACK) {
+    if (!kinds.has(kind)) missing.push(kind)
+  }
+  return missing
+}
 
 export const getOrganisationForAccount = async (account: PortalAccount) => {
   if (!account.organisationId) {
@@ -48,13 +73,25 @@ export const updateOrganisationProfile = async (
     phone?: string
     industry?: string
     address?: string
+    contactPerson?: string
+    officialEmail?: string
   },
 ) => {
   const { organisation } = await getOrganisationForAccount(account)
   const db = getDb()
+  const nextCac = input.cacNumber ? input.cacNumber.trim().toUpperCase() : organisation.cacNumber
+  if (nextCac && nextCac !== organisation.cacNumber) {
+    const [existingCac] = await db
+      .select()
+      .from(organisations)
+      .where(eq(organisations.cacNumber, nextCac))
+    if (existingCac && existingCac.id !== organisation.id && existingCac.status !== "rejected") {
+      throw new Error("An organisation with this CAC number already exists")
+    }
+  }
   const material =
     (input.name && input.name !== organisation.name) ||
-    (input.cacNumber && input.cacNumber.toUpperCase() !== organisation.cacNumber)
+    (nextCac && nextCac !== organisation.cacNumber)
   const review = Boolean(await getSetting("materialIdentityReview"))
   await db
     .update(organisations)
@@ -63,8 +100,10 @@ export const updateOrganisationProfile = async (
       website: input.website ?? organisation.website,
       hiringContact: input.hiringContact ?? organisation.hiringContact,
       name: input.name ?? organisation.name,
-      cacNumber: input.cacNumber ? input.cacNumber.toUpperCase() : organisation.cacNumber,
-      phone: input.phone ?? organisation.phone,
+      cacNumber: nextCac,
+      contactPerson: input.contactPerson?.trim() || organisation.contactPerson,
+      officialEmail: input.officialEmail?.trim().toLowerCase() || organisation.officialEmail,
+      phone: input.phone ? normaliseNgPhone(input.phone) : organisation.phone,
       industry: input.industry ?? organisation.industry,
       address: input.address ?? organisation.address,
       status: material && review ? "pending_review" : organisation.status,
@@ -96,16 +135,13 @@ export const attachOrganisationDocument = async (
     .insert(organisationDocuments)
     .values({ organisationId: organisation.id, documentId, kind })
     .onConflictDoNothing()
-  const docs = await db
-    .select()
-    .from(organisationDocuments)
-    .where(eq(organisationDocuments.organisationId, organisation.id))
-  const kinds = new Set(docs.map((row) => row.kind))
-  if (REQUIRED_PACK.every((item) => kinds.has(item)) && organisation.status === "incomplete") {
-    await db
-      .update(organisations)
-      .set({ status: "pending_review", updatedAt: new Date() })
-      .where(eq(organisations.id, organisation.id))
+  const latest = await getOrganisationForAccount(account)
+  if (
+    (latest.organisation.status === "incomplete" || latest.organisation.status === "rejected") &&
+    employerMissing(latest).length === 0
+  ) {
+    const { submitOrganisationForReview } = await import("@/server/services/employers")
+    await submitOrganisationForReview(account)
   }
   await writeAudit({
     actorAccountId: account.id,
@@ -182,7 +218,7 @@ export const searchEmployers = async (input: {
   if (input.industry) filters.push(eq(organisations.industry, input.industry))
   if (input.query) {
     const term = `%${input.query}%`
-    filters.push(or(ilike(organisations.name, term), ilike(organisations.cacNumber, term)))
+    filters.push(or(ilike(organisations.name, term), ilike(organisations.cacNumber, term))!)
   }
   const where = filters.length ? and(...filters) : undefined
   const rows = await db
@@ -197,6 +233,57 @@ export const searchEmployers = async (input: {
     .from(organisations)
     .where(where)
   return { rows, total: Number(count), page, pageSize }
+}
+
+export const getEmployerOnboarding = async (account: PortalAccount) => {
+  const data = await getOrganisationForAccount(account)
+  const missing = employerMissing(data)
+  const total = REQUIRED_FIELDS.length + REQUIRED_PACK.length
+  return {
+    ...data,
+    missing,
+    completeness: Math.round(((total - missing.length) / total) * 100),
+  }
+}
+
+export const submitOrganisationForReview = async (account: PortalAccount) => {
+  const data = await getEmployerOnboarding(account)
+  if (data.missing.length > 0) {
+    throw new Error("Complete the organisation profile and CAC pack before submitting")
+  }
+  if (data.organisation.status !== "incomplete" && data.organisation.status !== "rejected") {
+    return data
+  }
+  const db = getDb()
+  await db
+    .update(organisations)
+    .set({ status: "pending_review", updatedAt: new Date() })
+    .where(eq(organisations.id, data.organisation.id))
+  await writeAudit({
+    actorAccountId: account.id,
+    actorUserId: account.userId,
+    action: "employer.submitted",
+    entityType: "organisation",
+    entityId: data.organisation.id,
+  })
+  await notifyAdministrators({
+    eventType: "admin.submission",
+    entityId: data.organisation.id,
+    title: "Employer submitted for approval",
+    body: "An employer submitted organisation details and the CAC pack.",
+    href: "/admin/employers",
+  })
+  await notifyRecipient({
+    recipientAccountId: account.id,
+    recipientEmail: account.email,
+    eventType: "admin.submission",
+    entityId: data.organisation.id,
+    title: "Pending approval",
+    body: "Your organisation is pending centre approval. You cannot publish listings yet.",
+    href: "/employer",
+    sendEmail: true,
+  })
+  return getEmployerOnboarding(account)
 }
 
 export const assertEmployerCanPublish = async (account: PortalAccount) => {

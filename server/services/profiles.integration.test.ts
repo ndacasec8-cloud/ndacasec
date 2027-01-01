@@ -13,6 +13,7 @@ import {
   searchProfiles,
   updateProfile,
 } from "@/server/services/profiles"
+import { attachStudentPack } from "@/test/profile-pack"
 import { anonymousHeaders, signInHeaders } from "@/test/auth-headers"
 import { resetKernelTables } from "@/test/helpers"
 
@@ -29,6 +30,7 @@ const fillProfile = async (email: string, role: "student" | "alumni") => {
     phone: "08001112222",
     programme: "BSc Computing",
     department: "Computing",
+    academicStatus: role === "student" ? "current_student" : undefined,
     level: role === "student" ? "300" : undefined,
     graduationYear: role === "alumni" ? 2024 : undefined,
     qualification: "BSc",
@@ -82,6 +84,11 @@ describe("P3 profiles", () => {
       fullName: "Filled",
       role: "student",
     })
+    const steps: { completeness: number }[] = []
+    const emptyFilled = await getOwnProfile(filledAccount)
+    steps.push({ completeness: emptyFilled.completeness })
+    await updateProfile(filledAccount, { academicStatus: "current_student" })
+    steps.push({ completeness: (await getOwnProfile(filledAccount)).completeness })
     await updateProfile(filledAccount, {
       phone: "0800",
       programme: "BSc",
@@ -92,10 +99,14 @@ describe("P3 profiles", () => {
       skills: ["SQL"],
       careerObjectives: "Work.",
     })
-    await attachCv(filledAccount)
+    const fieldsOnly = await getOwnProfile(filledAccount)
+    expect(fieldsOnly.completeness).toBeLessThan(100)
+    expect(fieldsOnly.missing).toEqual(expect.arrayContaining(["cv", "passport_photo", "student_id"]))
+    await attachStudentPack(filledAccount)
     const complete = await getOwnProfile(filledAccount)
     expect(complete.missing).toEqual([])
     expect(complete.completeness).toBe(100)
+    expect(steps[0]?.completeness).toBeLessThan(steps[1]?.completeness ?? 0)
   })
 
   it("FR-PRO-03: rejects a department outside the overlay and CGPA beyond the grading scale", async () => {

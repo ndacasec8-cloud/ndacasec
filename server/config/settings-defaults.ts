@@ -33,6 +33,8 @@ export const SETTING_KEYS = [
   "materialIdentityReview",
   "counsellingNoticeHours",
   "outcomeSurveyWindowDays",
+  "studentDocumentPack",
+  "graduateDocumentPack",
 ] as const
 
 export type SettingKey = (typeof SETTING_KEYS)[number]
@@ -68,6 +70,8 @@ export const DEFAULT_SETTINGS: Record<SettingKey, SettingValue> = {
   materialIdentityReview: false,
   counsellingNoticeHours: 24,
   outcomeSurveyWindowDays: 60,
+  studentDocumentPack: ["passport_photo", "cv", "student_id"],
+  graduateDocumentPack: ["passport_photo", "cv", "graduation_proof"],
 }
 
 export const MODULE_SETTING_KEYS = {

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { requireSession } from "@/server/auth/session"
 import { handleRouteError } from "@/server/http"
-import { ROLE_HOME } from "@/server/auth/roles"
+import { homeForAccount } from "@/server/services/onboarding"
 
 export const GET = async (request: Request) => {
   try {
@@ -12,7 +12,7 @@ export const GET = async (request: Request) => {
       status: session.account.status,
       fullName: session.account.fullName,
       email: session.account.email,
-      home: ROLE_HOME[session.account.role],
+      home: await homeForAccount(session.account),
     })
   } catch (error) {
     return handleRouteError(error)

@@ -78,7 +78,16 @@ export const handleRouteError = (error: unknown) => {
     message.includes("already booked") ||
     message.includes("notice period") ||
     message.includes("turned off") ||
-    message.includes("season is closed")
+    message.includes("season is closed") ||
+    message.includes("Password") ||
+    message.includes("password") ||
+    message.includes("Phone") ||
+    message.includes("phone") ||
+    message.includes("code") ||
+    message.includes("locked") ||
+    message.includes("Wait 60") ||
+    message.includes("classified") ||
+    message.includes("Alumni")
   ) {
     return jsonError(message, 400)
   }

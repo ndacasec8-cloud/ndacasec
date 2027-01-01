@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server"
 import { requirePermission } from "@/server/auth/session"
 import { assertSameOrigin, handleRouteError } from "@/server/http"
+import { isProfileDocumentKind } from "@/server/services/document-packs"
 import { attachProfileDocument, removeProfileDocument } from "@/server/services/profiles"
 
 export const POST = async (request: Request) => {
   try {
     assertSameOrigin(request)
     const session = await requirePermission("profile.self", request.headers)
-    const body = (await request.json()) as { documentId?: string; kind?: "cv" | "supporting" }
-    if (!body.documentId || (body.kind !== "cv" && body.kind !== "supporting")) {
+    const body = (await request.json()) as { documentId?: string; kind?: string }
+    if (!body.documentId || !body.kind || !isProfileDocumentKind(body.kind)) {
       return NextResponse.json({ error: "Document identifier and kind are required" }, { status: 400 })
     }
     return NextResponse.json(

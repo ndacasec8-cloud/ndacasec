@@ -183,6 +183,9 @@ describe("P4 employers and opportunities", () => {
         cacNumber: "RC999",
         officialEmail: account.email,
         contactPerson: "Pack",
+        phone: "+2348031234567",
+        industry: "ICT",
+        address: "Abuja",
         status: "incomplete",
       })
       .returning()

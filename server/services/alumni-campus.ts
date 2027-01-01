@@ -28,8 +28,11 @@ export const convertStudentToAlumni = async (input: {
   actor: PortalAccount
   accountId: string
   graduationYear: number
+  conversion?: "admin" | "verification"
 }) => {
-  if (input.actor.role !== "casec_admin") throw new Error("Account not found")
+  if (input.conversion !== "verification" && input.actor.role !== "casec_admin") {
+    throw new Error("Account not found")
+  }
   const current = await getAccountById(input.accountId)
   if (!current || current.role !== "student") throw new Error("Account not found")
   if (current.status !== "active") throw new Error("Only verified students can be converted")

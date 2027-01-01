@@ -26,6 +26,10 @@ const ALLOWED_PURPOSES = new Set([
   "siwes_form",
   "siwes_report",
   "siwes_evaluation",
+  "passport_photo",
+  "student_id",
+  "admission_letter",
+  "graduation_proof",
 ])
 
 const sanitizeFilename = (filename: string): string =>
@@ -42,7 +46,7 @@ export const requestUpload = async (input: {
   if (!ALLOWED_PURPOSES.has(input.purpose)) {
     throw new Error("Unsupported document purpose")
   }
-  const isImage = input.purpose === "profile_image"
+  const isImage = input.purpose === "profile_image" || input.purpose === "passport_photo"
   const maxBytes = isImage
     ? Number(await getSetting("imageMaxBytes"))
     : Number(await getSetting("documentMaxBytes"))
@@ -145,7 +149,7 @@ export const completeUpload = async (input: {
     throw new Error("Uploaded file size does not match the grant")
   }
   const kind = detectFileKind(bytes)
-  const imagePurpose = document.purpose === "profile_image"
+  const imagePurpose = document.purpose === "profile_image" || document.purpose === "passport_photo"
   const typeOk = imagePurpose ? isImageKind(kind) : isDocumentKind(kind)
   if (!typeOk || !kindMatchesContentType(kind, document.contentType)) {
     await db

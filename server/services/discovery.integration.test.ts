@@ -94,6 +94,7 @@ const makeStudent = async (email: string) => {
     phone: "08001112222",
     programme: "BSc Computing",
     department: "Computing",
+    academicStatus: "current_student",
     level: "300",
     qualification: "BSc",
     matricNumber: email.slice(0, 8).toUpperCase(),
@@ -102,6 +103,8 @@ const makeStudent = async (email: string) => {
     careerObjectives: "Build useful systems.",
   })
   await attachCv(account)
+  const { attachStudentPack } = await import("@/test/profile-pack")
+  await attachStudentPack(account)
   return account
 }
 

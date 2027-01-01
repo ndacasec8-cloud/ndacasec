@@ -16,7 +16,9 @@ type ProfileFormProps = {
     programme: string | null
     department: string | null
     level: string | null
+    academicStatus: string | null
     graduationYear: number | null
+    documents?: { id: string; kind: string; filename: string }[]
     qualification: string | null
     matricNumber: string | null
     cgpa: string | null
@@ -50,6 +52,7 @@ export const ProfileForm = ({ role, departments, levels, initial }: ProfileFormP
         programme: form.get("programme"),
         department: form.get("department"),
         level: form.get("level") || undefined,
+        academicStatus: form.get("academicStatus") || undefined,
         graduationYear: form.get("graduationYear")
           ? Number(form.get("graduationYear"))
           : undefined,
@@ -82,22 +85,22 @@ export const ProfileForm = ({ role, departments, levels, initial }: ProfileFormP
     setMessage("Profile saved.")
   }
 
-  const upload = async (event: FormEvent<HTMLFormElement>) => {
+  const upload = async (event: FormEvent<HTMLFormElement>, kind: string, purpose: string) => {
     event.preventDefault()
     setError("")
-    const file = (event.currentTarget.elements.namedItem("cv") as HTMLInputElement).files?.[0]
+    const file = (event.currentTarget.elements.namedItem(kind) as HTMLInputElement).files?.[0]
     if (!file) return
     let documentId = ""
     try {
-      documentId = await uploadPortalFile(file, "cv")
+      documentId = await uploadPortalFile(file, purpose)
     } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : "CV upload failed")
+      setError(uploadError instanceof Error ? uploadError.message : "Upload failed")
       return
     }
     const attached = await fetch("/api/profile/documents", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ documentId, kind: "cv" }),
+      body: JSON.stringify({ documentId, kind }),
     })
     const body = (await attached.json()) as {
       error?: string
@@ -105,12 +108,12 @@ export const ProfileForm = ({ role, departments, levels, initial }: ProfileFormP
       completeness?: number
     }
     if (!attached.ok) {
-      setError(body.error ?? "CV could not be attached")
+      setError(body.error ?? "Document could not be attached")
       return
     }
     setMissing(body.missing ?? [])
     setCompleteness(body.completeness ?? completeness)
-    setMessage("CV saved.")
+    setMessage("Document saved.")
   }
 
   return (
@@ -153,20 +156,41 @@ export const ProfileForm = ({ role, departments, levels, initial }: ProfileFormP
           </select>
         </Field>
         {role === "student" ? (
-          <Field id="level" label="Level">
-            <select
-              id="level"
-              name="level"
-              defaultValue={initial.level ?? levels[0]}
-              className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] px-3"
-            >
-              {levels.map((level) => (
-                <option key={level} value={level}>
-                  {level}
-                </option>
-              ))}
-            </select>
-          </Field>
+          <>
+            <Field id="academicStatus" label="Academic status">
+              <select
+                id="academicStatus"
+                name="academicStatus"
+                defaultValue={initial.academicStatus ?? "current_student"}
+                className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] px-3"
+              >
+                <option value="current_student">Current student</option>
+                <option value="graduated">Graduated</option>
+              </select>
+            </Field>
+            <Field id="level" label="Level">
+              <select
+                id="level"
+                name="level"
+                defaultValue={initial.level ?? levels[0]}
+                className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] px-3"
+              >
+                {levels.map((level) => (
+                  <option key={level} value={level}>
+                    {level}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field id="graduationYear" label="Graduation year">
+              <Input
+                id="graduationYear"
+                name="graduationYear"
+                type="number"
+                defaultValue={initial.graduationYear ?? ""}
+              />
+            </Field>
+          </>
         ) : (
           <Field id="graduationYear" label="Graduation year">
             <Input
@@ -204,7 +228,7 @@ export const ProfileForm = ({ role, departments, levels, initial }: ProfileFormP
         </Field>
         <Button type="submit">Save profile</Button>
       </form>
-      <form className="max-w-md space-y-3" onSubmit={upload}>
+      <form className="max-w-md space-y-3" onSubmit={(event) => void upload(event, "cv", "cv")}>
         <Field id="cv" label="CV" hint="PDF or DOCX. Uploading replaces the current CV.">
           <Input id="cv" name="cv" type="file" accept=".pdf,.docx,application/pdf" required />
         </Field>
@@ -212,6 +236,59 @@ export const ProfileForm = ({ role, departments, levels, initial }: ProfileFormP
           Upload CV
         </Button>
       </form>
+      <form
+        className="max-w-md space-y-3"
+        onSubmit={(event) => void upload(event, "passport_photo", "passport_photo")}
+      >
+        <Field id="passport_photo" label="Passport photo" hint="JPEG, PNG, or WebP.">
+          <Input id="passport_photo" name="passport_photo" type="file" accept="image/jpeg,image/png,image/webp" required />
+        </Field>
+        <Button type="submit" variant="secondary">
+          Upload passport photo
+        </Button>
+      </form>
+      {role === "student" ? (
+        <>
+          <form
+            className="max-w-md space-y-3"
+            onSubmit={(event) => void upload(event, "student_id", "student_id")}
+          >
+            <Field id="student_id" label="Student ID or admission letter" hint="PDF or DOCX.">
+              <Input id="student_id" name="student_id" type="file" accept=".pdf,.docx,application/pdf" required />
+            </Field>
+            <Button type="submit" variant="secondary">
+              Upload student ID
+            </Button>
+          </form>
+          <form
+            className="max-w-md space-y-3"
+            onSubmit={(event) => void upload(event, "graduation_proof", "graduation_proof")}
+          >
+            <Field
+              id="graduation_proof"
+              label="Certificate or statement of result"
+              hint="Required when academic status is graduated."
+            >
+              <Input id="graduation_proof" name="graduation_proof" type="file" accept=".pdf,.docx,application/pdf" />
+            </Field>
+            <Button type="submit" variant="secondary">
+              Upload graduation proof
+            </Button>
+          </form>
+        </>
+      ) : (
+        <form
+          className="max-w-md space-y-3"
+          onSubmit={(event) => void upload(event, "graduation_proof", "graduation_proof")}
+        >
+          <Field id="graduation_proof" label="Certificate or statement of result" hint="PDF or DOCX.">
+            <Input id="graduation_proof" name="graduation_proof" type="file" accept=".pdf,.docx,application/pdf" required />
+          </Field>
+          <Button type="submit" variant="secondary">
+            Upload graduation proof
+          </Button>
+        </form>
+      )}
     </div>
   )
 }

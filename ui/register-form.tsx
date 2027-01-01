@@ -1,22 +1,19 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
-import { Briefcase, GraduationCap, Users } from "lucide-react"
+import { Briefcase, GraduationCap } from "lucide-react"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
-import { Field, Input, Select } from "@/ui/field"
+import { Field, Input } from "@/ui/field"
 import { PasswordInput } from "@/ui/password-input"
 
 type RegisterFormProps = {
-  departments: string[]
-  levels: string[]
   employerSignup: boolean
 }
 
-export const RegisterForm = ({ departments, levels, employerSignup }: RegisterFormProps) => {
-  const [role, setRole] = useState<"student" | "alumni" | "employer">("student")
+export const RegisterForm = ({ employerSignup }: RegisterFormProps) => {
+  const [role, setRole] = useState<"student" | "employer">("student")
   const [error, setError] = useState("")
-  const [done, setDone] = useState(false)
   const [pending, setPending] = useState(false)
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -28,58 +25,31 @@ export const RegisterForm = ({ departments, levels, employerSignup }: RegisterFo
       role,
       privacyAccepted: form.get("privacyAccepted") === "on",
       password: String(form.get("password") ?? ""),
+      email: String(form.get("email") ?? ""),
     }
     if (role === "student") {
-      Object.assign(payload, {
-        fullName: form.get("fullName"),
-        matricNumber: form.get("matricNumber"),
-        department: form.get("department"),
-        level: form.get("level"),
-        email: form.get("email"),
-      })
-    } else if (role === "alumni") {
-      Object.assign(payload, {
-        fullName: form.get("fullName"),
-        matricNumber: form.get("matricNumber"),
-        graduationYear: Number(form.get("graduationYear")),
-        email: form.get("email"),
-      })
+      payload.fullName = form.get("fullName")
     } else {
-      Object.assign(payload, {
-        organisationName: form.get("organisationName"),
-        cacNumber: form.get("cacNumber"),
-        officialEmail: form.get("officialEmail"),
-        contactPerson: form.get("contactPerson"),
-        phone: form.get("phone"),
-        industry: form.get("industry"),
-        address: form.get("address"),
-      })
+      payload.organisationName = form.get("organisationName")
+      payload.phone = form.get("phone")
     }
     const response = await fetch("/api/register", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(payload),
     })
-    const body = (await response.json()) as { error?: string }
+    const body = (await response.json()) as { error?: string; email?: string }
     setPending(false)
     if (!response.ok) {
       setError(body.error ?? "Registration failed")
       return
     }
-    setDone(true)
-  }
-
-  if (done) {
-    return (
-      <Alert tone="success">
-        Registration received. Check your email for a verification link before signing in.
-      </Alert>
-    )
+    const email = encodeURIComponent(body.email ?? String(payload.email ?? ""))
+    window.location.assign(`/verify-email?email=${email}`)
   }
 
   const roles = [
     { id: "student" as const, label: "Student", icon: GraduationCap },
-    { id: "alumni" as const, label: "Alumni", icon: Users },
     ...(employerSignup ? [{ id: "employer" as const, label: "Employer", icon: Briefcase }] : []),
   ]
 
@@ -107,76 +77,29 @@ export const RegisterForm = ({ departments, levels, employerSignup }: RegisterFo
           )
         })}
       </div>
-      <input type="hidden" name="role" value={role} />
-      {role !== "employer" ? (
-        <>
-          <Field id="fullName" label="Full name">
-            <Input id="fullName" name="fullName" required placeholder="Enter your full name" />
-          </Field>
-          <Field id="matricNumber" label="Matric number">
-            <Input id="matricNumber" name="matricNumber" required placeholder="Enter your matric number" />
-          </Field>
-        </>
-      ) : null}
       {role === "student" ? (
-        <>
-          <Field id="department" label="Department">
-            <Select id="department" name="department" required>
-              {departments.map((department) => (
-                <option key={department} value={department}>
-                  {department}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field id="level" label="Level">
-            <Select id="level" name="level" required>
-              {levels.map((level) => (
-                <option key={level} value={level}>
-                  {level}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field id="email" label="Email">
-            <Input id="email" name="email" type="email" required placeholder="you@example.com" />
-          </Field>
-        </>
-      ) : null}
-      {role === "alumni" ? (
-        <>
-          <Field id="graduationYear" label="Graduation year">
-            <Input id="graduationYear" name="graduationYear" type="number" required placeholder="2024" />
-          </Field>
-          <Field id="email" label="Email">
-            <Input id="email" name="email" type="email" required placeholder="you@example.com" />
-          </Field>
-        </>
-      ) : null}
-      {role === "employer" ? (
+        <Field id="fullName" label="Full name">
+          <Input id="fullName" name="fullName" required placeholder="Enter your full name" />
+        </Field>
+      ) : (
         <>
           <Field id="organisationName" label="Organisation name">
-            <Input id="organisationName" name="organisationName" required placeholder="Organisation name" />
-          </Field>
-          <Field id="cacNumber" label="CAC number">
-            <Input id="cacNumber" name="cacNumber" required placeholder="CAC number" />
-          </Field>
-          <Field id="officialEmail" label="Official email">
-            <Input id="officialEmail" name="officialEmail" type="email" required placeholder="office@example.com" />
-          </Field>
-          <Field id="contactPerson" label="Contact person">
-            <Input id="contactPerson" name="contactPerson" required placeholder="Contact person" />
-          </Field>
-          <Field id="phone" label="Phone">
-            <Input id="phone" name="phone" placeholder="Phone" />
-          </Field>
-          <Field id="industry" label="Industry">
-            <Input id="industry" name="industry" placeholder="Industry" />
-          </Field>
-          <Field id="address" label="Address">
-            <Input id="address" name="address" placeholder="Address" />
+            <Input
+              id="organisationName"
+              name="organisationName"
+              required
+              placeholder="Enter the organisation name"
+            />
           </Field>
         </>
+      )}
+      <Field id="email" label="Email">
+        <Input id="email" name="email" type="email" required placeholder="you@example.com" />
+      </Field>
+      {role === "employer" ? (
+        <Field id="phone" label="Phone number" hint="Nigerian number, starting with 0 or +234.">
+          <Input id="phone" name="phone" required placeholder="0803 000 0000" />
+        </Field>
       ) : null}
       <Field
         id="password"
@@ -188,8 +111,11 @@ export const RegisterForm = ({ departments, levels, employerSignup }: RegisterFo
       <label className="flex min-h-11 items-start gap-3">
         <input id="privacyAccepted" name="privacyAccepted" type="checkbox" required className="mt-1" />
         <span>
-          I have read the privacy notice and consent to the use of my information for career-centre
-          services.
+          I have read the{" "}
+          <a href="/privacy" className="underline">
+            privacy notice
+          </a>{" "}
+          and consent to the use of my information for career-centre services.
         </span>
       </label>
       <Button type="submit" className="w-full" disabled={pending}>
