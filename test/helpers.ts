@@ -10,6 +10,8 @@ export const resetKernelTables = async () => {
       password_setup_tokens,
       privacy_requests,
       status_labels,
+      brand_assets,
+      overlay_versions,
       overlay_config,
       announcements,
       content_pages,

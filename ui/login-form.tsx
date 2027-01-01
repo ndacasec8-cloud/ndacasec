@@ -1,14 +1,17 @@
 "use client"
 
+import Link from "next/link"
 import { useState, type FormEvent } from "react"
 import { authClient } from "@/ui/auth-client"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { Field, Input } from "@/ui/field"
+import { PasswordInput } from "@/ui/password-input"
 
 export const LoginForm = () => {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [rememberMe, setRememberMe] = useState(true)
   const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
 
@@ -16,7 +19,7 @@ export const LoginForm = () => {
     event.preventDefault()
     setPending(true)
     setError("")
-    const result = await authClient.signIn.email({ email, password })
+    const result = await authClient.signIn.email({ email, password, rememberMe })
     if (result.error) {
       setPending(false)
       setError(result.error.message ?? "Sign-in failed. Check your email and password.")
@@ -33,7 +36,7 @@ export const LoginForm = () => {
   }
 
   return (
-    <form className="space-y-5" onSubmit={handleSubmit}>
+    <form className="space-y-5" method="post" onSubmit={handleSubmit}>
       {error ? <Alert tone="error">{error}</Alert> : null}
       <Field id="email" label="Email Address">
         <Input
@@ -42,24 +45,47 @@ export const LoginForm = () => {
           type="email"
           autoComplete="username"
           required
+          placeholder="Enter your email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
         />
       </Field>
       <Field id="password" label="Password">
-        <Input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           autoComplete="current-password"
           required
+          placeholder="Enter your password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
       </Field>
+      <div className="flex items-center justify-between gap-3">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-gray-600">
+          <input
+            id="rememberMe"
+            name="rememberMe"
+            type="checkbox"
+            checked={rememberMe}
+            onChange={(event) => setRememberMe(event.target.checked)}
+            className="h-4 w-4 rounded border-gray-300 text-[var(--color-primary)]"
+          />
+          Remember me
+        </label>
+        <Link href="/forgot-password" className="text-sm font-semibold text-[var(--color-primary)] hover:text-[var(--color-primary-dark)]">
+          Forgot password?
+        </Link>
+      </div>
       <Button type="submit" className="w-full" disabled={pending}>
         {pending ? "Processing..." : "Secure Login"}
       </Button>
+      <p className="text-center text-xs text-gray-500">
+        Need a new verification email?{" "}
+        <Link href="/verify-email" className="underline">
+          Resend verification
+        </Link>
+      </p>
     </form>
   )
 }

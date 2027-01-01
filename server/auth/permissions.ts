@@ -55,6 +55,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "siwes.self",
     "cv.self",
     "clinic.self",
+    "mentoring.self",
   ],
   alumni: [
     "session.self",

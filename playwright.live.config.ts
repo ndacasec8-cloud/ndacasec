@@ -7,6 +7,7 @@ export default defineConfig({
   workers: 1,
   use: {
     baseURL: process.env.BASE_URL,
+    trace: "retain-on-failure",
   },
   projects: [
     { name: "chromium", use: { channel: "chrome" } },

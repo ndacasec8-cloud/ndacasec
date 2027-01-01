@@ -7,7 +7,7 @@ const password = "Campus#Portal9"
 const login = async (page, email) => {
   await page.goto(`${base}/login`)
   await page.getByLabel("Email").fill(email)
-  await page.getByLabel("Password").fill(password)
+  await page.getByRole("textbox", { name: "Password" }).fill(password)
   await page.getByRole("button", { name: "Secure Login" }).click()
   await page.waitForURL((url) => !url.pathname.startsWith("/login"), { timeout: 15000 })
 }
@@ -22,7 +22,7 @@ const run = async () => {
   await register.getByLabel("Full name").fill("Scenario Student")
   await register.getByLabel("Matric number").fill(`SCN${stamp}`)
   await register.getByLabel("Email").fill(`scenario-student-${stamp}@example.edu`)
-  await register.getByLabel("Password").fill(password)
+  await register.getByRole("textbox", { name: "Password" }).fill(password)
   await register.locator("#privacyAccepted").check()
   await register.getByRole("button", { name: "Create account" }).click()
   await register.getByText(/Registration received|verification/i).waitFor({ timeout: 15000 })

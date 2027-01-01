@@ -78,7 +78,7 @@ export const auth = betterAuth({
     revokeSessionsOnPasswordReset: true,
     resetPasswordTokenExpiresIn: 3600,
     sendResetPassword: async ({ user, url, token }) => {
-      const template = resetPasswordEmail(url)
+      const template = await resetPasswordEmail(url)
       await queueAuthEmail({
         to: user.email,
         title: "Reset your password",
@@ -97,7 +97,7 @@ export const auth = betterAuth({
     autoSignInAfterVerification: true,
     expiresIn: 3600,
     sendVerificationEmail: async ({ user, url, token }) => {
-      const template = verificationEmail(url)
+      const template = await verificationEmail(url)
       await queueAuthEmail({
         to: user.email,
         title: "Verify your email",

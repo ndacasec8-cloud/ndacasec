@@ -1,13 +1,19 @@
-import { schoolConfig } from "@/school/school.config"
+import { getAppUrl } from "@/server/config/env"
+import { getPublishedDocument } from "@/server/services/overlay"
 
-const wrap = (title: string, body: string, href?: string) => {
-  const link = href
-    ? `<p><a href="${href}">Open the portal</a></p>`
+const absoluteAsset = (src: string) =>
+  src.startsWith("http") ? src : `${getAppUrl().replace(/\/$/, "")}${src.startsWith("/") ? src : `/${src}`}`
+
+const wrap = async (title: string, body: string, href?: string) => {
+  const document = await getPublishedDocument()
+  const link = href ? `<p><a href="${href}">Open the portal</a></p>` : ""
+  const logo = document.email.logoSrc
+    ? `<p><img src="${absoluteAsset(document.email.logoSrc)}" alt="${document.identity.logoAlt}" width="48" height="48" /></p>`
     : ""
   return {
-    subject: `${schoolConfig.email.senderName}: ${title}`,
-    text: `${title}\n\n${body}\n\n${schoolConfig.email.footer}\n${schoolConfig.supportEmail}`,
-    html: `<p><strong>${title}</strong></p><p>${body}</p>${link}<p>${schoolConfig.email.footer}</p><p>${schoolConfig.supportEmail}</p>`,
+    subject: `${document.email.senderName}: ${title}`,
+    text: `${title}\n\n${body}\n\n${document.email.footer}\n${document.email.supportEmail}`,
+    html: `${logo}<p><strong>${title}</strong></p><p>${body}</p>${link}<p>${document.email.footer}</p><p>${document.email.supportEmail}</p>`,
   }
 }
 

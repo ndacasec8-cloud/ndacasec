@@ -33,6 +33,8 @@ const ACCESS: Record<string, RouteAccess> = {
   "api/dashboard": "session",
   "api/privacy": "session",
   "api/overlay": "session",
+  "api/overlay/assets": ["system_admin"],
+  "api/brand/[id]": "public",
   "api/files/sign-upload": "session",
   "api/files/complete": "session",
   "api/files/[id]/download": "session",

@@ -1,17 +1,23 @@
 import type { ReactNode } from "react"
-import { getPublicNav, getSchoolConfig } from "@/server/config/school"
+import { getPublicNav } from "@/server/config/school"
+import { getLiveSchoolConfig, getPublishedDocument } from "@/server/services/overlay"
+import { PageBanner } from "@/ui/page-banner"
 import { PublicFooter } from "@/ui/public-footer"
 import { PublicHeader } from "@/ui/public-header"
 
 export const PublicShell = async ({
   children,
   wide = false,
+  banner,
 }: {
   children: ReactNode
   wide?: boolean
+  banner?: { title: string; crumb: string }
 }) => {
-  const school = getSchoolConfig()
+  const school = await getLiveSchoolConfig()
+  const document = await getPublishedDocument()
   const nav = await getPublicNav()
+  const fullWidth = wide || Boolean(banner)
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--color-card)]">
@@ -27,8 +33,9 @@ export const PublicShell = async ({
         shortName={school.shortName}
         nav={nav}
       />
-      <main id="main" className={wide ? "flex-1" : "mx-auto w-full max-w-7xl flex-1 px-4 py-10"}>
-        {children}
+      <main id="main" className={fullWidth ? "flex-1" : "mx-auto w-full max-w-7xl flex-1 px-4 py-10"}>
+        {banner ? <PageBanner title={banner.title} crumb={banner.crumb} /> : null}
+        {banner ? <div className="mx-auto w-full max-w-7xl px-4 py-10">{children}</div> : children}
       </main>
       <PublicFooter
         shortName={school.shortName}
@@ -37,8 +44,13 @@ export const PublicShell = async ({
         supportEmail={school.supportEmail}
         contactPhone={school.contactPhone}
         address={school.address}
-        privacyLabel={school.legal.privacyLabel}
-        termsLabel={school.legal.termsLabel}
+        aboutLabel={school.legal.aboutLabel}
+        contactLabel={school.legal.contactLabel}
+        privacyLabel={school.legal.footerPrivacyLabel}
+        termsLabel={school.legal.footerTermsLabel}
+        faqLabel={school.legal.faqLabel}
+        footerText={document.pages.footerText}
+        newsletterText={document.pages.newsletterText}
       />
     </div>
   )

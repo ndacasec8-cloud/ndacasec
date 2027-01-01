@@ -1,7 +1,10 @@
 export const aboutContent = {
   title: "About Career Services Centre",
+  welcomeTitle: "Welcome to Career Services Centre University, Nigeria",
   intro:
     "Career Services Centre, University, Nigeria empowers students to discover and achieve their professional aspirations.",
+  support:
+    "Our team of career professionals, counsellors, and industry partners work collaboratively to deliver personalised guidance, workshops, networking events, and access to internship and employment opportunities.",
   sections: [
     {
       title: "Vision",
@@ -18,6 +21,14 @@ export const aboutContent = {
     {
       title: "Job & Internship Listings",
       body: "Access curated opportunities from top employers and organizations.",
+    },
+    {
+      title: "Webinar Classes",
+      body: "Participate in interactive online workshops covering industry-relevant topics.",
+    },
+    {
+      title: "Industry Networking",
+      body: "Connect with professionals and build valuable relationships in your field.",
     },
   ],
 }

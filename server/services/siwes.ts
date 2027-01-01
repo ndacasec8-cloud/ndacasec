@@ -60,6 +60,9 @@ export const createSiwesRequest = async (input: {
   }
   if (!input.organisationName.trim()) throw new Error("Organisation name is required")
   if (!input.requestDocumentId) throw new Error("A required SIWES form is missing")
+  const startsOn = input.startsOn?.trim() ? input.startsOn.trim() : null
+  const endsOn = input.endsOn?.trim() ? input.endsOn.trim() : null
+  const sessionLabel = input.sessionLabel?.trim() ? input.sessionLabel.trim() : null
   const db = getDb()
   const [document] = await db.select().from(documents).where(eq(documents.id, input.requestDocumentId))
   if (!document || document.ownerAccountId !== input.account.id) {
@@ -70,9 +73,9 @@ export const createSiwesRequest = async (input: {
     .values({
       studentAccountId: input.account.id,
       organisationName: input.organisationName.trim(),
-      startsOn: input.startsOn ?? null,
-      endsOn: input.endsOn ?? null,
-      sessionLabel: input.sessionLabel ?? null,
+      startsOn,
+      endsOn,
+      sessionLabel,
       status: "requested",
       requestDocumentId: input.requestDocumentId,
     })

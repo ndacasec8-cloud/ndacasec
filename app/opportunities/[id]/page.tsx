@@ -22,15 +22,12 @@ export default async function OpportunityDetailPage({
     session?.account.status === "active" &&
     (session.account.role === "student" || session.account.role === "alumni")
   return (
-    <PublicShell>
-      <h1 className="font-[family-name:var(--font-display)] text-4xl font-semibold">
-        {detail.listing.title}
-      </h1>
-      <p className="mt-2">
+    <PublicShell banner={{ title: detail.listing.title, crumb: "Career Opportunities" }}>
+      <p className="text-lg text-gray-600">
         {detail.organisation?.name ?? "Centre listing"} · {detail.listing.location}
       </p>
       <p className="mt-4">{detail.listing.description}</p>
-      <dl className="mt-6 space-y-2">
+      <dl className="mt-6 space-y-3 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
         <div>
           <dt className="font-semibold">Requirements</dt>
           <dd>{detail.listing.requirements}</dd>

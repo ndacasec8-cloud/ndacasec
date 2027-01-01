@@ -1,20 +1,27 @@
 import type { Metadata } from "next"
-import { getSchoolConfig } from "@/server/config/school"
+import { connection } from "next/server"
+import { getLiveSchoolConfig, getPublishedDocument } from "@/server/services/overlay"
 import { ThemeStyle } from "@/ui/theme-style"
 import "./globals.css"
 
-const school = getSchoolConfig()
+export const dynamic = "force-dynamic"
 
-export const metadata: Metadata = {
-  title: `${school.shortName} · ${school.centreName}`,
-  description: `${school.centreName}, ${school.schoolName}`,
+export const generateMetadata = async (): Promise<Metadata> => {
+  const school = await getLiveSchoolConfig()
+  const document = await getPublishedDocument()
+  return {
+    title: `${school.shortName} · ${school.centreName}`,
+    description: document.identity.tagline || `${school.centreName}, ${school.schoolName}`,
+    icons: { icon: document.identity.faviconSrc },
+  }
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  await connection()
   return (
     <html lang="en">
       <body className="antialiased">

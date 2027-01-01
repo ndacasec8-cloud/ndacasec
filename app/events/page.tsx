@@ -1,3 +1,4 @@
+import { CalendarDays, MapPin } from "lucide-react"
 import { listAnnouncements, listPublicEvents } from "@/server/services/content"
 import { PublicShell } from "@/ui/public-shell"
 
@@ -10,57 +11,82 @@ export default async function EventsPage() {
     past = listed.past
   } catch {
     return (
-      <PublicShell>
-        <h1 className="font-[family-name:var(--font-display)] text-4xl font-semibold">Events</h1>
-        <p className="mt-4">Events are not available.</p>
+      <PublicShell banner={{ title: "Events", crumb: "Events" }}>
+        <p className="rounded-2xl border border-gray-100 bg-white p-12 text-center text-gray-500">
+          Events are not available.
+        </p>
       </PublicShell>
     )
   }
   const announcements = await listAnnouncements()
   return (
-    <PublicShell>
-      <h1 className="font-[family-name:var(--font-display)] text-4xl font-semibold">Events</h1>
-      <p className="mt-4 max-w-3xl text-lg">
-        This release lists events without registration, waitlist, or check-in.
+    <PublicShell banner={{ title: "Events", crumb: "Events" }}>
+      <p className="max-w-3xl text-lg text-gray-600">
+        Browse upcoming career events and review recordings from past sessions.
       </p>
       {announcements.length ? (
-        <section className="mt-6">
+        <section className="mt-8">
           <h2 className="text-2xl font-semibold">Announcements</h2>
-          <ul className="mt-3 space-y-2">
+          <div className="mt-4 grid gap-4">
             {announcements.map((item) => (
-              <li key={item.id}>
-                <strong>{item.title}</strong> — {item.body}
-              </li>
+              <article key={item.id} className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+                <h3 className="font-bold">{item.title}</h3>
+                <p className="mt-2 text-gray-600">{item.body}</p>
+              </article>
             ))}
-          </ul>
+          </div>
         </section>
       ) : null}
-      <h2 className="mt-8 text-2xl font-semibold">Upcoming</h2>
-      <ul className="mt-3 space-y-3">
-        {upcoming.map((event) => (
-          <li key={event.id} className="rounded-[var(--radius)] border border-[var(--color-border)] p-4">
-            <p className="font-semibold">{event.title}</p>
-            <p>
-              {event.startsAt.toISOString()} · {event.location} · {event.organiser}
+      <section className="mt-10">
+        <h2 className="text-2xl font-semibold">Upcoming</h2>
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          {upcoming.length === 0 ? (
+            <p className="rounded-2xl border border-gray-100 bg-white p-12 text-center text-gray-500 md:col-span-2">
+              No upcoming events scheduled.
             </p>
-            <p className="mt-2">{event.description}</p>
-          </li>
-        ))}
-      </ul>
-      <h2 className="mt-8 text-2xl font-semibold">Past events</h2>
-      <ul className="mt-3 space-y-3">
-        {past.map((event) => (
-          <li key={event.id} className="rounded-[var(--radius)] border border-[var(--color-border)] p-4">
-            <p className="font-semibold">{event.title}</p>
-            {event.summary ? <p className="mt-2">{event.summary}</p> : null}
-            {event.recordingUrl ? (
-              <a className="underline" href={event.recordingUrl}>
-                Recording
-              </a>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+          ) : (
+            upcoming.map((event) => (
+              <article key={event.id} className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+                <h3 className="text-xl font-bold">{event.title}</h3>
+                <p className="mt-3 flex flex-wrap items-center gap-3 text-sm text-gray-500">
+                  <span className="inline-flex items-center gap-1">
+                    <CalendarDays size={14} aria-hidden="true" />
+                    {event.startsAt.toISOString().slice(0, 10)}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin size={14} aria-hidden="true" />
+                    {event.location}
+                  </span>
+                </p>
+                <p className="mt-2 text-sm font-semibold text-[var(--color-primary)]">{event.organiser}</p>
+                <p className="mt-3 text-gray-600">{event.description}</p>
+              </article>
+            ))
+          )}
+        </div>
+      </section>
+      <section className="mt-10">
+        <h2 className="text-2xl font-semibold">Past events</h2>
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          {past.length === 0 ? (
+            <p className="rounded-2xl border border-gray-100 bg-white p-12 text-center text-gray-500 md:col-span-2">
+              No past events to show.
+            </p>
+          ) : (
+            past.map((event) => (
+              <article key={event.id} className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+                <h3 className="text-xl font-bold">{event.title}</h3>
+                {event.summary ? <p className="mt-2 text-gray-600">{event.summary}</p> : null}
+                {event.recordingUrl ? (
+                  <a className="mt-3 inline-flex min-h-11 items-center font-semibold text-[var(--color-primary)]" href={event.recordingUrl}>
+                    Recording
+                  </a>
+                ) : null}
+              </article>
+            ))
+          )}
+        </div>
+      </section>
     </PublicShell>
   )
 }

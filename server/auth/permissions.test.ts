@@ -6,6 +6,7 @@ describe("permission matrix", () => {
     expect(DEFAULT_ROLE_PERMISSIONS.student).not.toContain("admin.access")
     expect(DEFAULT_ROLE_PERMISSIONS.student).not.toContain("settings.write")
     expect(DEFAULT_ROLE_PERMISSIONS.student).not.toContain("audit.read")
+    expect(DEFAULT_ROLE_PERMISSIONS.student).toContain("mentoring.self")
   })
 
   it("gives system administrators configuration permissions", () => {

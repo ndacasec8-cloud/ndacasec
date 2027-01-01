@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
+import { Mail } from "lucide-react"
 import { authClient } from "@/ui/auth-client"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
@@ -38,18 +39,23 @@ export const ForgotPasswordForm = () => {
   }
 
   return (
-    <form className="mt-6 max-w-md space-y-4" onSubmit={handleSubmit}>
+    <form className="space-y-5" onSubmit={handleSubmit}>
       {error ? <Alert tone="error">{error}</Alert> : null}
-      <Field id="email" label="Email">
-        <Input
-          id="email"
-          type="email"
-          required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
+      <Field id="email" label="Email Address">
+        <div className="relative">
+          <Mail className="pointer-events-none absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+          <Input
+            id="email"
+            type="email"
+            required
+            placeholder="Enter your email"
+            className="pl-10"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+        </div>
       </Field>
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" className="w-full" disabled={pending}>
         {pending ? "Sending…" : "Send reset link"}
       </Button>
     </form>

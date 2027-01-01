@@ -1,11 +1,11 @@
 import Link from "next/link"
 import { LogIn } from "lucide-react"
-import { getSchoolConfig } from "@/server/config/school"
+import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { AuthShell } from "@/ui/auth-shell"
 import { LoginForm } from "@/ui/login-form"
 
-export default function LoginPage() {
-  const school = getSchoolConfig()
+export default async function LoginPage() {
+  const school = await getLiveSchoolConfig()
 
   return (
     <AuthShell
@@ -14,19 +14,10 @@ export default function LoginPage() {
       icon={<LogIn className="h-8 w-8" aria-hidden="true" />}
     >
       <LoginForm />
-      <p className="mt-6 text-center text-gray-600">
+      <p className="mt-8 text-center text-gray-600">
         Don&apos;t have an account?{" "}
         <Link href="/register" className="font-bold text-[var(--color-primary)]">
           Join {school.shortName}
-        </Link>
-      </p>
-      <p className="mt-4 text-center text-sm">
-        <Link href="/forgot-password" className="font-semibold text-[var(--color-primary)]">
-          Forgot password?
-        </Link>
-        {" · "}
-        <Link href="/verify-email" className="underline">
-          Resend verification
         </Link>
       </p>
     </AuthShell>

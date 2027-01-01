@@ -7,8 +7,13 @@ type PublicFooterProps = {
   supportEmail: string
   contactPhone: string
   address: string
+  aboutLabel: string
+  contactLabel: string
   privacyLabel: string
   termsLabel: string
+  faqLabel: string
+  footerText: string
+  newsletterText: string
 }
 
 export const PublicFooter = ({
@@ -18,8 +23,13 @@ export const PublicFooter = ({
   supportEmail,
   contactPhone,
   address,
+  aboutLabel,
+  contactLabel,
   privacyLabel,
   termsLabel,
+  faqLabel,
+  footerText,
+  newsletterText,
 }: PublicFooterProps) => (
   <footer className="mt-auto border-t border-slate-800 bg-[var(--color-footer)] py-12 text-white">
     <div className="mx-auto max-w-7xl px-4">
@@ -27,16 +37,17 @@ export const PublicFooter = ({
         <div>
           <h2 className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-white">{shortName}</h2>
           <p className="text-sm leading-6 text-[var(--color-footer-muted)]">
-            {centreName}, {schoolName} – empowering students to discover and achieve their professional aspirations.
+            {footerText}
           </p>
         </div>
         <div>
           <h2 className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-white">Quick Link</h2>
           <ul className="space-y-2 text-sm text-[var(--color-footer-muted)]">
-            <li><Link href="/about" className="inline-flex min-h-11 items-center hover:text-white">About Us</Link></li>
-            <li><Link href="/contact" className="inline-flex min-h-11 items-center hover:text-white">Contact Us</Link></li>
+            <li><Link href="/about" className="inline-flex min-h-11 items-center hover:text-white">{aboutLabel}</Link></li>
+            <li><Link href="/contact" className="inline-flex min-h-11 items-center hover:text-white">{contactLabel}</Link></li>
             <li><Link href="/privacy" className="inline-flex min-h-11 items-center hover:text-white">{privacyLabel}</Link></li>
             <li><Link href="/terms" className="inline-flex min-h-11 items-center hover:text-white">{termsLabel}</Link></li>
+            <li><Link href="/faq" className="inline-flex min-h-11 items-center hover:text-white">{faqLabel}</Link></li>
           </ul>
         </div>
         <div>
@@ -53,7 +64,7 @@ export const PublicFooter = ({
         </div>
         <div>
           <h2 className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-white">Newsletter</h2>
-          <p className="mb-3 text-sm text-[var(--color-footer-muted)]">Let&apos;s hear from you.</p>
+          <p className="mb-3 text-sm text-[var(--color-footer-muted)]">{newsletterText}</p>
           <form className="flex flex-col gap-2" action={`mailto:${supportEmail}`} method="get">
             <label className="sr-only" htmlFor="newsletter-email">Your email address</label>
             <input

@@ -5,10 +5,9 @@ import { getSchoolConfig } from "@/server/config/school"
 export default function AlumniConnectPage() {
   const school = getSchoolConfig()
   return (
-    <PublicShell>
-      <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-primary)]">Alumni Connect</p>
-      <h1 className="mt-2 text-4xl font-black">Stay connected with {school.centreName}</h1>
-      <p className="mt-4 max-w-3xl text-lg">
+    <PublicShell banner={{ title: "Alumni Connect", crumb: "Alumni Connect" }}>
+      <h2 className="text-4xl font-black">Stay connected with {school.centreName}</h2>
+      <p className="mt-4 max-w-3xl text-lg text-gray-600">
         Alumni can update a graduate profile, join the directory, report outcomes, and offer mentoring.
       </p>
       <div className="mt-8 flex flex-wrap gap-3">
