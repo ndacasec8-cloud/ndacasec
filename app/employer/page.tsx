@@ -17,6 +17,11 @@ export default function EmployerHomePage() {
             Opportunities
           </Link>
         </li>
+        <li>
+          <Link href="/employer/siwes" className="underline">
+            Placement evaluations
+          </Link>
+        </li>
       </ul>
     </RoleShell>
   )

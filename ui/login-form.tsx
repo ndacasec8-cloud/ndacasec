@@ -1,14 +1,12 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
-import { useRouter } from "next/navigation"
 import { authClient } from "@/ui/auth-client"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { Field, Input } from "@/ui/field"
 
 export const LoginForm = () => {
-  const router = useRouter()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
@@ -31,8 +29,7 @@ export const LoginForm = () => {
       return
     }
     const body = (await me.json()) as { home: string }
-    router.push(body.home)
-    router.refresh()
+    window.location.assign(body.home)
   }
 
   return (

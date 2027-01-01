@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent } from "react"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { Field, Input, Textarea } from "@/ui/field"
+import { uploadPortalFile } from "@/ui/upload-file"
 
 type Question = {
   id: string
@@ -67,37 +68,8 @@ export const ApplyForm = ({ opportunityId }: { opportunityId: string }) => {
   }
 
   const uploadFile = async (questionId: string, file: File) => {
-    const grantResponse = await fetch("/api/files/sign-upload", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        filename: file.name,
-        contentType: file.type,
-        byteSize: file.size,
-        purpose: "application_file",
-      }),
-    })
-    const grant = (await grantResponse.json()) as {
-      documentId?: string
-      upload?: { url: string; headers: Record<string, string> }
-      error?: string
-    }
-    if (!grantResponse.ok || !grant.documentId || !grant.upload) {
-      throw new Error(grant.error ?? "Upload could not start")
-    }
-    const put = await fetch(grant.upload.url, {
-      method: "PUT",
-      headers: grant.upload.headers,
-      body: file,
-    })
-    if (!put.ok) throw new Error("Upload failed")
-    const complete = await fetch("/api/files/complete", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ documentId: grant.documentId }),
-    })
-    if (!complete.ok) throw new Error("Upload could not be completed")
-    setFiles((current) => ({ ...current, [questionId]: grant.documentId! }))
+    const documentId = await uploadPortalFile(file, "application_file")
+    setFiles((current) => ({ ...current, [questionId]: documentId }))
   }
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {

@@ -16,6 +16,11 @@ export default function SystemHomePage() {
           </Link>
         </li>
         <li>
+          <Link href="/system/customiser" className="underline">
+            School customiser
+          </Link>
+        </li>
+        <li>
           <Link href="/admin/audit" className="underline">
             Audit trail
           </Link>

@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { requirePageRole } from "@/server/auth/page-guards"
 import { listOwnOpportunities } from "@/server/services/opportunities"
+import { OpportunityForm } from "@/ui/opportunity-form"
 import { RoleShell } from "@/ui/role-shell"
 import { Table } from "@/ui/table"
 
@@ -9,6 +10,7 @@ export default async function EmployerOpportunitiesPage() {
   const rows = await listOwnOpportunities(session.account)
   return (
     <RoleShell title="Your opportunities">
+      <OpportunityForm />
       <Table headers={["Title", "Status", "Deadline"]}>
         {rows.map((row) => (
           <tr key={row.id} className="border-t border-[var(--color-border)]">

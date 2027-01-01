@@ -80,7 +80,6 @@ export const requestUpload = async (input: {
     .set({ objectKey, updatedAt: new Date() })
     .where(eq(documents.id, created.id))
 
-  const signed = await getObjectStore().signUpload(objectKey, input.contentType, 120)
   await writeAudit({
     actorAccountId: input.ownerAccountId,
     actorUserId: input.actorUserId,
@@ -89,7 +88,35 @@ export const requestUpload = async (input: {
     entityId: created.id,
     newValue: { purpose: input.purpose, contentType: input.contentType, byteSize: input.byteSize },
   })
-  return { documentId: created.id, upload: signed }
+  return {
+    documentId: created.id,
+    upload: {
+      url: `/api/files/${created.id}/content`,
+      method: "PUT" as const,
+      headers: { "content-type": input.contentType },
+      expiresAt: new Date(Date.now() + 120_000),
+    },
+  }
+}
+
+export const storeUploadContent = async (input: {
+  documentId: string
+  actorAccountId: string
+  bytes: Uint8Array
+}) => {
+  const db = getDb()
+  const [document] = await db.select().from(documents).where(eq(documents.id, input.documentId))
+  if (!document || document.ownerAccountId !== input.actorAccountId) {
+    throw new Error("Document not found")
+  }
+  if (document.status !== "pending") {
+    throw new Error("This upload is not open")
+  }
+  if (input.bytes.byteLength !== document.byteSize) {
+    throw new Error("Uploaded file size does not match the grant")
+  }
+  await getObjectStore().put(document.objectKey, input.bytes, document.contentType)
+  return { ok: true }
 }
 
 export const completeUpload = async (input: {
@@ -174,7 +201,10 @@ export const requestDownload = async (input: {
     })
     throw new Error("Document not found")
   }
-  const signed = await getObjectStore().signDownload(document.objectKey, 60)
+  const bytes = await getObjectStore().get(document.objectKey)
+  if (!bytes) {
+    throw new Error("Document not found")
+  }
   await writeAudit({
     actorAccountId: input.actorAccountId,
     actorUserId: input.actorUserId,
@@ -182,5 +212,13 @@ export const requestDownload = async (input: {
     entityType: "document",
     entityId: document.id,
   })
-  return { download: signed, filename: document.originalFilename }
+  return {
+    download: {
+      url: `/api/files/${document.id}/content`,
+      expiresAt: new Date(Date.now() + 60_000),
+    },
+    filename: document.originalFilename,
+    contentType: document.contentType,
+    bytes,
+  }
 }

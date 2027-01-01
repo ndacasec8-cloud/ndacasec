@@ -1,5 +1,6 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { listAtRisk, listFollowUps } from "@/server/services/case-notes"
+import { CaseNoteForm } from "@/ui/counselling-forms"
 import { RoleShell } from "@/ui/role-shell"
 import { Table } from "@/ui/table"
 
@@ -30,6 +31,7 @@ export default async function CounsellorCasesPage() {
           </tr>
         ))}
       </Table>
+      <CaseNoteForm />
     </RoleShell>
   )
 }

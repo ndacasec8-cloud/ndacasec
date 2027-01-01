@@ -1,5 +1,6 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { listStaffBookings, listStaffSlots } from "@/server/services/counselling"
+import { PublishSlotForm, ReviewBookingForm } from "@/ui/counselling-forms"
 import { RoleShell } from "@/ui/role-shell"
 import { Table } from "@/ui/table"
 
@@ -11,6 +12,7 @@ export default async function CounsellorBookingsPage() {
   ])
   return (
     <RoleShell title="Counselling calendar">
+      <PublishSlotForm />
       <Table headers={["Slot", "Status"]}>
         {slots.map((slot) => (
           <tr key={slot.id} className="border-t border-[var(--color-border)]">
@@ -20,12 +22,15 @@ export default async function CounsellorBookingsPage() {
         ))}
       </Table>
       <h2 className="mt-8 text-2xl font-semibold">Bookings</h2>
-      <Table headers={["Purpose", "Status", "Starts"]}>
+      <Table headers={["Purpose", "Status", "Starts", "Decision"]}>
         {bookings.map((booking) => (
           <tr key={booking.id} className="border-t border-[var(--color-border)]">
             <td className="px-3 py-3">{booking.purpose}</td>
             <td className="px-3 py-3">{booking.status}</td>
             <td className="px-3 py-3">{booking.startsAt.toISOString()}</td>
+            <td className="px-3 py-3">
+              {booking.status === "pending" ? <ReviewBookingForm bookingId={booking.id} /> : "—"}
+            </td>
           </tr>
         ))}
       </Table>

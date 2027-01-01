@@ -41,3 +41,6 @@ Recorded defaults for Document 01 open items and survey gaps. These apply until 
 - Bootstrap: `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_NAME`. There is no bootstrap password.
 
 Live end-to-end mail uses Resend test addresses `delivered+e2e-<role>-<run>@resend.dev`.
+
+| D-27 | HTTPS session cookie | Better Auth sets `__Secure-better-auth.session_token` when `APP_URL` is HTTPS. The request proxy accepts that cookie and the local `better-auth.session_token` cookie before opening a protected page. | Live Railway login, 1 January 2027 |
+| D-28 | Browser file transfer | The browser uploads and downloads documents through `/api/files/[id]/content` on the portal origin. Direct R2 signed URLs are not given to the browser, because the content security policy allows connections only to this application. | Live Railway upload check, 1 January 2027 |

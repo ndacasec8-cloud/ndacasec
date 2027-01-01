@@ -1,7 +1,20 @@
 import { NextResponse } from "next/server"
 import { requirePermission } from "@/server/auth/session"
 import { assertSameOrigin, handleRouteError } from "@/server/http"
-import { requestMentoring, respondToMentoring } from "@/server/services/alumni-campus"
+import {
+  listMentoringRequests,
+  requestMentoring,
+  respondToMentoring,
+} from "@/server/services/alumni-campus"
+
+export const GET = async (request: Request) => {
+  try {
+    const session = await requirePermission("mentoring.self", request.headers)
+    return NextResponse.json({ rows: await listMentoringRequests(session.account) })
+  } catch (error) {
+    return handleRouteError(error)
+  }
+}
 
 export const POST = async (request: Request) => {
   try {

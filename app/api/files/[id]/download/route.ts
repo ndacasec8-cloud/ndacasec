@@ -17,7 +17,10 @@ export const GET = async (
       canReadAny: session.permissions.includes("document.read_any"),
       viewer: session.account,
     })
-    return NextResponse.json(result)
+    return NextResponse.json({
+      download: result.download,
+      filename: result.filename,
+    })
   } catch (error) {
     return handleRouteError(error)
   }
