@@ -18,6 +18,7 @@ import { searchAccounts } from "@/server/services/account-admin"
 import { getAdminDashboard } from "@/server/services/dashboard"
 import { buildReport } from "@/server/services/reports"
 import { auditLogs, authAccounts, sessions, users } from "@/server/db/schema"
+import { registerEmployer, registerStudent } from "@/server/services/registration"
 import { resetKernelTables } from "@/test/helpers"
 
 describe("E2E account cleanup", () => {
@@ -40,6 +41,21 @@ describe("E2E account cleanup", () => {
     expect(remaining.map((row) => row.id)).toEqual([ordinary.id])
     const [kept] = await db.select().from(accounts).where(eq(accounts.id, ordinary.id))
     expect(kept?.email).toBe("ordinary@example.edu")
+  })
+
+  it("finds accounts that E2E runs create through public signup", async () => {
+    const base = { password: "Campus#Portal9", privacyAccepted: true }
+    await registerStudent({ ...base, fullName: "E2E Signup", email: "delivered+e2e-student-reg-1@resend.dev" })
+    await registerEmployer({
+      ...base,
+      organisationName: "E2E Signup Organisation",
+      email: "delivered+e2e-employer-reg-1@resend.dev",
+      phone: "08031234567",
+    })
+    await registerStudent({ ...base, fullName: "Ordinary Student", email: "ordinary@example.edu" })
+    expect(await cleanupE2eAccounts()).toEqual({ accounts: 2, organisations: 1 })
+    const active = (await getDb().select().from(accounts)).filter((row) => row.status !== "retired")
+    expect(active.map((row) => row.email)).toEqual(["ordinary@example.edu"])
   })
 
   it("removes dependent E2E rows and stored files without touching ordinary documents", async () => {

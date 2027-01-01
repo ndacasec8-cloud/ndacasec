@@ -11,6 +11,7 @@ import {
   organisations,
   users,
 } from "@/server/db/schema"
+import { isE2eEmail } from "@/server/e2e/selection"
 import { normaliseNgPhone } from "@/server/identity/phone"
 import { getAccountById } from "@/server/services/accounts"
 import { writeAudit } from "@/server/services/audit"
@@ -20,6 +21,9 @@ import { sendSignupOtp } from "@/server/services/otp"
 import { getSetting } from "@/server/services/settings"
 
 const PRIVACY_VERSION = "draft-1"
+
+// Resend's test inbox only: lets E2E cleanup find accounts created through public signup.
+const registrationPreferences = (email: string) => (isE2eEmail(email) ? { e2e: true } : {})
 
 const assertConsent = (accepted: boolean) => {
   if (!accepted) {
@@ -117,6 +121,7 @@ export const registerStudent = async (input: {
       email,
       privacyNoticeVersion: PRIVACY_VERSION,
       privacyAcceptedAt: new Date(),
+      preferences: registrationPreferences(email),
     })
     .returning()
   await writeAudit({
@@ -183,6 +188,7 @@ export const registerEmployer = async (input: {
       organisationId: organisation.id,
       privacyNoticeVersion: PRIVACY_VERSION,
       privacyAcceptedAt: new Date(),
+      preferences: registrationPreferences(email),
     })
     .returning()
   await db.insert(employerProfiles).values({
