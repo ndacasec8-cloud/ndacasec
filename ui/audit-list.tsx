@@ -78,7 +78,7 @@ export const AuditList = ({
             <p className="break-words text-sm text-gray-700">
               {entry.record.type}:{" "}
               {entry.record.href ? (
-                <Link href={entry.record.href} className="inline-block py-1 font-medium text-[var(--color-primary)] underline">
+                <Link href={entry.record.href} className="inline-flex min-h-11 items-center font-medium text-[var(--color-primary)] underline">
                   {entry.record.name}
                 </Link>
               ) : (

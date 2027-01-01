@@ -21,7 +21,8 @@ const PATH = "/admin/users"
 const WIDE = "hidden md:table-cell"
 
 export default async function AdminUsersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  await requirePagePermission("users.manage")
+  const session = await requirePagePermission("users.manage")
+  const mayChangeRoles = session.permissions.includes("roles.manage")
   const params = await searchParams
   const filters = {
     query: textParam(params, "query"),
@@ -44,7 +45,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
           </Button>
         }
       >
-        Everyone with an account. Open a person to see their details, stop or restore their access, or change their role.
+        Everyone with an account. Open a person to see their details and to stop or restore their access{mayChangeRoles ? ", or to change their role" : ""}.
       </PageIntro>
       <FilterBar path={PATH} filtered={filtered}>
         <Field id="query" label="Find a person">
