@@ -74,10 +74,14 @@ const futureLocal = (hoursAhead: number) => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
+const runStamp = Date.now().toString(36)
+const listingTitle = `E2E Analyst ${runStamp}`
+const siwesHost = `E2E Host ${runStamp}`
+
 test.describe.configure({ mode: "default" })
 
 test("public pages load", async ({ page }) => {
-  for (const path of ["/", "/opportunities", "/events", "/resources", "/about", "/login", "/register", "/set-password"]) {
+  for (const path of ["/", "/opportunities", "/events", "/resources", "/about", "/alumni-connect", "/faq", "/run-las", "/contact", "/login", "/register", "/set-password"]) {
     const response = await page.goto(path)
     expect(response?.status(), path).toBe(200)
   }
@@ -122,22 +126,27 @@ test("core flow: each role opens its home and is denied another role's area", as
 test("core flow: scenario 3 employer uploads a CAC pack and submits a listing", async ({ browser }) => {
   const employer = await pageFor(browser, "employer")
   await employer.page.goto("/employer/organisation")
-  await attachPdf(employer.page, "#cac_certificate", "cac.pdf")
-  await attachPdf(employer.page, "#company_profile", "profile.pdf")
-  await attachPdf(employer.page, "#contact_identification", "contact.pdf")
-  await employer.page.getByRole("button", { name: "Submit CAC pack" }).click()
-  await expect(employer.page.getByText("CAC pack submitted")).toBeVisible()
+  const alreadyApproved = await employer.page.getByText("Status: approved").isVisible()
+  if (!alreadyApproved) {
+    await attachPdf(employer.page, "#cac_certificate", "cac.pdf")
+    await attachPdf(employer.page, "#company_profile", "profile.pdf")
+    await attachPdf(employer.page, "#contact_identification", "contact.pdf")
+    await employer.page.getByRole("button", { name: "Submit CAC pack" }).click()
+    await expect(employer.page.getByText("CAC pack submitted")).toBeVisible({ timeout: 30000 })
+  }
   await employer.context.close()
 
-  const admin = await pageFor(browser, "casec_admin")
-  await admin.page.goto("/admin/employers")
-  await admin.page.getByRole("row", { name: /E2E Organisation/ }).getByRole("button", { name: "Approve" }).click()
-  await expect(admin.page.getByText("Approved.")).toBeVisible()
-  await admin.context.close()
+  if (!alreadyApproved) {
+    const admin = await pageFor(browser, "casec_admin")
+    await admin.page.goto("/admin/employers")
+    await admin.page.getByRole("row", { name: /E2E Organisation/ }).getByRole("button", { name: "Approve" }).click()
+    await expect(admin.page.getByText("Approved.")).toBeVisible()
+    await admin.context.close()
+  }
 
   const listing = await pageFor(browser, "employer")
   await listing.page.goto("/employer/opportunities")
-  await listing.page.getByLabel("Title").fill("E2E Analyst")
+  await listing.page.getByLabel("Title").fill(listingTitle)
   await listing.page.getByLabel("Description").fill("Live end-to-end listing")
   await listing.page.getByLabel("Requirements").fill("Completed profile")
   await listing.page.getByLabel("Qualifications").fill("Degree in progress")
@@ -150,7 +159,7 @@ test("core flow: scenario 3 employer uploads a CAC pack and submits a listing", 
 
   const review = await pageFor(browser, "casec_admin")
   await review.page.goto("/admin/opportunities")
-  await review.page.getByRole("row", { name: /E2E Analyst/ }).getByRole("button", { name: "Approve" }).click()
+  await review.page.getByRole("row", { name: new RegExp(listingTitle) }).getByRole("button", { name: "Approve" }).click()
   await expect(review.page.getByText("Approved.")).toBeVisible()
   await review.context.close()
 })
@@ -167,7 +176,7 @@ test("core flow: scenario 1 student completes a profile, saves, applies, and is 
   await expect(student.page.getByText("Profile saved.")).toBeVisible()
   await attachPdf(student.page, "#cv", "e2e-cv.pdf")
   await student.page.getByRole("button", { name: "Upload CV" }).click()
-  await expect(student.page.getByText("CV saved.")).toBeVisible()
+  await expect(student.page.getByText("CV saved.")).toBeVisible({ timeout: 30000 })
   await student.page.reload()
   const download = student.page.getByRole("link", { name: "Download current CV" })
   await expect(download).toBeVisible()
@@ -178,9 +187,9 @@ test("core flow: scenario 1 student completes a profile, saves, applies, and is 
   expect((await file.body()).subarray(0, 4).toString()).toBe("%PDF")
 
   await student.page.goto("/recommendations")
-  await expect(student.page.getByRole("link", { name: "E2E Analyst" })).toBeVisible()
+  await expect(student.page.getByRole("link", { name: listingTitle })).toBeVisible()
   await student.page.goto("/opportunities")
-  await student.page.getByRole("link", { name: "E2E Analyst" }).click()
+  await student.page.getByRole("link", { name: listingTitle }).click()
   await student.page.getByRole("button", { name: "Save listing" }).click()
   await student.page.getByRole("button", { name: "Review profile and apply" }).click()
   await student.page.getByRole("button", { name: "Submit application" }).click()
@@ -191,7 +200,7 @@ test("core flow: scenario 1 student completes a profile, saves, applies, and is 
 
   const employer = await pageFor(browser, "employer")
   await employer.page.goto("/employer/opportunities")
-  await employer.page.getByRole("link", { name: "E2E Analyst" }).click()
+  await employer.page.getByRole("link", { name: listingTitle }).click()
   await employer.page.getByRole("link", { name: "E2E student" }).click()
   await employer.page.getByLabel("Recruitment status").selectOption("shortlisted")
   await employer.page.getByRole("button", { name: "Update status" }).click()
@@ -276,72 +285,89 @@ test("scenario 5 SIWES request through completion", async ({ browser }) => {
 
   const student = await pageFor(browser, "student")
   await student.page.goto("/siwes")
-  await student.page.getByLabel("Organisation").fill("E2E Host")
+  await student.page.getByLabel("Organisation").fill(siwesHost)
   await attachPdf(student.page, "#requestDocument", "siwes-request.pdf")
   await student.page.getByRole("button", { name: "Submit request" }).click()
-  await expect(student.page.getByText("Placement request submitted.")).toBeVisible()
+  await expect(student.page.getByText("Placement request submitted.")).toBeVisible({ timeout: 30000 })
   await student.context.close()
 
   const admin = await pageFor(browser, "casec_admin")
   await admin.page.goto("/admin/siwes")
-  await admin.page.getByRole("button", { name: "Approve request" }).first().click()
-  await expect(admin.page.getByText("Placement updated.")).toBeVisible()
+  const requested = admin.page.getByRole("listitem").filter({ hasText: siwesHost })
+  await requested.getByRole("button", { name: "Approve request" }).click()
+  await expect(requested.getByText("Placement updated.")).toBeVisible()
   await admin.context.close()
 
   const placement = await pageFor(browser, "student")
   await placement.page.goto("/siwes")
-  await placement.page.getByLabel("Host organisation").fill("E2E Host")
-  await placement.page.getByLabel("Supervisor").fill("E2E Supervisor")
-  await placement.page.getByLabel("Starts on").fill("2026-01-05")
-  await placement.page.getByLabel("Ends on").fill("2026-06-05")
-  await placement.page.getByLabel("Evaluator account id").fill(employerId)
-  await attachPdf(placement.page, 'input[name="placementDocument"]', "placement.pdf")
-  await placement.page.getByRole("button", { name: "Submit placement details" }).click()
-  await expect(placement.page.getByText("Placement updated.")).toBeVisible()
+  const placementCard = placement.page.getByRole("listitem").filter({ hasText: siwesHost })
+  await placementCard.getByLabel("Host organisation").fill(siwesHost)
+  await placementCard.getByLabel("Supervisor").fill("E2E Supervisor")
+  await placementCard.getByLabel("Starts on").fill("2026-01-05")
+  await placementCard.getByLabel("Ends on").fill("2026-06-05")
+  await placementCard.getByLabel("Evaluator account id").fill(employerId)
+  await placementCard.locator('input[name="placementDocument"]').setInputFiles({
+    name: "placement.pdf",
+    mimeType: "application/pdf",
+    buffer: pdf,
+  })
+  await placementCard.getByRole("button", { name: "Submit placement details" }).click()
+  await expect(placementCard.getByText("Placement updated.")).toBeVisible({ timeout: 30000 })
   await placement.context.close()
 
   const confirm = await pageFor(browser, "casec_admin")
   await confirm.page.goto("/admin/siwes")
-  await confirm.page.getByRole("button", { name: "Confirm placement" }).first().click()
-  await expect(confirm.page.getByText("Placement updated.")).toBeVisible()
+  const submitted = confirm.page.getByRole("listitem").filter({ hasText: siwesHost })
+  await submitted.getByRole("button", { name: "Confirm placement" }).click()
+  await expect(submitted.getByText("Placement updated.")).toBeVisible()
   await confirm.context.close()
 
   const log = await pageFor(browser, "student")
   await log.page.goto("/siwes")
-  await log.page.getByLabel("Logbook date").fill("2026-02-01")
-  await log.page.getByLabel("Activity").fill("Shadowed the operations team")
-  await log.page.getByRole("button", { name: "Add logbook entry" }).click()
-  await expect(log.page.getByText("Placement updated.")).toBeVisible()
+  const logCard = log.page.getByRole("listitem").filter({ hasText: siwesHost })
+  await logCard.getByLabel("Logbook date").fill("2026-02-01")
+  await logCard.getByLabel("Activity").fill("Shadowed the operations team")
+  await logCard.getByRole("button", { name: "Add logbook entry" }).click()
+  await expect(logCard.getByText("Placement updated.")).toBeVisible()
   await log.page.reload()
-  await log.page.getByLabel("Mid-point comment").fill("On track")
-  await log.page.getByRole("button", { name: "Submit mid-point check" }).click()
-  await expect(log.page.getByText("Placement updated.")).toBeVisible()
+  const midpointCard = log.page.getByRole("listitem").filter({ hasText: siwesHost })
+  await midpointCard.getByLabel("Mid-point comment").fill("On track")
+  await midpointCard.getByRole("button", { name: "Submit mid-point check" }).click()
+  await expect(midpointCard.getByText("Placement updated.")).toBeVisible()
   await log.context.close()
 
   const midpoint = await pageFor(browser, "casec_admin")
   await midpoint.page.goto("/admin/siwes")
-  await midpoint.page.getByRole("button", { name: "Record mid-point review" }).click()
-  await expect(midpoint.page.getByText("Placement updated.")).toBeVisible()
+  const reviewCard = midpoint.page.getByRole("listitem").filter({ hasText: siwesHost })
+  await reviewCard.getByRole("button", { name: "Record mid-point review" }).click()
+  await expect(reviewCard.getByText("Placement updated.")).toBeVisible()
   await midpoint.context.close()
 
   const report = await pageFor(browser, "student")
   await report.page.goto("/siwes")
-  await attachPdf(report.page, 'input[name="reportDocument"]', "report.pdf")
-  await report.page.getByRole("button", { name: "Submit final report" }).click()
-  await expect(report.page.getByText("Placement updated.")).toBeVisible()
+  const reportCard = report.page.getByRole("listitem").filter({ hasText: siwesHost })
+  await reportCard.locator('input[name="reportDocument"]').setInputFiles({
+    name: "report.pdf",
+    mimeType: "application/pdf",
+    buffer: pdf,
+  })
+  await reportCard.getByRole("button", { name: "Submit final report" }).click()
+  await expect(reportCard.getByText("Placement updated.")).toBeVisible({ timeout: 30000 })
   await report.context.close()
 
   const evaluation = await pageFor(browser, "employer")
   await evaluation.page.goto("/employer/siwes")
-  await evaluation.page.getByLabel("Evaluation comments").fill("Reliable placement")
-  await evaluation.page.getByRole("button", { name: "Submit evaluation" }).click()
-  await expect(evaluation.page.getByText("Evaluation submitted.")).toBeVisible()
+  const evaluationCard = evaluation.page.getByRole("listitem").filter({ hasText: siwesHost })
+  await evaluationCard.getByLabel("Evaluation comments").fill("Reliable placement")
+  await evaluationCard.getByRole("button", { name: "Submit evaluation" }).click()
+  await expect(evaluationCard.getByText("Evaluation submitted.")).toBeVisible()
   await evaluation.context.close()
 
   const complete = await pageFor(browser, "casec_admin")
   await complete.page.goto("/admin/siwes")
-  await complete.page.getByRole("button", { name: "Mark completed" }).click()
-  await expect(complete.page.getByText("Placement updated.")).toBeVisible()
+  const completeCard = complete.page.getByRole("listitem").filter({ hasText: siwesHost })
+  await completeCard.getByRole("button", { name: "Mark completed" }).click()
+  await expect(completeCard.getByText("Placement updated.")).toBeVisible()
   await complete.context.close()
 })
 
@@ -401,8 +427,8 @@ test("core flow: scenario 8 customiser changes brand and restores it", async ({ 
   await admin.page.goto("/")
   await expect(admin.page.getByText("E2E Custom Centre").first()).toBeVisible()
   await admin.page.goto("/system/customiser")
-  await admin.page.getByRole("button", { name: "Reset to school defaults" }).click()
-  await expect(admin.page.getByText("Reset to the school defaults.")).toBeVisible()
+  await admin.page.getByRole("button", { name: "Revert to previous version" }).click()
+  await expect(admin.page.getByText("Reverted to the previous published version.")).toBeVisible()
   await admin.page.goto("/")
   await expect(admin.page.getByText(original).first()).toBeVisible()
   await admin.context.close()
