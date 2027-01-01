@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm"
+import { and, desc, eq, ne, sql } from "drizzle-orm"
 import { getDb } from "@/server/db/client"
 import {
   accounts,
@@ -24,7 +24,7 @@ export const getAdminDashboard = async (actor: PortalAccount) => {
     const [{ count }] = await db
       .select({ count: sql<number>`count(*)` })
       .from(accounts)
-      .where(eq(accounts.role, role))
+      .where(and(eq(accounts.role, role), ne(accounts.status, "retired")))
     return Number(count)
   }
   const students = await countRole("student")

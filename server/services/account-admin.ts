@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, or, sql } from "drizzle-orm"
+import { and, desc, eq, ilike, ne, or, sql } from "drizzle-orm"
 import { getDb } from "@/server/db/client"
 import { accounts, sessions } from "@/server/db/schema"
 import { writeAudit } from "@/server/services/audit"
@@ -73,7 +73,7 @@ export const searchAccounts = async (input: {
   const page = Math.max(1, input.page ?? 1)
   const pageSize = Math.min(50, Math.max(1, input.pageSize ?? 20))
   const db = getDb()
-  const filters = []
+  const filters = [ne(accounts.status, "retired")]
   if (input.role && isRole(input.role)) {
     filters.push(eq(accounts.role, input.role))
   }
@@ -82,13 +82,12 @@ export const searchAccounts = async (input: {
   }
   if (input.query?.trim()) {
     const term = `%${input.query.trim()}%`
-    filters.push(
-      or(
-        ilike(accounts.fullName, term),
-        ilike(accounts.email, term),
-        ilike(accounts.matricNumber, term),
-      ),
+    const queryFilter = or(
+      ilike(accounts.fullName, term),
+      ilike(accounts.email, term),
+      ilike(accounts.matricNumber, term),
     )
+    if (queryFilter) filters.push(queryFilter)
   }
   const where = filters.length > 0 ? and(...filters) : undefined
   const rows = await db

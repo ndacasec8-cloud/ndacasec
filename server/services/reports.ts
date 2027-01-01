@@ -63,6 +63,7 @@ export const buildReport = async (
     const people = await db.select().from(accounts)
     rows = people
       .filter((row) => row.role === "student" || row.role === "alumni")
+      .filter((row) => row.status !== "retired")
       .filter((row) => !filters.department || row.department === filters.department)
       .filter((row) => !filters.status || row.status === filters.status)
       .map((row) => ({

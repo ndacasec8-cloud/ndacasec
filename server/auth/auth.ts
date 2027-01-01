@@ -132,7 +132,12 @@ export const auth = betterAuth({
         const email = String(ctx.body?.email ?? "")
         await assertNotLocked(email)
         const account = await getAccountByEmail(email)
-        if (account && (account.status === "suspended" || account.status === "deactivated")) {
+        if (
+          account &&
+          (account.status === "suspended" ||
+            account.status === "deactivated" ||
+            account.status === "retired")
+        ) {
           throw new APIError("FORBIDDEN", {
             message: "This account cannot sign in.",
           })

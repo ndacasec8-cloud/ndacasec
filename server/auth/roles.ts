@@ -16,6 +16,7 @@ export const ACCOUNT_STATUSES = [
   "rejected",
   "suspended",
   "deactivated",
+  "retired",
 ] as const
 
 export type AccountStatus = (typeof ACCOUNT_STATUSES)[number]
