@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm"
 import { beforeEach, describe, expect, it } from "vitest"
 import { GET as getAdminProfiles } from "@/app/api/admin/profiles/route"
 import { GET as downloadFile } from "@/app/api/files/[id]/download/route"
@@ -13,7 +14,9 @@ import {
   searchProfiles,
   updateProfile,
 } from "@/server/services/profiles"
-import { attachStudentPack } from "@/test/profile-pack"
+import { getDb } from "@/server/db/client"
+import { verificationCases } from "@/server/db/schema"
+import { attachPackDocument, attachStudentPack } from "@/test/profile-pack"
 import { anonymousHeaders, signInHeaders } from "@/test/auth-headers"
 import { resetKernelTables } from "@/test/helpers"
 
@@ -106,7 +109,50 @@ describe("P3 profiles", () => {
     const complete = await getOwnProfile(filledAccount)
     expect(complete.missing).toEqual([])
     expect(complete.completeness).toBe(100)
+    expect(complete.checklist.every((item) => item.done)).toBe(true)
     expect(steps[0]?.completeness).toBeLessThan(steps[1]?.completeness ?? 0)
+  })
+
+  it("FR-PRO-11: graduated students need graduation year and graduate documents", async () => {
+    const student = await createPortalUser({
+      email: "graduate-profile@example.edu",
+      password: PASSWORD,
+      fullName: "Graduate",
+      role: "student",
+    })
+    await updateProfile(student, {
+      academicStatus: "graduated",
+      phone: "0800",
+      programme: "BSc",
+      department: "Computing",
+      qualification: "BSc",
+      matricNumber: "NDA333",
+      skills: ["SQL"],
+      careerObjectives: "Work.",
+    })
+    const pending = await getOwnProfile(student)
+    expect(pending.missing).toEqual(expect.arrayContaining(["graduationYear", "graduation_proof"]))
+    expect(pending.missing).not.toContain("level")
+    expect(pending.missing).not.toContain("student_id")
+    expect(pending.checklist.map((item) => item.key)).toEqual(
+      expect.arrayContaining(["graduationYear", "graduation_proof", "passport_photo", "cv"]),
+    )
+    const proofId = await attachPackDocument(student, "graduation_proof")
+    const db = getDb()
+    const [verification] = await db
+      .select()
+      .from(verificationCases)
+      .where(eq(verificationCases.accountId, student.id))
+    expect(verification).toMatchObject({
+      kind: "alumni",
+      status: "pending",
+      evidenceDocumentId: proofId,
+    })
+
+    await updateProfile(student, { graduationYear: 2020 })
+    const returned = await updateProfile(student, { academicStatus: "current_student" })
+    expect(returned.graduationYear).toBeNull()
+    expect(returned.checklist.map((item) => item.key)).toContain("level")
   })
 
   it("FR-PRO-03: rejects a department outside the overlay and CGPA beyond the grading scale", async () => {

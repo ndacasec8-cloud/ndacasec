@@ -24,6 +24,11 @@ export const LoginForm = () => {
       setPending(false)
       const message = result.error.message ?? "Sign-in failed. Check your email and password."
       if (/verif/i.test(message)) {
+        await fetch("/api/otp/resend", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ email }),
+        }).catch(() => undefined)
         window.location.assign(`/verify-email?email=${encodeURIComponent(email)}`)
         return
       }

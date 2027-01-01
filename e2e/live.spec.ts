@@ -72,6 +72,34 @@ const attachPdf = async (page: Page, selector: string, name: string) => {
   })
 }
 
+const saveSections = async (page: Page, path: string, count: number) => {
+  for (let index = 0; index < count; index += 1) {
+    const [response] = await Promise.all([
+      page.waitForResponse((row) => row.url().endsWith(path) && row.request().method() === "PATCH"),
+      page.getByRole("button", { name: "Save", exact: true }).nth(index).click(),
+    ])
+    expect(response.status()).toBe(200)
+  }
+}
+
+const uploadDocument = async (page: Page, path: string, kind: string, name: string) => {
+  const input = page.locator(`#${kind}`)
+  const image = name.endsWith(".png")
+  await input.setInputFiles({
+    name,
+    mimeType: image ? "image/png" : "application/pdf",
+    buffer: image ? png : pdf,
+  })
+  const [response] = await Promise.all([
+    page.waitForResponse((row) => row.url().endsWith(path) && row.request().method() === "POST", {
+      timeout: 30000,
+    }),
+    page.locator("form").filter({ has: input }).getByRole("button").click(),
+  ])
+  expect(response.status()).toBe(200)
+  await expect(page.getByRole("link", { name })).toBeVisible()
+}
+
 const futureLocal = (hoursAhead: number) => {
   const date = new Date(Date.now() + hoursAhead * 60 * 60 * 1000)
   const pad = (value: number) => String(value).padStart(2, "0")
@@ -118,6 +146,23 @@ test("public self-registration is accepted for a fresh test address", async ({ p
   await expect(page.getByRole("heading", { name: "Complete your profile" })).toBeVisible()
 })
 
+test("public employer signup verifies by code and reaches the organisation checklist", async ({ page }) => {
+  const email = `delivered+e2e-employer-reg-${Date.now()}@resend.dev`
+  await page.goto("/register")
+  await page.getByRole("tab", { name: "Employer" }).click()
+  await page.getByLabel("Organisation name").fill("E2E Registration Organisation")
+  await page.getByLabel("Email").fill(email)
+  await page.getByLabel("Phone number").fill("08031234567")
+  await page.getByRole("textbox", { name: "Password" }).fill("E2eRegister#9a")
+  await page.getByLabel(/privacy notice/i).check()
+  await page.getByRole("button", { name: "Create account" }).click()
+  await page.getByLabel("Verification code").fill(await readOtp(email))
+  await page.getByRole("button", { name: "Verify email" }).click()
+  await expect(page.getByRole("heading", { name: "Complete your profile" })).toBeVisible()
+  await expect(page.getByLabel("Phone number")).toHaveValue("+2348031234567")
+  await expect(page.getByRole("button", { name: "Submit for approval" })).toBeDisabled()
+})
+
 test("core flow: each role opens its home and is denied another role's area", async ({ browser }) => {
   const homes: Record<string, string> = {
     student: "/student",
@@ -150,13 +195,12 @@ test("core flow: scenario 3 employer uploads a CAC pack and submits a listing", 
     await employer.page.getByLabel("Phone number").fill("08031234567")
     await employer.page.getByLabel("Industry").fill("ICT")
     await employer.page.getByLabel("Address").fill("Abuja")
-    await employer.page.getByRole("button", { name: "Save organisation details" }).click()
-    await expect(employer.page.getByText("Organisation details saved.")).toBeVisible()
-    await attachPdf(employer.page, "#cac_certificate", "cac.pdf")
-    await attachPdf(employer.page, "#company_profile", "profile.pdf")
-    await attachPdf(employer.page, "#contact_identification", "contact.pdf")
+    await saveSections(employer.page, "/api/employer/organisation", 2)
+    await uploadDocument(employer.page, "/api/employer/organisation", "cac_certificate", "cac.pdf")
+    await uploadDocument(employer.page, "/api/employer/organisation", "company_profile", "profile.pdf")
+    await uploadDocument(employer.page, "/api/employer/organisation", "contact_identification", "contact.pdf")
     await employer.page.getByRole("button", { name: "Submit for approval" }).click()
-    await expect(employer.page.getByText("Submitted for centre approval.")).toBeVisible({ timeout: 30000 })
+    await expect(employer.page.getByText(/^Pending approval/)).toBeVisible({ timeout: 30000 })
   }
   await employer.context.close()
 
@@ -192,28 +236,21 @@ test("core flow: scenario 1 student completes a profile, saves, applies, and is 
   const student = await pageFor(browser, "student")
   await student.page.goto("/student/complete-profile")
   await student.page.getByLabel("Phone").fill("08000000000")
+  await student.page.getByLabel("Address").fill("Kaduna")
+  await student.page.getByLabel("Department").selectOption({ index: 1 })
+  await student.page.getByLabel("Level").selectOption({ index: 1 })
   await student.page.getByLabel("Programme").fill("Computer Science")
   await student.page.getByLabel("Qualification").fill("BSc")
   await student.page.getByLabel("Matric number").fill(`E2E${runStamp}STU`.slice(0, 20))
   await student.page.getByLabel("Skills").fill("Analysis, Communication")
   await student.page.getByLabel("Career objectives").fill("Graduate analyst role")
-  await student.page.getByRole("button", { name: "Save profile" }).click()
-  await expect(student.page.getByText("Profile saved.")).toBeVisible()
-  await attachPdf(student.page, "#cv", "e2e-cv.pdf")
-  await student.page.getByRole("button", { name: "Upload CV" }).click()
-  await expect(student.page.getByText("Document saved.")).toBeVisible({ timeout: 30000 })
-  await student.page.locator("#passport_photo").setInputFiles({
-    name: "photo.png",
-    mimeType: "image/png",
-    buffer: png,
-  })
-  await student.page.getByRole("button", { name: "Upload passport photo" }).click()
-  await expect(student.page.getByText("Document saved.")).toBeVisible({ timeout: 30000 })
-  await attachPdf(student.page, "#student_id", "student-id.pdf")
-  await student.page.getByRole("button", { name: "Upload student ID" }).click()
-  await expect(student.page.getByText("Document saved.")).toBeVisible({ timeout: 30000 })
+  await saveSections(student.page, "/api/profile", 3)
+  await uploadDocument(student.page, "/api/profile/documents", "cv", "e2e-cv.pdf")
+  await uploadDocument(student.page, "/api/profile/documents", "passport_photo", "photo.png")
+  await uploadDocument(student.page, "/api/profile/documents", "student_id", "student-id.pdf")
+  await expect(student.page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "100")
   await student.page.reload()
-  const download = student.page.getByRole("link", { name: "Download current CV" })
+  const download = student.page.getByRole("link", { name: "e2e-cv.pdf" })
   await expect(download).toBeVisible()
   const href = await download.getAttribute("href")
   expect(href).toMatch(/^\/api\/files\/.+\/content$/)
@@ -423,24 +460,14 @@ test("scenario 6 alumni directory, mentoring, and outcome window", async ({ brow
   await alumni.page.goto("/alumni/complete-profile")
   await alumni.page.getByLabel("Phone").fill("08000000001")
   await alumni.page.getByLabel("Programme").fill("Computer Science")
+  await alumni.page.getByLabel("Department").selectOption({ index: 1 })
   await alumni.page.getByLabel("Qualification").fill("BSc")
   await alumni.page.getByLabel("Skills").fill("Mentoring")
   await alumni.page.getByLabel("Career objectives").fill("Support current students")
-  await alumni.page.getByRole("button", { name: "Save profile" }).click()
-  await expect(alumni.page.getByText("Profile saved.")).toBeVisible()
-  await attachPdf(alumni.page, "#cv", "alumni-cv.pdf")
-  await alumni.page.getByRole("button", { name: "Upload CV" }).click()
-  await expect(alumni.page.getByText("Document saved.")).toBeVisible({ timeout: 30000 })
-  await alumni.page.locator("#passport_photo").setInputFiles({
-    name: "photo.png",
-    mimeType: "image/png",
-    buffer: png,
-  })
-  await alumni.page.getByRole("button", { name: "Upload passport photo" }).click()
-  await expect(alumni.page.getByText("Document saved.")).toBeVisible({ timeout: 30000 })
-  await attachPdf(alumni.page, "#graduation_proof", "certificate.pdf")
-  await alumni.page.getByRole("button", { name: "Upload graduation proof" }).click()
-  await expect(alumni.page.getByText("Document saved.")).toBeVisible({ timeout: 30000 })
+  await saveSections(alumni.page, "/api/profile", 3)
+  await uploadDocument(alumni.page, "/api/profile/documents", "cv", "alumni-cv.pdf")
+  await uploadDocument(alumni.page, "/api/profile/documents", "passport_photo", "photo.png")
+  await uploadDocument(alumni.page, "/api/profile/documents", "graduation_proof", "certificate.pdf")
   await alumni.page.goto("/directory")
   await alumni.page.getByRole("button", { name: "Save directory preference" }).click()
   await expect(alumni.page.getByText("Directory preference saved.")).toBeVisible()

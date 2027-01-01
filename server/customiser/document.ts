@@ -143,6 +143,36 @@ export type OverlayDocument = {
     logoSrc: string
   }
   legal: typeof schoolConfig.legal
+  profile: {
+    completeTitle: string
+    personalSection: string
+    academicSection: string
+    careerSection: string
+    documentsSection: string
+    organisationSection: string
+    contactSection: string
+    submitSection: string
+    submitHelp: string
+    submitDisabled: string
+    pendingBanner: string
+    graduateNote: string
+    save: string
+    uploaded: string
+    notUploaded: string
+    replace: string
+    upload: string
+    intro: string
+    progressLabel: string
+    complete: string
+    incomplete: string
+    currentStudent: string
+    graduated: string
+    selectPrompt: string
+    listHint: string
+    cgpaHint: string
+    rejectedBanner: string
+    labels: Record<string, string>
+  }
 }
 
 const roles: Role[] = [
@@ -284,6 +314,63 @@ export const defaultOverlayDocument = (): OverlayDocument => ({
     logoSrc: schoolConfig.logoSrc,
   },
   legal: { ...schoolConfig.legal },
+  profile: {
+    completeTitle: "Complete your profile",
+    personalSection: "Personal",
+    academicSection: "Academic",
+    careerSection: "Career",
+    documentsSection: "Documents",
+    organisationSection: "Organisation details",
+    contactSection: "Contact",
+    submitSection: "Submit for approval",
+    submitHelp: "Submit when every required field and document is complete. The centre reviews the pack before listings can be published.",
+    submitDisabled: "Submit stays closed until the checklist reaches 100%.",
+    pendingBanner: "Pending approval. Listings stay closed until the centre approves this organisation.",
+    graduateNote: "Graduates are verified as alumni. Upload a certificate or statement of result.",
+    save: "Save",
+    uploaded: "Uploaded",
+    notUploaded: "Not uploaded",
+    replace: "Replace",
+    upload: "Upload",
+    intro: "Finish every item on the checklist to unlock the portal.",
+    progressLabel: "Profile completeness",
+    complete: "Complete",
+    incomplete: "Not complete",
+    currentStudent: "Current student",
+    graduated: "Graduated",
+    selectPrompt: "Select an option",
+    listHint: "Separate items with commas.",
+    cgpaHint: "Optional. Used for eligibility when present.",
+    rejectedBanner: "This organisation was not approved. Update the details and submit again.",
+    labels: {
+      academicStatus: "Academic status",
+      phone: "Phone",
+      phoneNumber: "Phone number",
+      interests: "Interests",
+      biography: "Biography",
+      address: "Address",
+      programme: "Programme",
+      department: "Department",
+      level: "Level",
+      qualification: "Qualification",
+      matricNumber: "Matric number",
+      cgpa: "CGPA",
+      careerObjectives: "Career objectives",
+      skills: "Skills",
+      graduationYear: "Graduation year",
+      passport_photo: "Passport photograph",
+      cv: "CV",
+      student_id: "Student ID",
+      graduation_proof: "Certificate or statement of result",
+      name: "Organisation name",
+      cacNumber: "CAC number",
+      contactPerson: "Contact person",
+      industry: "Industry",
+      cac_certificate: "CAC certificate",
+      company_profile: "Company profile",
+      contact_identification: "Contact identification",
+    },
+  },
 })
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

@@ -1,6 +1,11 @@
-import { eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 import { getDb } from "@/server/db/client"
-import { accounts, studentProfiles } from "@/server/db/schema"
+import {
+  accounts,
+  profileDocuments,
+  studentProfiles,
+  verificationCases,
+} from "@/server/db/schema"
 import { getAccountById } from "@/server/services/accounts"
 import { convertStudentToAlumni } from "@/server/services/alumni-campus"
 import { writeAudit } from "@/server/services/audit"
@@ -39,6 +44,15 @@ export const classifyStudentFromProfile = async (accountId: string) => {
 
   const refreshed = (await getAccountById(accountId)) ?? account
   if (!isGraduatedProfile(profile)) {
+    await db
+      .delete(verificationCases)
+      .where(
+        and(
+          eq(verificationCases.accountId, accountId),
+          eq(verificationCases.kind, "alumni"),
+          eq(verificationCases.status, "pending"),
+        ),
+      )
     if (refreshed.status === "unverified" || refreshed.status === "pending_verification") {
       await applyVerificationAfterEmail(refreshed)
     }
@@ -83,14 +97,26 @@ export const classifyStudentFromProfile = async (accountId: string) => {
     .update(accounts)
     .set({ status: "pending_verification", updatedAt: new Date() })
     .where(eq(accounts.id, refreshed.id))
-  const { verificationCases } = await import("@/server/db/schema")
+  const [proof] = await db
+    .select({ documentId: profileDocuments.documentId })
+    .from(profileDocuments)
+    .where(
+      and(
+        eq(profileDocuments.accountId, refreshed.id),
+        eq(profileDocuments.kind, "graduation_proof"),
+      ),
+    )
+  const pendingCase = {
+    kind: "alumni",
+    status: "pending",
+    ...(proof ? { evidenceDocumentId: proof.documentId } : {}),
+  }
   await db
     .insert(verificationCases)
-    .values({
-      accountId: refreshed.id,
-      kind: "alumni",
-      status: "pending",
+    .values({ accountId: refreshed.id, ...pendingCase })
+    .onConflictDoUpdate({
+      target: verificationCases.accountId,
+      set: { ...pendingCase, reason: null, updatedAt: new Date() },
     })
-    .onConflictDoNothing()
   return getAccountById(accountId)
 }

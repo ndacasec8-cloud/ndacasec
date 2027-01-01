@@ -13,3 +13,4 @@ var/backups/
 .DS_Store
 .railway/
 var/
+test-results/

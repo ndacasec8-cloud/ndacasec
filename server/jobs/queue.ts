@@ -51,11 +51,15 @@ export const claimDueJobs = async (limit = 10) => {
   return claimed
 }
 
+const scrubbedPayload = sql`case when ${notificationJobs.payload} ->> 'sensitive' = 'true'
+  then jsonb_build_object('to', ${notificationJobs.payload} -> 'to', 'title', ${notificationJobs.payload} -> 'title', 'scrubbed', true)
+  else ${notificationJobs.payload} end`
+
 export const completeJob = async (id: string) => {
   const db = getDb()
   await db
     .update(notificationJobs)
-    .set({ status: "completed", lastError: null, updatedAt: new Date() })
+    .set({ status: "completed", payload: scrubbedPayload, lastError: null, updatedAt: new Date() })
     .where(eq(notificationJobs.id, id))
 }
 
@@ -68,6 +72,7 @@ export const failJob = async (id: string, error: string, attemptCount: number) =
     .update(notificationJobs)
     .set({
       status,
+      ...(status === "failed" ? { payload: scrubbedPayload } : {}),
       lastError: error.slice(0, 500),
       nextRunAt: next,
       updatedAt: new Date(),

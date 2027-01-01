@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
 import { auth } from "@/server/auth/auth"
 import { getDb } from "@/server/db/client"
 import { emailOtpDispatches, users } from "@/server/db/schema"
@@ -8,6 +8,7 @@ import { homeForAccount } from "@/server/services/onboarding"
 import {
   OTP_COOLDOWN_MS,
   OTP_LOCK_MS,
+  OTP_MAX_ATTEMPTS,
   readE2eOtp,
 } from "@/server/services/otp-store"
 
@@ -62,20 +63,20 @@ export const lockOtp = async (email: string) => {
 const recordOtpFailure = async (email: string) => {
   const db = getDb()
   const normalised = normaliseEmail(email)
-  const row = await dispatchRow(normalised)
-  const failedCount = (row?.failedCount ?? 0) + 1
-  if (failedCount >= 5) {
-    await lockOtp(normalised)
-    return true
-  }
-  await db
+  const [row] = await db
     .insert(emailOtpDispatches)
-    .values({ email: normalised, lastSentAt: new Date(), failedCount })
+    .values({ email: normalised, lastSentAt: new Date(), failedCount: 1 })
     .onConflictDoUpdate({
       target: emailOtpDispatches.email,
-      set: { failedCount, updatedAt: new Date() },
+      set: {
+        failedCount: sql`${emailOtpDispatches.failedCount} + 1`,
+        updatedAt: new Date(),
+      },
     })
-  return false
+    .returning({ failedCount: emailOtpDispatches.failedCount })
+  if ((row?.failedCount ?? 0) < OTP_MAX_ATTEMPTS) return false
+  await lockOtp(normalised)
+  return true
 }
 
 export const sendSignupOtp = async (email: string) => {

@@ -1,22 +1,23 @@
 import { requirePageRole } from "@/server/auth/page-guards"
-import { getSchoolConfig } from "@/server/config/school"
+import { getLiveSchoolConfig, getPublishedDocument } from "@/server/services/overlay"
 import { getOwnProfile } from "@/server/services/profiles"
 import { ProfileForm } from "@/ui/profile-form"
+import { ProfileBanner } from "@/ui/profile-banner"
 import { RoleShell } from "@/ui/role-shell"
 
 export default async function AlumniCompleteProfilePage() {
   const session = await requirePageRole(["alumni"])
-  const school = getSchoolConfig()
+  const school = await getLiveSchoolConfig()
+  const document = await getPublishedDocument()
   const profile = await getOwnProfile(session.account)
   return (
-    <RoleShell title="Complete your profile">
-      <p className="mb-4 text-sm text-gray-600">
-        Finish every required field and document. Completeness is {profile.completeness}%.
-      </p>
+    <RoleShell title={document.profile.completeTitle}>
+      <ProfileBanner title={document.profile.completeTitle} intro={document.profile.intro} />
       <ProfileForm
         role="alumni"
         departments={school.departments}
         levels={school.levels}
+        copy={document.profile}
         initial={profile}
       />
     </RoleShell>

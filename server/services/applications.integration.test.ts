@@ -14,6 +14,7 @@ import { completeUpload, requestDownload, requestUpload } from "@/server/service
 import {
   attachOrganisationDocument,
   reviewEmployer,
+  submitOrganisationForReview,
 } from "@/server/services/employers"
 import {
   createOpportunity,
@@ -721,6 +722,7 @@ describe("P5 applications and recruitment", () => {
       })
       await attachOrganisationDocument(employer, grant.documentId, kind)
     }
+    await submitOrganisationForReview(employer)
     await reviewEmployer({
       organisationId: organisation.id,
       decision: "approved",

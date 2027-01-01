@@ -56,8 +56,14 @@ export const getOrganisationForAccount = async (account: PortalAccount) => {
     throw new Error("Organisation not found")
   }
   const docs = await db
-    .select()
+    .select({
+      id: organisationDocuments.id,
+      kind: organisationDocuments.kind,
+      documentId: organisationDocuments.documentId,
+      filename: documents.originalFilename,
+    })
     .from(organisationDocuments)
+    .innerJoin(documents, eq(documents.id, organisationDocuments.documentId))
     .where(eq(organisationDocuments.organisationId, organisation.id))
   return { organisation, documents: docs }
 }
@@ -106,7 +112,10 @@ export const updateOrganisationProfile = async (
       phone: input.phone ? normaliseNgPhone(input.phone) : organisation.phone,
       industry: input.industry ?? organisation.industry,
       address: input.address ?? organisation.address,
-      status: material && review ? "pending_review" : organisation.status,
+      status:
+        material && review && organisation.status === "approved"
+          ? "pending_review"
+          : organisation.status,
       updatedAt: new Date(),
     })
     .where(eq(organisations.id, organisation.id))
@@ -131,18 +140,19 @@ export const attachOrganisationDocument = async (
   if (!document || document.ownerAccountId !== account.id || document.status !== "ready") {
     throw new Error("Document not found")
   }
-  await db
-    .insert(organisationDocuments)
-    .values({ organisationId: organisation.id, documentId, kind })
-    .onConflictDoNothing()
-  const latest = await getOrganisationForAccount(account)
-  if (
-    (latest.organisation.status === "incomplete" || latest.organisation.status === "rejected") &&
-    employerMissing(latest).length === 0
-  ) {
-    const { submitOrganisationForReview } = await import("@/server/services/employers")
-    await submitOrganisationForReview(account)
-  }
+  await db.transaction(async (tx) => {
+    await tx
+      .delete(organisationDocuments)
+      .where(
+        and(
+          eq(organisationDocuments.organisationId, organisation.id),
+          eq(organisationDocuments.kind, kind),
+        ),
+      )
+    await tx
+      .insert(organisationDocuments)
+      .values({ organisationId: organisation.id, documentId, kind })
+  })
   await writeAudit({
     actorAccountId: account.id,
     actorUserId: account.userId,
@@ -243,6 +253,10 @@ export const getEmployerOnboarding = async (account: PortalAccount) => {
     ...data,
     missing,
     completeness: Math.round(((total - missing.length) / total) * 100),
+    checklist: [
+      ...REQUIRED_FIELDS.map((key) => ({ key, done: !missing.includes(key) })),
+      ...REQUIRED_PACK.map((key) => ({ key, done: !missing.includes(key) })),
+    ],
   }
 }
 

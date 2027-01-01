@@ -1,5 +1,4 @@
 import { and, eq, sql } from "drizzle-orm"
-import { schoolConfig } from "@/school/school.config"
 import { getDb } from "@/server/db/client"
 import {
   accounts,
@@ -16,6 +15,7 @@ import {
   studentDocumentPack,
   type ProfileDocumentKind,
 } from "@/server/services/document-packs"
+import { getLiveSchoolConfig } from "@/server/services/overlay"
 
 export type ProfileInput = {
   phone?: string
@@ -61,6 +61,7 @@ export type ProfileView = {
   cvDocumentId: string | null
   completeness: number
   missing: string[]
+  checklist: { key: string; done: boolean }[]
   documents: { id: string; kind: string; filename: string }[]
 }
 
@@ -108,7 +109,9 @@ const missingItems = (
   for (const field of required) {
     if (field === "skills" && profile.skills.length === 0) missing.push("skills")
     else if (field === "graduationYear" && !profile.graduationYear) missing.push("graduationYear")
-    else if (field === "level" && !profile.level) missing.push("level")
+    else if (field === "level" && profile.academicStatus !== "graduated" && !profile.level) {
+      missing.push("level")
+    }
     else if (field === "academicStatus" && !profile.academicStatus) missing.push("academicStatus")
     else if (
       field !== "skills" &&
@@ -134,15 +137,16 @@ const missingItems = (
 const completenessOf = (missing: string[], total: number) =>
   Math.round(((total - missing.length) / total) * 100)
 
-const assertCampusLists = (input: ProfileInput) => {
-  if (input.department && !schoolConfig.departments.includes(input.department)) {
+const assertCampusLists = async (input: ProfileInput) => {
+  const school = await getLiveSchoolConfig()
+  if (input.department && !school.departments.includes(input.department)) {
     throw new Error("Department is not in the school list")
   }
-  if (input.level && !schoolConfig.levels.includes(input.level)) {
+  if (input.level && !school.levels.includes(input.level)) {
     throw new Error("Level is not in the school list")
   }
   if (input.cgpa != null) {
-    const max = Number(schoolConfig.gradingScale)
+    const max = Number(school.gradingScale)
     if (Number.isNaN(input.cgpa) || input.cgpa < 0 || input.cgpa > max) {
       throw new Error("CGPA is outside the school grading scale")
     }
@@ -242,8 +246,16 @@ export const getProfileForAccount = async (
       profile,
       missingPackItems(graduated ? graduatePack : pack, kinds),
     )
-    const total =
-      REQUIRED_STUDENT.length + (graduated ? 1 : 0) + (graduated ? graduatePack.length : pack.length)
+    const requiredFields = REQUIRED_STUDENT.filter(
+      (field) => !(graduated && field === "level"),
+    )
+    const requiredPack = graduated ? graduatePack : pack
+    const total = requiredFields.length + (graduated ? 1 : 0) + requiredPack.length
+    const checklist = [
+      ...requiredFields.map((key) => ({ key, done: !missing.includes(key) })),
+      ...(graduated ? [{ key: "graduationYear", done: !missing.includes("graduationYear") }] : []),
+      ...requiredPack.map((key) => ({ key, done: !missing.includes(key) })),
+    ]
     return {
       accountId: subject.id,
       role: "student",
@@ -269,6 +281,7 @@ export const getProfileForAccount = async (
       cvDocumentId: profile.cvDocumentId,
       completeness: completenessOf(missing, Math.max(total, missing.length)),
       missing,
+      checklist,
       documents: documentsForAccount,
     }
   }
@@ -307,6 +320,10 @@ export const getProfileForAccount = async (
     cvDocumentId: profile.cvDocumentId,
     completeness: completenessOf(missing, REQUIRED_ALUMNI.length + graduatePack.length),
     missing,
+    checklist: [
+      ...REQUIRED_ALUMNI.map((key) => ({ key, done: !missing.includes(key) })),
+      ...graduatePack.map((key) => ({ key, done: !missing.includes(key) })),
+    ],
     documents: documentsForAccount,
   }
 }
@@ -340,22 +357,26 @@ export const updateProfile = async (
   if (actor.id !== account.id && actor.role !== "casec_admin" && actor.role !== "system_admin") {
     throw new Error("Profile not found")
   }
-  assertCampusLists(input)
+  await assertCampusLists(input)
   await ensureProfile(account)
   const db = getDb()
   const patch = {
-    phone: input.phone,
-    address: input.address,
-    programme: input.programme,
-    department: input.department,
-    qualification: input.qualification,
-    matricNumber: input.matricNumber?.trim().toUpperCase(),
-    cgpa: input.cgpa == null ? input.cgpa : String(input.cgpa),
-    skills: input.skills,
-    interests: input.interests,
-    careerObjectives: input.careerObjectives,
-    biography: input.biography,
-    links: input.links,
+    ...(input.phone !== undefined ? { phone: input.phone } : {}),
+    ...(input.address !== undefined ? { address: input.address } : {}),
+    ...(input.programme !== undefined ? { programme: input.programme } : {}),
+    ...(input.department !== undefined ? { department: input.department } : {}),
+    ...(input.qualification !== undefined ? { qualification: input.qualification } : {}),
+    ...(input.matricNumber !== undefined
+      ? { matricNumber: input.matricNumber.trim().toUpperCase() }
+      : {}),
+    ...(input.cgpa !== undefined
+      ? { cgpa: input.cgpa == null ? null : String(input.cgpa) }
+      : {}),
+    ...(input.skills !== undefined ? { skills: input.skills } : {}),
+    ...(input.interests !== undefined ? { interests: input.interests } : {}),
+    ...(input.careerObjectives !== undefined ? { careerObjectives: input.careerObjectives } : {}),
+    ...(input.biography !== undefined ? { biography: input.biography } : {}),
+    ...(input.links !== undefined ? { links: input.links } : {}),
     updatedAt: new Date(),
   }
   if (account.role === "student") {
@@ -363,9 +384,13 @@ export const updateProfile = async (
       .update(studentProfiles)
       .set({
         ...patch,
-        level: input.level,
-        academicStatus: input.academicStatus,
-        graduationYear: input.graduationYear,
+        ...(input.level !== undefined ? { level: input.level } : {}),
+        ...(input.academicStatus !== undefined ? { academicStatus: input.academicStatus } : {}),
+        ...(input.graduationYear !== undefined
+          ? { graduationYear: input.graduationYear }
+          : input.academicStatus === "current_student"
+            ? { graduationYear: null }
+            : {}),
       })
       .where(eq(studentProfiles.accountId, account.id))
   } else {
@@ -373,8 +398,10 @@ export const updateProfile = async (
       .update(alumniProfiles)
       .set({
         ...patch,
-        graduationYear: input.graduationYear,
-        employmentStatus: input.employmentStatus,
+        ...(input.graduationYear !== undefined ? { graduationYear: input.graduationYear } : {}),
+        ...(input.employmentStatus !== undefined
+          ? { employmentStatus: input.employmentStatus }
+          : {}),
       })
       .where(eq(alumniProfiles.accountId, account.id))
   }
@@ -470,6 +497,10 @@ export const attachProfileDocument = async (input: {
     entityType: "document",
     entityId: document.id,
   })
+  if (input.kind === "graduation_proof" && input.account.role === "student") {
+    const { classifyStudentFromProfile } = await import("@/server/services/classification")
+    await classifyStudentFromProfile(input.account.id)
+  }
   return getOwnProfile(input.account)
 }
 
