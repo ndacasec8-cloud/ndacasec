@@ -11,7 +11,11 @@ import {
 } from "@/server/services/overlay"
 import { signInHeaders } from "@/test/auth-headers"
 import { resetKernelTables } from "@/test/helpers"
-import { defaultOverlayDocument } from "@/server/customiser/document"
+import { defaultOverlayDocument, uploadedLogo } from "@/server/customiser/document"
+import { getDb } from "@/server/db/client"
+import { brandAssets } from "@/server/db/schema"
+import { getObjectStore } from "@/server/files"
+import { readBrandAsset, storeBrandAsset } from "@/server/services/brand-assets"
 
 const PASSWORD = "Campus#Portal9"
 
@@ -90,5 +94,66 @@ describe("customiser overlay", () => {
     await revertOverlay(admin)
     expect((await getLiveSchoolConfig()).centreName).toBe("First Centre")
     expect((await getLiveTheme()).colors.primary).toBe("#123456")
+  })
+
+  it("FR-CUS-01: each brand upload keeps its own image across draft, publish and revert", async () => {
+    const admin = await createPortalUser({
+      email: "brand-admin@example.edu",
+      password: PASSWORD,
+      fullName: "Admin",
+      role: "system_admin",
+    })
+    const png = (marker: number) => new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, marker])
+    const markerOf = async (src: string) => (await readBrandAsset(src.replace("/api/brand/", "")))?.bytes.at(-1)
+    const withSlide = (image: string) => {
+      const document = defaultOverlayDocument()
+      document.home.slides[0]!.image = image
+      return document
+    }
+    const liveSlide = async () => (await getPublishedDocument()).home.slides[0]!.image
+
+    const first = await storeBrandAsset({ actor: admin, assetId: "hero-1", bytes: png(1) })
+    await publishOverlay(admin, withSlide(first.src))
+    const second = await storeBrandAsset({ actor: admin, assetId: "hero-1", bytes: png(2) })
+    await saveOverlayDraft(admin, withSlide(second.src))
+
+    expect(second.src).not.toBe(first.src)
+    expect(await liveSlide()).toBe(first.src)
+    expect(await markerOf(first.src)).toBe(1)
+
+    await publishOverlay(admin, withSlide(second.src))
+    expect(await markerOf(await liveSlide())).toBe(2)
+    await revertOverlay(admin)
+    expect(await markerOf(await liveSlide())).toBe(1)
+  })
+
+  it("reverting the only published version restores the school defaults", async () => {
+    const admin = await createPortalUser({
+      email: "first-revert@example.edu",
+      password: PASSWORD,
+      fullName: "Admin",
+      role: "system_admin",
+    })
+    const document = defaultOverlayDocument()
+    document.identity.logoSrc = "/api/brand/logo"
+    await publishOverlay(admin, document)
+    expect(uploadedLogo((await getPublishedDocument()).identity)?.src).toBe("/api/brand/logo")
+    await revertOverlay(admin)
+    expect(uploadedLogo((await getPublishedDocument()).identity)).toBeNull()
+  })
+
+  it("keeps older fixed brand addresses readable and refuses unknown slots", async () => {
+    const admin = await createPortalUser({
+      email: "slot-admin@example.edu",
+      password: PASSWORD,
+      fullName: "Admin",
+      role: "system_admin",
+    })
+    await getObjectStore().put("brand/logo", new Uint8Array([7]), "image/png")
+    await getDb().insert(brandAssets).values({ id: "logo", objectKey: "brand/logo", contentType: "image/png", byteSize: 1 })
+    expect((await readBrandAsset("logo"))?.bytes.at(0)).toBe(7)
+    await expect(
+      storeBrandAsset({ actor: admin, assetId: "../logo", bytes: new Uint8Array([1]) }),
+    ).rejects.toThrow("Unknown brand asset")
   })
 })

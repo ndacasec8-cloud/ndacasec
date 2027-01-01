@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto"
 import { eq } from "drizzle-orm"
 import { detectFileKind } from "@/server/files/signatures"
 import { getObjectStore } from "@/server/files"
@@ -20,30 +21,20 @@ export const storeBrandAsset = async (input: {
     throw new Error("Brand images must be JPEG, PNG, or WebP")
   }
   const contentType = kind === "png" ? "image/png" : kind === "webp" ? "image/webp" : "image/jpeg"
-  const objectKey = `brand/${input.assetId}`
+  const id = `${input.assetId}-${randomUUID()}`
+  const objectKey = `brand/${id}`
   await getObjectStore().put(objectKey, input.bytes, contentType)
-  const db = getDb()
-  await db
-    .insert(brandAssets)
-    .values({
-      id: input.assetId,
-      objectKey,
-      contentType,
-      byteSize: input.bytes.byteLength,
-      updatedBy: input.actor.id,
-    })
-    .onConflictDoUpdate({
-      target: brandAssets.id,
-      set: {
-        objectKey,
-        contentType,
-        byteSize: input.bytes.byteLength,
-        updatedAt: new Date(),
-        updatedBy: input.actor.id,
-      },
-    })
-  return { src: `/api/brand/${input.assetId}`, contentType }
+  await getDb().insert(brandAssets).values({
+    id,
+    objectKey,
+    contentType,
+    byteSize: input.bytes.byteLength,
+    updatedBy: input.actor.id,
+  })
+  return { src: `/api/brand/${id}`, contentType }
 }
+
+export const isVersionedBrandAsset = (assetId: string) => /-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(assetId)
 
 export const readBrandAsset = async (assetId: string) => {
   const db = getDb()

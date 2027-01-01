@@ -1,12 +1,15 @@
 "use client"
 
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { useMemo, useState } from "react"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
+import { BrandLogo } from "@/ui/brand-logo"
 import { Field, Input, Textarea } from "@/ui/field"
+import { ImageUpload } from "@/ui/image-upload"
 import type { OverlayDocument } from "@/server/customiser/document"
-import { HOME_SECTIONS, SAFE_FONTS } from "@/server/customiser/document"
+import { defaultOverlayDocument, HOME_SECTIONS, SAFE_FONTS, uploadedLogo } from "@/server/customiser/document"
 
 const TABS = [
   "Identity",
@@ -20,6 +23,10 @@ const TABS = [
   "Email",
 ] as const
 
+const DEFAULTS = defaultOverlayDocument()
+
+const defaultSlideImage = (index: number) => (DEFAULTS.home.slides[index] ?? DEFAULTS.home.slides[0]!).image
+
 export const CustomiserForm = ({
   initial,
   publishedVersion,
@@ -31,11 +38,14 @@ export const CustomiserForm = ({
   warnings: string[]
   publishedName: string
 }) => {
+  const router = useRouter()
   const [tab, setTab] = useState<(typeof TABS)[number]>("Identity")
   const [document, setDocument] = useState(initial)
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
   const [liveWarnings, setLiveWarnings] = useState(warnings)
+
+  const logo = uploadedLogo(document.identity)
 
   const previewStyle = useMemo(
     () => ({
@@ -76,20 +86,20 @@ export const CustomiserForm = ({
             ? "Reverted to the previous published version."
             : "Reset to the school defaults.",
     )
+    router.refresh()
   }
 
-  const upload = async (assetId: string, file: File, apply: (src: string) => void) => {
-    const form = new FormData()
-    form.set("assetId", assetId)
-    form.set("file", file)
-    const response = await fetch("/api/overlay/assets", { method: "POST", body: form })
-    const body = (await response.json()) as { error?: string; src?: string }
-    if (!response.ok || !body.src) {
-      setError(body.error ?? "The image could not be uploaded")
-      return
-    }
-    apply(body.src)
-  }
+  const setIdentityImage = (key: "logoSrc" | "faviconSrc", src: string) =>
+    setDocument((current) => ({ ...current, identity: { ...current.identity, [key]: src } }))
+
+  const setSlideImage = (index: number, image: string) =>
+    setDocument((current) => ({
+      ...current,
+      home: {
+        ...current.home,
+        slides: current.home.slides.map((slide, slideIndex) => (slideIndex === index ? { ...slide, image } : slide)),
+      },
+    }))
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
@@ -139,18 +149,31 @@ export const CustomiserForm = ({
             <Field id="address" label="Address">
               <Input id="address" value={document.identity.address} onChange={(event) => setDocument({ ...document, identity: { ...document.identity, address: event.target.value } })} />
             </Field>
-            <Field id="logo" label="Logo upload">
-              <Input id="logo" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => {
-                const file = event.target.files?.[0]
-                if (file) void upload("logo", file, (src) => setDocument({ ...document, identity: { ...document.identity, logoSrc: src } }))
-              }} />
-            </Field>
-            <Field id="favicon" label="Favicon upload">
-              <Input id="favicon" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => {
-                const file = event.target.files?.[0]
-                if (file) void upload("favicon", file, (src) => setDocument({ ...document, identity: { ...document.identity, faviconSrc: src } }))
-              }} />
-            </Field>
+            <ImageUpload
+              label="Logo"
+              help="Shown in the site header, on the sign-in pages and in the dashboard sidebar. A PNG with a clear background works best."
+              slot="logo"
+              src={document.identity.logoSrc}
+              isDefault={!logo}
+              defaultText="No logo uploaded. The short name is shown in a circle instead."
+              defaultPreview={
+                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--color-primary)] p-1 text-center text-xs font-black text-white">
+                  {document.identity.shortName}
+                </span>
+              }
+              onChange={(src) => setIdentityImage("logoSrc", src)}
+              onRemove={() => setIdentityImage("logoSrc", DEFAULTS.identity.logoSrc)}
+            />
+            <ImageUpload
+              label="Browser tab icon"
+              help="The small picture on the browser tab. Use a square image."
+              slot="favicon"
+              src={document.identity.faviconSrc}
+              isDefault={document.identity.faviconSrc === DEFAULTS.identity.faviconSrc}
+              defaultText="The school's default icon is in use."
+              onChange={(src) => setIdentityImage("faviconSrc", src)}
+              onRemove={() => setIdentityImage("faviconSrc", DEFAULTS.identity.faviconSrc)}
+            />
           </div>
         ) : null}
 
@@ -217,7 +240,7 @@ export const CustomiserForm = ({
         {tab === "Home" ? (
           <div className="space-y-4">
             {document.home.slides.map((slide, index) => (
-              <fieldset key={index} className="rounded-xl border border-gray-200 p-4">
+              <fieldset key={index} className="min-w-0 space-y-4 rounded-xl border border-gray-200 p-4">
                 <legend className="px-2 font-semibold">Slide {index + 1}</legend>
                 <Field id={`slide-title-${index}`} label="Headline">
                   <Input id={`slide-title-${index}`} value={slide.title} onChange={(event) => {
@@ -231,16 +254,17 @@ export const CustomiserForm = ({
                     setDocument({ ...document, home: { ...document.home, slides } })
                   }} />
                 </Field>
-                <Field id={`slide-image-${index}`} label="Slide image">
-                  <Input id={`slide-image-${index}`} type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => {
-                    const file = event.target.files?.[0]
-                    if (!file) return
-                    void upload(`hero-${index + 1}`, file, (src) => {
-                      const slides = document.home.slides.map((item, itemIndex) => itemIndex === index ? { ...item, image: src } : item)
-                      setDocument({ ...document, home: { ...document.home, slides } })
-                    })
-                  }} />
-                </Field>
+                <ImageUpload
+                  label={`Slide ${index + 1} image`}
+                  help="A wide photo works best because it fills the top of the homepage."
+                  slot={`hero-${index + 1}`}
+                  src={slide.image}
+                  isDefault={slide.image === defaultSlideImage(index)}
+                  defaultText="The school's default photo is in use."
+                  wide
+                  onChange={(src) => setSlideImage(index, src)}
+                  onRemove={() => setSlideImage(index, defaultSlideImage(index))}
+                />
               </fieldset>
             ))}
             <Field id="sectionOrder" label="Home section order">
@@ -470,7 +494,11 @@ export const CustomiserForm = ({
       <aside className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm" style={previewStyle}>
         <p className="text-xs font-bold uppercase tracking-[0.2em]">Live preview</p>
         <div className="mt-3 rounded-xl p-4 text-white" style={{ background: document.theme.primary }}>
-          <p className="text-lg font-black">{document.identity.shortName}</p>
+          {logo ? (
+            <BrandLogo logo={logo} className="mb-2 h-12 max-w-40" />
+          ) : (
+            <p className="text-lg font-black">{document.identity.shortName}</p>
+          )}
           <p>{document.identity.centreName}</p>
           <p className="text-sm">{document.identity.schoolName}</p>
         </div>
