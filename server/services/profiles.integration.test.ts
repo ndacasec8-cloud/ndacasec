@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm"
 import { beforeEach, describe, expect, it } from "vitest"
 import { GET as getAdminProfiles } from "@/app/api/admin/profiles/route"
 import { GET as downloadFile } from "@/app/api/files/[id]/download/route"
@@ -13,6 +14,9 @@ import {
   searchProfiles,
   updateProfile,
 } from "@/server/services/profiles"
+import { getDb } from "@/server/db/client"
+import { verificationCases } from "@/server/db/schema"
+import { attachPackDocument, attachStudentPack } from "@/test/profile-pack"
 import { anonymousHeaders, signInHeaders } from "@/test/auth-headers"
 import { resetKernelTables } from "@/test/helpers"
 
@@ -29,6 +33,7 @@ const fillProfile = async (email: string, role: "student" | "alumni") => {
     phone: "08001112222",
     programme: "BSc Computing",
     department: "Computing",
+    academicStatus: role === "student" ? "current_student" : undefined,
     level: role === "student" ? "300" : undefined,
     graduationYear: role === "alumni" ? 2024 : undefined,
     qualification: "BSc",
@@ -82,6 +87,11 @@ describe("P3 profiles", () => {
       fullName: "Filled",
       role: "student",
     })
+    const steps: { completeness: number }[] = []
+    const emptyFilled = await getOwnProfile(filledAccount)
+    steps.push({ completeness: emptyFilled.completeness })
+    await updateProfile(filledAccount, { academicStatus: "current_student" })
+    steps.push({ completeness: (await getOwnProfile(filledAccount)).completeness })
     await updateProfile(filledAccount, {
       phone: "0800",
       programme: "BSc",
@@ -92,10 +102,57 @@ describe("P3 profiles", () => {
       skills: ["SQL"],
       careerObjectives: "Work.",
     })
-    await attachCv(filledAccount)
+    const fieldsOnly = await getOwnProfile(filledAccount)
+    expect(fieldsOnly.completeness).toBeLessThan(100)
+    expect(fieldsOnly.missing).toEqual(expect.arrayContaining(["cv", "passport_photo", "student_id"]))
+    await attachStudentPack(filledAccount)
     const complete = await getOwnProfile(filledAccount)
     expect(complete.missing).toEqual([])
     expect(complete.completeness).toBe(100)
+    expect(complete.checklist.every((item) => item.done)).toBe(true)
+    expect(steps[0]?.completeness).toBeLessThan(steps[1]?.completeness ?? 0)
+  })
+
+  it("FR-PRO-11: graduated students need graduation year and graduate documents", async () => {
+    const student = await createPortalUser({
+      email: "graduate-profile@example.edu",
+      password: PASSWORD,
+      fullName: "Graduate",
+      role: "student",
+    })
+    await updateProfile(student, {
+      academicStatus: "graduated",
+      phone: "0800",
+      programme: "BSc",
+      department: "Computing",
+      qualification: "BSc",
+      matricNumber: "NDA333",
+      skills: ["SQL"],
+      careerObjectives: "Work.",
+    })
+    const pending = await getOwnProfile(student)
+    expect(pending.missing).toEqual(expect.arrayContaining(["graduationYear", "graduation_proof"]))
+    expect(pending.missing).not.toContain("level")
+    expect(pending.missing).not.toContain("student_id")
+    expect(pending.checklist.map((item) => item.key)).toEqual(
+      expect.arrayContaining(["graduationYear", "graduation_proof", "passport_photo", "cv"]),
+    )
+    const proofId = await attachPackDocument(student, "graduation_proof")
+    const db = getDb()
+    const [verification] = await db
+      .select()
+      .from(verificationCases)
+      .where(eq(verificationCases.accountId, student.id))
+    expect(verification).toMatchObject({
+      kind: "alumni",
+      status: "pending",
+      evidenceDocumentId: proofId,
+    })
+
+    await updateProfile(student, { graduationYear: 2020 })
+    const returned = await updateProfile(student, { academicStatus: "current_student" })
+    expect(returned.graduationYear).toBeNull()
+    expect(returned.checklist.map((item) => item.key)).toContain("level")
   })
 
   it("FR-PRO-03: rejects a department outside the overlay and CGPA beyond the grading scale", async () => {

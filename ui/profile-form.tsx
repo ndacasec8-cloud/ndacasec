@@ -1,217 +1,287 @@
 "use client"
 
-import { useState, type FormEvent } from "react"
+import { useMemo, useState, type FormEvent } from "react"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { Field, Input, Textarea } from "@/ui/field"
+import { ProfileProgress } from "@/ui/profile-progress"
+import { studentFieldVisibility, type ProfileCopy } from "@/ui/profile-fields"
+import { SectionCard } from "@/ui/section-card"
 import { uploadPortalFile } from "@/ui/upload-file"
+import { UploadRow } from "@/ui/upload-row"
+
+type ProfileState = {
+  phone: string | null
+  address: string | null
+  programme: string | null
+  department: string | null
+  level: string | null
+  academicStatus: string | null
+  graduationYear: number | null
+  documents?: { id: string; kind: string; filename: string }[]
+  qualification: string | null
+  matricNumber: string | null
+  cgpa: string | null
+  skills: string[]
+  interests: string[]
+  careerObjectives: string | null
+  biography: string | null
+  completeness: number
+  missing: string[]
+  checklist: { key: string; done: boolean }[]
+  cvDocumentId: string | null
+}
 
 type ProfileFormProps = {
   role: "student" | "alumni"
   departments: string[]
   levels: string[]
-  initial: {
-    phone: string | null
-    address: string | null
-    programme: string | null
-    department: string | null
-    level: string | null
-    graduationYear: number | null
-    qualification: string | null
-    matricNumber: string | null
-    cgpa: string | null
-    skills: string[]
-    interests: string[]
-    careerObjectives: string | null
-    biography: string | null
-    completeness: number
-    missing: string[]
-    cvDocumentId: string | null
-  }
+  copy: ProfileCopy
+  initial: ProfileState
 }
 
-export const ProfileForm = ({ role, departments, levels, initial }: ProfileFormProps) => {
+const selectClass =
+  "min-h-11 w-full rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] px-3"
+
+export const ProfileForm = ({ role, departments, levels, copy, initial }: ProfileFormProps) => {
+  const [profile, setProfile] = useState(initial)
+  const [academicStatus, setAcademicStatus] = useState(initial.academicStatus ?? "current_student")
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
-  const [missing, setMissing] = useState(initial.missing)
-  const [completeness, setCompleteness] = useState(initial.completeness)
+  const visibility = studentFieldVisibility(role === "alumni" ? "graduated" : academicStatus)
+
+  const documentFor = (kind: string) => profile.documents?.find((row) => row.kind === kind)
+
+  const applyProfile = (body: ProfileState) => {
+    setProfile(body)
+    if (body.academicStatus) setAcademicStatus(body.academicStatus)
+  }
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError("")
     setMessage("")
     const form = new FormData(event.currentTarget)
+    const payload: Record<string, unknown> = {}
+    for (const [key, value] of form.entries()) {
+      if (key === "skills" || key === "interests") {
+        payload[key] = String(value)
+          .split(",")
+          .map((item) => item.trim())
+          .filter(Boolean)
+      } else if (key === "graduationYear") {
+        payload[key] = value ? Number(value) : undefined
+      } else if (key === "cgpa") {
+        payload[key] = value ? Number(value) : null
+      } else {
+        payload[key] = value
+      }
+    }
     const response = await fetch("/api/profile", {
       method: "PATCH",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        phone: form.get("phone"),
-        address: form.get("address"),
-        programme: form.get("programme"),
-        department: form.get("department"),
-        level: form.get("level") || undefined,
-        graduationYear: form.get("graduationYear")
-          ? Number(form.get("graduationYear"))
-          : undefined,
-        qualification: form.get("qualification"),
-        matricNumber: form.get("matricNumber"),
-        cgpa: form.get("cgpa") ? Number(form.get("cgpa")) : null,
-        skills: String(form.get("skills") ?? "")
-          .split(",")
-          .map((item) => item.trim())
-          .filter(Boolean),
-        interests: String(form.get("interests") ?? "")
-          .split(",")
-          .map((item) => item.trim())
-          .filter(Boolean),
-        careerObjectives: form.get("careerObjectives"),
-        biography: form.get("biography"),
-      }),
+      body: JSON.stringify(payload),
     })
-    const body = (await response.json()) as {
-      error?: string
-      missing?: string[]
-      completeness?: number
-    }
+    const body = (await response.json()) as ProfileState & { error?: string }
     if (!response.ok) {
       setError(body.error ?? "Profile could not be saved")
       return
     }
-    setMissing(body.missing ?? [])
-    setCompleteness(body.completeness ?? 0)
+    applyProfile(body)
     setMessage("Profile saved.")
   }
 
-  const upload = async (event: FormEvent<HTMLFormElement>) => {
+  const upload = async (event: FormEvent<HTMLFormElement>, kind: string, purpose: string) => {
     event.preventDefault()
     setError("")
-    const file = (event.currentTarget.elements.namedItem("cv") as HTMLInputElement).files?.[0]
+    setMessage("")
+    const file = (event.currentTarget.elements.namedItem(kind) as HTMLInputElement).files?.[0]
     if (!file) return
     let documentId = ""
     try {
-      documentId = await uploadPortalFile(file, "cv")
+      documentId = await uploadPortalFile(file, purpose)
     } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : "CV upload failed")
+      setError(uploadError instanceof Error ? uploadError.message : "Upload failed")
       return
     }
     const attached = await fetch("/api/profile/documents", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ documentId, kind: "cv" }),
+      body: JSON.stringify({ documentId, kind }),
     })
-    const body = (await attached.json()) as {
-      error?: string
-      missing?: string[]
-      completeness?: number
-    }
+    const body = (await attached.json()) as ProfileState & { error?: string }
     if (!attached.ok) {
-      setError(body.error ?? "CV could not be attached")
+      setError(body.error ?? "Document could not be attached")
       return
     }
-    setMissing(body.missing ?? [])
-    setCompleteness(body.completeness ?? completeness)
-    setMessage("CV saved.")
+    applyProfile(body)
+    setMessage("Document saved.")
   }
+
+  const uploads = useMemo(() => {
+    const items = [
+      { kind: "passport_photo", purpose: "passport_photo", accept: "image/jpeg,image/png,image/webp" },
+      { kind: "cv", purpose: "cv", accept: ".pdf,.docx,application/pdf" },
+    ]
+    if (role === "alumni" || visibility.graduateDocuments) {
+      items.push({
+        kind: "graduation_proof",
+        purpose: "graduation_proof",
+        accept: ".pdf,.docx,application/pdf",
+      })
+    } else if (visibility.studentId) {
+      items.push({ kind: "student_id", purpose: "student_id", accept: ".pdf,.docx,application/pdf" })
+    }
+    return items
+  }, [role, visibility.graduateDocuments, visibility.studentId])
 
   return (
     <div className="space-y-6">
-      <p>
-        Completeness: {completeness}%.{" "}
-        {missing.length > 0 ? `Missing: ${missing.join(", ")}.` : "Required items are complete."}
-      </p>
-      {message ? <Alert tone="success">{message}</Alert> : null}
-      {error ? <Alert tone="error">{error}</Alert> : null}
-      {initial.cvDocumentId ? (
-        <p>
-          <a className="underline" href={`/api/files/${initial.cvDocumentId}/content`}>
-            Download current CV
-          </a>
-        </p>
-      ) : null}
-      <form className="grid max-w-2xl gap-4" onSubmit={save}>
-        <Field id="phone" label="Phone">
-          <Input id="phone" name="phone" defaultValue={initial.phone ?? ""} />
-        </Field>
-        <Field id="address" label="Address">
-          <Input id="address" name="address" defaultValue={initial.address ?? ""} />
-        </Field>
-        <Field id="programme" label="Programme">
-          <Input id="programme" name="programme" defaultValue={initial.programme ?? ""} />
-        </Field>
-        <Field id="department" label="Department">
-          <select
-            id="department"
-            name="department"
-            defaultValue={initial.department ?? departments[0]}
-            className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] px-3"
-          >
-            {departments.map((department) => (
-              <option key={department} value={department}>
-                {department}
-              </option>
-            ))}
-          </select>
-        </Field>
-        {role === "student" ? (
-          <Field id="level" label="Level">
+      <ProfileProgress completeness={profile.completeness} checklist={profile.checklist} copy={copy} />
+
+      <SectionCard title={copy.personalSection}>
+        <form className="grid gap-4 md:grid-cols-2" onSubmit={save}>
+          <Field id="phone" label={copy.labels.phone ?? "Phone"}>
+            <Input id="phone" name="phone" defaultValue={profile.phone ?? ""} />
+          </Field>
+          <Field id="address" label={copy.labels.address ?? "Address"}>
+            <Input id="address" name="address" defaultValue={profile.address ?? ""} />
+          </Field>
+          <div className="md:col-span-2">
+            <Button type="submit">{copy.save}</Button>
+          </div>
+        </form>
+      </SectionCard>
+
+      <SectionCard title={copy.academicSection}>
+        <form className="grid gap-4 md:grid-cols-2" onSubmit={save}>
+          {role === "student" ? (
+            <Field id="academicStatus" label={copy.labels.academicStatus ?? "Academic status"}>
+              <select
+                id="academicStatus"
+                name="academicStatus"
+                value={academicStatus}
+                onChange={(event) => setAcademicStatus(event.target.value)}
+                className={selectClass}
+              >
+                <option value="current_student">{copy.currentStudent}</option>
+                <option value="graduated">{copy.graduated}</option>
+              </select>
+            </Field>
+          ) : null}
+          <Field id="matricNumber" label={copy.labels.matricNumber ?? "Matric number"}>
+            <Input id="matricNumber" name="matricNumber" defaultValue={profile.matricNumber ?? ""} />
+          </Field>
+          <Field id="programme" label={copy.labels.programme ?? "Programme"}>
+            <Input id="programme" name="programme" defaultValue={profile.programme ?? ""} />
+          </Field>
+          <Field id="department" label={copy.labels.department ?? "Department"}>
             <select
-              id="level"
-              name="level"
-              defaultValue={initial.level ?? levels[0]}
-              className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] px-3"
+              id="department"
+              name="department"
+              defaultValue={profile.department ?? ""}
+              className={selectClass}
             >
-              {levels.map((level) => (
-                <option key={level} value={level}>
-                  {level}
+              <option value="">{copy.selectPrompt}</option>
+              {departments.map((department) => (
+                <option key={department} value={department}>
+                  {department}
                 </option>
               ))}
             </select>
           </Field>
-        ) : (
-          <Field id="graduationYear" label="Graduation year">
-            <Input
-              id="graduationYear"
-              name="graduationYear"
-              type="number"
-              defaultValue={initial.graduationYear ?? ""}
-            />
+          {role === "student" && visibility.level ? (
+            <Field id="level" label={copy.labels.level ?? "Level"}>
+              <select
+                id="level"
+                name="level"
+                defaultValue={profile.level ?? ""}
+                className={selectClass}
+              >
+                <option value="">{copy.selectPrompt}</option>
+                {levels.map((level) => (
+                  <option key={level} value={level}>
+                    {level}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          ) : null}
+          {role === "alumni" || visibility.graduationYear ? (
+            <Field id="graduationYear" label={copy.labels.graduationYear ?? "Graduation year"}>
+              <Input
+                id="graduationYear"
+                name="graduationYear"
+                type="number"
+                defaultValue={profile.graduationYear ?? ""}
+              />
+            </Field>
+          ) : null}
+          <Field id="qualification" label={copy.labels.qualification ?? "Qualification"}>
+            <Input id="qualification" name="qualification" defaultValue={profile.qualification ?? ""} />
           </Field>
-        )}
-        <Field id="qualification" label="Qualification">
-          <Input id="qualification" name="qualification" defaultValue={initial.qualification ?? ""} />
-        </Field>
-        <Field id="matricNumber" label="Matric number">
-          <Input id="matricNumber" name="matricNumber" defaultValue={initial.matricNumber ?? ""} />
-        </Field>
-        <Field id="cgpa" label="CGPA" hint="Optional. Used for eligibility when present.">
-          <Input id="cgpa" name="cgpa" defaultValue={initial.cgpa ?? ""} />
-        </Field>
-        <Field id="skills" label="Skills" hint="Comma-separated.">
-          <Input id="skills" name="skills" defaultValue={initial.skills.join(", ")} />
-        </Field>
-        <Field id="interests" label="Interests" hint="Comma-separated.">
-          <Input id="interests" name="interests" defaultValue={initial.interests.join(", ")} />
-        </Field>
-        <Field id="careerObjectives" label="Career objectives">
-          <Textarea
-            id="careerObjectives"
-            name="careerObjectives"
-            defaultValue={initial.careerObjectives ?? ""}
-          />
-        </Field>
-        <Field id="biography" label="Biography">
-          <Textarea id="biography" name="biography" defaultValue={initial.biography ?? ""} />
-        </Field>
-        <Button type="submit">Save profile</Button>
-      </form>
-      <form className="max-w-md space-y-3" onSubmit={upload}>
-        <Field id="cv" label="CV" hint="PDF or DOCX. Uploading replaces the current CV.">
-          <Input id="cv" name="cv" type="file" accept=".pdf,.docx,application/pdf" required />
-        </Field>
-        <Button type="submit" variant="secondary">
-          Upload CV
-        </Button>
-      </form>
+          <Field id="cgpa" label={copy.labels.cgpa ?? "CGPA"} hint={copy.cgpaHint}>
+            <Input id="cgpa" name="cgpa" defaultValue={profile.cgpa ?? ""} />
+          </Field>
+          {role === "student" && visibility.graduationYear ? (
+            <p className="md:col-span-2 text-sm text-gray-600">{copy.graduateNote}</p>
+          ) : null}
+          <div className="md:col-span-2">
+            <Button type="submit">{copy.save}</Button>
+          </div>
+        </form>
+      </SectionCard>
+
+      <SectionCard title={copy.careerSection}>
+        <form className="grid gap-4 md:grid-cols-2" onSubmit={save}>
+          <div className="md:col-span-2">
+            <Field id="careerObjectives" label={copy.labels.careerObjectives ?? "Career objectives"}>
+              <Textarea
+                id="careerObjectives"
+                name="careerObjectives"
+                defaultValue={profile.careerObjectives ?? ""}
+              />
+            </Field>
+          </div>
+          <Field id="skills" label={copy.labels.skills ?? "Skills"} hint={copy.listHint}>
+            <Input id="skills" name="skills" defaultValue={profile.skills.join(", ")} />
+          </Field>
+          <Field id="interests" label={copy.labels.interests ?? "Interests"} hint={copy.listHint}>
+            <Input id="interests" name="interests" defaultValue={profile.interests.join(", ")} />
+          </Field>
+          <div className="md:col-span-2">
+            <Field id="biography" label={copy.labels.biography ?? "Biography"}>
+              <Textarea id="biography" name="biography" defaultValue={profile.biography ?? ""} />
+            </Field>
+          </div>
+          <div className="md:col-span-2">
+            <Button type="submit">{copy.save}</Button>
+          </div>
+        </form>
+      </SectionCard>
+
+      <SectionCard title={copy.documentsSection}>
+        <div className="space-y-4">
+          {uploads.map((item) => {
+            const current = documentFor(item.kind)
+            return (
+              <UploadRow
+                key={item.kind}
+                kind={item.kind}
+                accept={item.accept}
+                current={current ? { id: current.id, filename: current.filename } : null}
+                copy={copy}
+                onSubmit={(event) => void upload(event, item.kind, item.purpose)}
+              />
+            )
+          })}
+        </div>
+      </SectionCard>
+
+      <div className="sticky bottom-4 z-10" aria-live="polite">
+        {message ? <Alert tone="success">{message}</Alert> : null}
+        {error ? <Alert tone="error">{error}</Alert> : null}
+      </div>
     </div>
   )
 }

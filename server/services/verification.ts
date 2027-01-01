@@ -3,6 +3,7 @@ import { getDb } from "@/server/db/client"
 import {
   accounts,
   importJobs,
+  studentProfiles,
   verificationCases,
   verificationListRows,
   verificationLists,
@@ -166,6 +167,14 @@ export const applyVerificationAfterEmail = async (account: PortalAccount) => {
     return "active" as const
   }
 
+  if (!account.matricNumber) {
+    await db
+      .update(accounts)
+      .set({ status: "pending_verification", updatedAt: new Date() })
+      .where(eq(accounts.id, account.id))
+    return "pending_verification" as const
+  }
+
   const matched =
     account.matricNumber &&
     (await matchListRow(account.role, account.matricNumber, account.fullName))
@@ -298,6 +307,19 @@ export const reviewCase = async (input: {
     .where(eq(accounts.id, current.accountId))
 
   const [subject] = await db.select().from(accounts).where(eq(accounts.id, current.accountId))
+  if (subject && input.decision === "approved" && subject.role === "student" && current.kind === "alumni") {
+    const { convertStudentToAlumni } = await import("@/server/services/alumni-campus")
+    const [profile] = await db
+      .select()
+      .from(studentProfiles)
+      .where(eq(studentProfiles.accountId, subject.id))
+    await convertStudentToAlumni({
+      actor: input.actor,
+      accountId: subject.id,
+      graduationYear: profile?.graduationYear ?? subject.graduationYear ?? new Date().getFullYear(),
+      conversion: "verification",
+    })
+  }
   if (subject) {
     await notifyRecipient({
       recipientAccountId: subject.id,

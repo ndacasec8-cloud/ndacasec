@@ -7,6 +7,7 @@ import { completeUpload, requestUpload } from "@/server/services/documents"
 import {
   attachOrganisationDocument,
   reviewEmployer,
+  submitOrganisationForReview,
 } from "@/server/services/employers"
 import {
   createOpportunity,
@@ -183,6 +184,9 @@ describe("P4 employers and opportunities", () => {
         cacNumber: "RC999",
         officialEmail: account.email,
         contactPerson: "Pack",
+        phone: "+2348031234567",
+        industry: "ICT",
+        address: "Abuja",
         status: "incomplete",
       })
       .returning()
@@ -212,6 +216,12 @@ describe("P4 employers and opportunities", () => {
       })
       await attachOrganisationDocument(employer, grant.documentId, kind)
     }
+    const [attached] = await db
+      .select()
+      .from(organisations)
+      .where(eq(organisations.id, organisation.id))
+    expect(attached?.status).toBe("incomplete")
+    await submitOrganisationForReview(employer)
     const [pending] = await db
       .select()
       .from(organisations)

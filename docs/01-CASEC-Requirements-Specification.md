@@ -179,11 +179,11 @@ Requirement IDs use the form `FR-<area>-<number>`. Priority is Must unless marke
 
 | ID | Requirement |
 |---|---|
-| FR-ACC-01 | Students shall create accounts with full name, matric number, department, level, school or personal email as configured, and a password. |
-| FR-ACC-02 | Graduates shall create alumni accounts with full name, matric number, graduation year, email, and a password. |
-| FR-ACC-03 | Employers shall create accounts with organisation name, CAC number, official email, contact person, and a password. |
+| FR-ACC-01 | Students shall create accounts with full name, email, password, and privacy consent. Matric number, department, level, and other academic details are collected during profile completion. |
+| FR-ACC-02 | Graduates shall not self-register as alumni. A student account is classified as alumni from the completed profile when academic status is graduated or the graduation year is in the past. |
+| FR-ACC-03 | Employers shall create accounts with organisation name, email, phone number, password, and privacy consent. Contact person, CAC number, address, and organisation documents are collected during profile completion. |
 | FR-ACC-04 | The portal shall provide secure login and logout. |
-| FR-ACC-05 | The portal shall require email verification before a new account can use restricted functions. |
+| FR-ACC-05 | The portal shall require email verification by a 6-digit one-time code before a new account can use restricted functions. |
 | FR-ACC-06 | Users shall recover a forgotten password by email. |
 | FR-ACC-07 | Signed-in users shall change their password after confirming the current password. |
 | FR-ACC-08 | Users shall update account information and preferences that belong to them, excluding role and account status. |
@@ -248,7 +248,7 @@ This feature shall be fully implemented even when a school leaves it switched of
 |---|---|
 | FR-ALU-01 | Alumni shall be a separate role from students. |
 | FR-ALU-02 | A verified student account shall be convertible to alumni after graduation, by administrator action or by a controlled graduation conversion using available graduate records. |
-| FR-ALU-03 | A graduate shall register as alumni and be checked against the alumni list when verification is on. Unmatched graduates shall upload graduation proof and wait for review. |
+| FR-ALU-03 | A student whose profile shows graduated status or a past graduation year shall enter alumni verification: alumni-list match when verification is on, otherwise graduation-proof upload and review. Approval converts the account through the alumni conversion service. |
 | FR-ALU-04 | Alumni shall keep access to opportunities, applications, CV tools, mentoring, directory, and outcome reporting. |
 | FR-ALU-05 | Student-only actions, including SIWES placement for current learners and current-student counselling rules that the school restricts, shall close after conversion. |
 | FR-ALU-06 | Alumni shall update graduation details, employment or further-study status, and contact information. |
@@ -267,7 +267,7 @@ This feature shall be fully implemented even when a school leaves it switched of
 | FR-PRO-08 | Authorised personnel shall search and filter profiles by department, level or graduation year, verification status, and completeness. |
 | FR-PRO-09 | Applicants shall review profile information before submitting an application. The application shall store a snapshot of the submitted profile and documents. |
 | FR-PRO-10 | The portal shall indicate incomplete required profile information. |
-| FR-PRO-11 | Profile completeness shall be calculated from required fields and required documents, and displayed to the owner and to authorised staff. |
+| FR-PRO-11 | Profile completeness shall be calculated from required fields and every required document in the role pack, and displayed to the owner and to authorised staff. A profile reaches 100% only when both the fields and the pack are complete. |
 | FR-PRO-12 | Profiles shall not be publicly readable. Employer access to applicant profile data shall occur only through an application to that employer's opportunity. |
 
 ### 8.7 Employer and organisation management
@@ -275,7 +275,7 @@ This feature shall be fully implemented even when a school leaves it switched of
 | ID | Requirement |
 |---|---|
 | FR-EMP-01 | Employers and organisations shall register. |
-| FR-EMP-02 | Registration shall capture organisation name, CAC number, official email, contact person, phone, industry, and address or location. |
+| FR-EMP-02 | Employer signup shall capture organisation name, email, and phone. Profile completion shall capture contact person, CAC number, industry, address or location, and the CAC document pack before CASEC approval. |
 | FR-EMP-03 | Employers shall maintain an organisation profile, including description, website, and hiring contact. |
 | FR-EMP-04 | Employers shall submit required organisation documents: CAC certificate, company profile, and contact-person identification. The school may require extra documents for defence-sensitive recruitment. |
 | FR-EMP-05 | CASEC Administrators shall review employer registrations. |

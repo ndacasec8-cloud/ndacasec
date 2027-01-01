@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth"
 import { drizzleAdapter } from "@better-auth/drizzle-adapter"
 import { APIError, createAuthMiddleware } from "better-auth/api"
 import { nextCookies } from "better-auth/next-js"
+import { emailOTP } from "better-auth/plugins"
 import { getAppUrl, getAuthSecret } from "@/server/config/env"
 import { getDb } from "@/server/db/client"
 import {
@@ -11,7 +12,8 @@ import {
   users,
   verifications,
 } from "@/server/db/schema"
-import { resetPasswordEmail, verificationEmail } from "@/server/email/templates"
+import { otpEmail, resetPasswordEmail, verificationEmail } from "@/server/email/templates"
+import { captureE2eOtp, OTP_MAX_ATTEMPTS, OTP_TTL_SECONDS } from "@/server/services/otp-store"
 import { enqueueJob } from "@/server/jobs/queue"
 import { validatePassword } from "@/server/auth/password-policy"
 import {
@@ -45,6 +47,7 @@ const queueAuthEmail = async (input: {
       subject: input.subject,
       text: input.text,
       html: input.html,
+      sensitive: true,
     },
   })
 }
@@ -53,6 +56,19 @@ export const auth = betterAuth({
   secret: getAuthSecret(),
   baseURL: getAppUrl(),
   trustedOrigins: [getAppUrl()],
+  // The portal's /api/otp routes add the cooldown, lockout, and audit that these endpoints lack.
+  disabledPaths: [
+    "/email-otp/send-verification-otp",
+    "/email-otp/check-verification-otp",
+    "/email-otp/verify-email",
+    "/sign-in/email-otp",
+    "/email-otp/request-password-reset",
+    "/forget-password/email-otp",
+    "/email-otp/reset-password",
+    "/email-otp/request-email-change",
+    "/email-otp/change-email",
+    "/send-verification-email",
+  ],
   database: drizzleAdapter(getDb(), {
     provider: "pg",
     schema: {
@@ -93,9 +109,22 @@ export const auth = betterAuth({
   },
   emailVerification: {
     sendOnSignUp: false,
-    sendOnSignIn: true,
+    sendOnSignIn: false,
     autoSignInAfterVerification: true,
     expiresIn: 3600,
+    afterEmailVerification: async (user) => {
+      const account = await getAccountByUserId(user.id)
+      if (account && account.status === "unverified") {
+        await applyVerificationAfterEmail(account)
+        await writeAudit({
+          actorAccountId: account.id,
+          actorUserId: user.id,
+          action: "auth.email_verified",
+          entityType: "account",
+          entityId: account.id,
+        })
+      }
+    },
     sendVerificationEmail: async ({ user, url, token }) => {
       const template = await verificationEmail(url)
       await queueAuthEmail({
@@ -220,7 +249,31 @@ export const auth = betterAuth({
       }
     }),
   },
-  plugins: [nextCookies()],
+  plugins: [
+    emailOTP({
+      otpLength: 6,
+      expiresIn: OTP_TTL_SECONDS,
+      allowedAttempts: OTP_MAX_ATTEMPTS,
+      storeOTP: "hashed",
+      disableSignUp: true,
+      overrideDefaultEmailVerification: true,
+      sendVerificationOTP: async ({ email, otp }) => {
+        const template = await otpEmail(otp)
+        await queueAuthEmail({
+          to: email,
+          title: "Your verification code",
+          body: `Your verification code is ${otp}. It expires in 10 minutes.`,
+          href: `${getAppUrl()}/verify-email`,
+          subject: template.subject,
+          text: template.text,
+          html: template.html,
+          idempotencyKey: `email:otp:${email}:${crypto.randomUUID()}`,
+        })
+        await captureE2eOtp(email, otp)
+      },
+    }),
+    nextCookies(),
+  ],
 })
 
 export const applySessionLifetimeFromSettings = async () => {

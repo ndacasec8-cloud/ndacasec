@@ -8,11 +8,9 @@ import { ROLES, type Role } from "@/server/auth/roles"
 import { createPortalUser, getAccountByEmail } from "@/server/services/accounts"
 import { searchAccounts, setAccountStatus, updateOwnAccount } from "@/server/services/account-admin"
 import { inviteStaff, acceptInvitation } from "@/server/services/invitations"
-import {
-  registerAlumni,
-  registerEmployer,
-  registerStudent,
-} from "@/server/services/registration"
+import { registerEmployer, registerStudent } from "@/server/services/registration"
+import { updateProfile } from "@/server/services/profiles"
+import { createPortalUser as createAlumniAccount } from "@/server/services/accounts"
 import {
   applyVerificationAfterEmail,
   attachEvidence,
@@ -44,12 +42,9 @@ describe("P2 identity and verification", () => {
     await resetKernelTables()
   })
 
-  it("FR-ACC-01 FR-PRV-04: registers a student with consent and unique matric", async () => {
+  it("FR-ACC-01 FR-PRV-04: registers a student with consent and unique email", async () => {
     const created = await registerStudent({
       fullName: "Ada Student",
-      matricNumber: "NDA001",
-      department: "Computing",
-      level: "100",
       email: "ada@example.edu",
       password: PASSWORD,
       privacyAccepted: true,
@@ -58,20 +53,14 @@ describe("P2 identity and verification", () => {
     await expect(
       registerStudent({
         fullName: "Ada Copy",
-        matricNumber: "NDA001",
-        department: "Computing",
-        level: "100",
-        email: "ada2@example.edu",
+        email: "ada@example.edu",
         password: PASSWORD,
         privacyAccepted: true,
       }),
-    ).rejects.toThrow("matric")
+    ).rejects.toThrow("already exists")
     await expect(
       registerStudent({
         fullName: "No Consent",
-        matricNumber: "NDA002",
-        department: "Computing",
-        level: "100",
         email: "noconsent@example.edu",
         password: PASSWORD,
         privacyAccepted: false,
@@ -79,31 +68,35 @@ describe("P2 identity and verification", () => {
     ).rejects.toThrow("Privacy")
   })
 
-  it("FR-ACC-02 FR-ALU-01 FR-ALU-03: registers alumni as a separate role", async () => {
-    await registerAlumni({
-      fullName: "Grace Alumni",
-      matricNumber: "NDA900",
-      graduationYear: 2024,
-      email: "grace@example.edu",
-      password: PASSWORD,
-      privacyAccepted: true,
-    })
-    const account = await getAccountByEmail("grace@example.edu")
-    expect(account?.role).toBe("alumni")
+  it("FR-ACC-02 FR-ALU-03: public alumni self-registration is closed", async () => {
+    const response = await register(
+      new Request("http://localhost:3000/api/register", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "http://localhost:3000" },
+        body: JSON.stringify({
+          role: "alumni",
+          fullName: "Grace Alumni",
+          email: "grace@example.edu",
+          password: PASSWORD,
+          privacyAccepted: true,
+        }),
+      }),
+    )
+    expect(response.status).toBe(400)
   })
 
   it("FR-ACC-03 FR-EMP-01 FR-EMP-02: registers an employer organisation", async () => {
     const result = await registerEmployer({
       organisationName: "Northwind",
-      cacNumber: "RC123",
-      officialEmail: "hire@northwind.example",
-      contactPerson: "Hire Desk",
+      email: "hire@northwind.example",
+      phone: "08031234567",
       password: PASSWORD,
       privacyAccepted: true,
     })
     expect(result.organisationId).toBeTruthy()
     const account = await getAccountByEmail("hire@northwind.example")
     expect(account?.role).toBe("employer")
+    expect(account?.phone).toBe("+2348031234567")
   })
 
   it("FR-ACC-14 BR-27: staff roles cannot self-register", async () => {
@@ -157,9 +150,6 @@ describe("P2 identity and verification", () => {
   it("FR-VER-02 BR-17: verification off activates an email-verified student", async () => {
     await registerStudent({
       fullName: "Open Student",
-      matricNumber: "NDA010",
-      department: "Computing",
-      level: "200",
       email: "open@example.edu",
       password: PASSWORD,
       privacyAccepted: true,
@@ -188,14 +178,18 @@ describe("P2 identity and verification", () => {
     })
     await registerStudent({
       fullName: "Unlisted Student",
-      matricNumber: "NDA999",
-      department: "Computing",
-      level: "100",
       email: "unlisted@example.edu",
       password: PASSWORD,
       privacyAccepted: true,
     })
-    const pending = await verifyEmail("unlisted@example.edu")
+    const verified = await verifyEmail("unlisted@example.edu")
+    await updateProfile(verified!, {
+      matricNumber: "NDA999",
+      department: "Computing",
+      level: "100",
+      academicStatus: "current_student",
+    })
+    const pending = await getAccountByEmail("unlisted@example.edu")
     expect(pending?.status).toBe("pending_verification")
 
     const headers = await signInHeaders("unlisted@example.edu", PASSWORD)
@@ -270,14 +264,18 @@ describe("P2 identity and verification", () => {
     })
     await registerStudent({
       fullName: "Listed Student",
-      matricNumber: "nda100",
-      department: "Computing",
-      level: "100",
       email: "listed@example.edu",
       password: PASSWORD,
       privacyAccepted: true,
     })
-    const account = await verifyEmail("listed@example.edu")
+    const verified = await verifyEmail("listed@example.edu")
+    await updateProfile(verified!, {
+      matricNumber: "nda100",
+      department: "Computing",
+      level: "100",
+      academicStatus: "current_student",
+    })
+    const account = await getAccountByEmail("listed@example.edu")
     expect(account?.status).toBe("active")
   })
 
@@ -357,14 +355,20 @@ describe("P2 identity and verification", () => {
       csv: "matric_number,full_name,graduation_year,department,email\nNDA800,Listed Graduate,2023,Computing,\n",
       actor: admin,
     })
-    await registerAlumni({
-      fullName: "Listed Graduate",
-      matricNumber: "NDA800",
-      graduationYear: 2023,
+    const graduate = await createAlumniAccount({
       email: "grad@example.edu",
       password: PASSWORD,
-      privacyAccepted: true,
+      fullName: "Listed Graduate",
+      role: "alumni",
+      status: "unverified",
+      emailVerified: false,
     })
+    const db = getDb()
+    const { accounts } = await import("@/server/db/schema")
+    await db
+      .update(accounts)
+      .set({ matricNumber: "NDA800", graduationYear: 2023 })
+      .where(eq(accounts.id, graduate.id))
     const account = await verifyEmail("grad@example.edu")
     expect(account?.status).toBe("active")
   })

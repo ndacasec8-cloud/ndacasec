@@ -16,6 +16,7 @@ const TABS = [
   "Navigation",
   "Auth",
   "Campus",
+  "Profile",
   "Email",
 ] as const
 
@@ -324,6 +325,72 @@ export const CustomiserForm = ({
             <Field id="emptyOpportunities" label="Opportunities empty state">
               <Input id="emptyOpportunities" value={document.emptyStates.opportunities} onChange={(event) => setDocument({ ...document, emptyStates: { ...document.emptyStates, opportunities: event.target.value } })} />
             </Field>
+          </div>
+        ) : null}
+
+        {tab === "Profile" ? (
+          <div className="grid gap-4">
+            {(
+              [
+                ["completeTitle", "Complete profile title"],
+                ["personalSection", "Personal section"],
+                ["academicSection", "Academic section"],
+                ["careerSection", "Career section"],
+                ["documentsSection", "Documents section"],
+                ["organisationSection", "Organisation section"],
+                ["contactSection", "Contact section"],
+                ["submitSection", "Submit section"],
+                ["submitHelp", "Submit help"],
+                ["submitDisabled", "Submit disabled help"],
+                ["pendingBanner", "Pending approval banner"],
+                ["graduateNote", "Graduate note"],
+                ["save", "Save button"],
+                ["upload", "Upload button"],
+                ["replace", "Replace button"],
+                ["uploaded", "Uploaded state"],
+                ["notUploaded", "Not uploaded state"],
+                ["intro", "Introduction"],
+                ["progressLabel", "Progress label"],
+                ["complete", "Complete state"],
+                ["incomplete", "Incomplete state"],
+                ["currentStudent", "Current student option"],
+                ["graduated", "Graduated option"],
+                ["selectPrompt", "Empty select option"],
+                ["listHint", "Comma list hint"],
+                ["cgpaHint", "CGPA hint"],
+                ["rejectedBanner", "Rejected banner"],
+              ] as const
+            ).map(([key, label]) => (
+              <Field key={key} id={key} label={label}>
+                <Input
+                  id={key}
+                  value={document.profile[key]}
+                  onChange={(event) =>
+                    setDocument({
+                      ...document,
+                      profile: { ...document.profile, [key]: event.target.value },
+                    })
+                  }
+                />
+              </Field>
+            ))}
+            {Object.entries(document.profile.labels).map(([key, label]) => (
+              <Field key={key} id={`label-${key}`} label={`Checklist label: ${key}`}>
+                <Input
+                  id={`label-${key}`}
+                  value={label}
+                  onChange={(event) =>
+                    setDocument({
+                      ...document,
+                      profile: {
+                        ...document.profile,
+                        labels: { ...document.profile.labels, [key]: event.target.value },
+                      },
+                    })
+                  }
+                />
+              </Field>
+            ))}
           </div>
         ) : null}
 

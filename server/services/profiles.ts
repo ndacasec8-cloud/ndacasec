@@ -1,5 +1,4 @@
 import { and, eq, sql } from "drizzle-orm"
-import { schoolConfig } from "@/school/school.config"
 import { getDb } from "@/server/db/client"
 import {
   accounts,
@@ -10,6 +9,13 @@ import {
 } from "@/server/db/schema"
 import { writeAudit } from "@/server/services/audit"
 import type { PortalAccount } from "@/server/services/accounts"
+import {
+  graduateDocumentPack,
+  missingPackItems,
+  studentDocumentPack,
+  type ProfileDocumentKind,
+} from "@/server/services/document-packs"
+import { getLiveSchoolConfig } from "@/server/services/overlay"
 
 export type ProfileInput = {
   phone?: string
@@ -17,6 +23,7 @@ export type ProfileInput = {
   programme?: string
   department?: string
   level?: string
+  academicStatus?: "current_student" | "graduated"
   graduationYear?: number
   qualification?: string
   matricNumber?: string
@@ -40,6 +47,7 @@ export type ProfileView = {
   programme: string | null
   department: string | null
   level: string | null
+  academicStatus: string | null
   graduationYear: number | null
   qualification: string | null
   matricNumber: string | null
@@ -53,10 +61,12 @@ export type ProfileView = {
   cvDocumentId: string | null
   completeness: number
   missing: string[]
+  checklist: { key: string; done: boolean }[]
   documents: { id: string; kind: string; filename: string }[]
 }
 
 const REQUIRED_STUDENT = [
+  "academicStatus",
   "phone",
   "programme",
   "department",
@@ -65,7 +75,6 @@ const REQUIRED_STUDENT = [
   "matricNumber",
   "careerObjectives",
   "skills",
-  "cv",
 ] as const
 
 const REQUIRED_ALUMNI = [
@@ -77,7 +86,6 @@ const REQUIRED_ALUMNI = [
   "matricNumber",
   "careerObjectives",
   "skills",
-  "cv",
 ] as const
 
 const missingItems = (
@@ -87,46 +95,58 @@ const missingItems = (
     programme: string | null
     department: string | null
     level?: string | null
+    academicStatus?: string | null
     graduationYear?: number | null
     qualification: string | null
     matricNumber: string | null
     careerObjectives: string | null
     skills: string[]
-    cvDocumentId: string | null
   },
+  packMissing: string[],
 ): string[] => {
   const required = role === "student" ? REQUIRED_STUDENT : REQUIRED_ALUMNI
   const missing: string[] = []
   for (const field of required) {
     if (field === "skills" && profile.skills.length === 0) missing.push("skills")
-    else if (field === "cv" && !profile.cvDocumentId) missing.push("cv")
     else if (field === "graduationYear" && !profile.graduationYear) missing.push("graduationYear")
-    else if (field === "level" && !profile.level) missing.push("level")
+    else if (field === "level" && profile.academicStatus !== "graduated" && !profile.level) {
+      missing.push("level")
+    }
+    else if (field === "academicStatus" && !profile.academicStatus) missing.push("academicStatus")
     else if (
       field !== "skills" &&
-      field !== "cv" &&
       field !== "graduationYear" &&
       field !== "level" &&
+      field !== "academicStatus" &&
       !profile[field as keyof typeof profile]
     ) {
       missing.push(field)
     }
   }
-  return missing
+  if (
+    role === "student" &&
+    (profile.academicStatus === "graduated" ||
+      (profile.graduationYear != null && profile.graduationYear < new Date().getFullYear())) &&
+    !profile.graduationYear
+  ) {
+    missing.push("graduationYear")
+  }
+  return [...missing, ...packMissing]
 }
 
 const completenessOf = (missing: string[], total: number) =>
   Math.round(((total - missing.length) / total) * 100)
 
-const assertCampusLists = (input: ProfileInput) => {
-  if (input.department && !schoolConfig.departments.includes(input.department)) {
+const assertCampusLists = async (input: ProfileInput) => {
+  const school = await getLiveSchoolConfig()
+  if (input.department && !school.departments.includes(input.department)) {
     throw new Error("Department is not in the school list")
   }
-  if (input.level && !schoolConfig.levels.includes(input.level)) {
+  if (input.level && !school.levels.includes(input.level)) {
     throw new Error("Level is not in the school list")
   }
   if (input.cgpa != null) {
-    const max = Number(schoolConfig.gradingScale)
+    const max = Number(school.gradingScale)
     if (Number.isNaN(input.cgpa) || input.cgpa < 0 || input.cgpa > max) {
       throw new Error("CGPA is outside the school grading scale")
     }
@@ -214,7 +234,28 @@ export const getProfileForAccount = async (
       .from(studentProfiles)
       .where(eq(studentProfiles.accountId, subject.id))
     if (!profile) throw new Error("Profile not found")
-    const missing = missingItems("student", profile)
+    const documentsForAccount = await loadDocuments(subject.id)
+    const pack = await studentDocumentPack()
+    const graduatePack = await graduateDocumentPack()
+    const kinds = new Set(documentsForAccount.map((row) => row.kind))
+    const graduated =
+      profile.academicStatus === "graduated" ||
+      (profile.graduationYear != null && profile.graduationYear < new Date().getFullYear())
+    const missing = missingItems(
+      "student",
+      profile,
+      missingPackItems(graduated ? graduatePack : pack, kinds),
+    )
+    const requiredFields = REQUIRED_STUDENT.filter(
+      (field) => !(graduated && field === "level"),
+    )
+    const requiredPack = graduated ? graduatePack : pack
+    const total = requiredFields.length + (graduated ? 1 : 0) + requiredPack.length
+    const checklist = [
+      ...requiredFields.map((key) => ({ key, done: !missing.includes(key) })),
+      ...(graduated ? [{ key: "graduationYear", done: !missing.includes("graduationYear") }] : []),
+      ...requiredPack.map((key) => ({ key, done: !missing.includes(key) })),
+    ]
     return {
       accountId: subject.id,
       role: "student",
@@ -226,7 +267,8 @@ export const getProfileForAccount = async (
       programme: profile.programme,
       department: profile.department,
       level: profile.level,
-      graduationYear: null,
+      academicStatus: profile.academicStatus,
+      graduationYear: profile.graduationYear,
       qualification: profile.qualification,
       matricNumber: profile.matricNumber,
       cgpa: profile.cgpa,
@@ -237,9 +279,10 @@ export const getProfileForAccount = async (
       links: (profile.links as string[]) ?? [],
       employmentStatus: null,
       cvDocumentId: profile.cvDocumentId,
-      completeness: profile.completeness,
+      completeness: completenessOf(missing, Math.max(total, missing.length)),
       missing,
-      documents: await loadDocuments(subject.id),
+      checklist,
+      documents: documentsForAccount,
     }
   }
 
@@ -248,7 +291,10 @@ export const getProfileForAccount = async (
     .from(alumniProfiles)
     .where(eq(alumniProfiles.accountId, subject.id))
   if (!profile) throw new Error("Profile not found")
-  const missing = missingItems("alumni", profile)
+  const documentsForAccount = await loadDocuments(subject.id)
+  const graduatePack = await graduateDocumentPack()
+  const kinds = new Set(documentsForAccount.map((row) => row.kind))
+  const missing = missingItems("alumni", profile, missingPackItems(graduatePack, kinds))
   return {
     accountId: subject.id,
     role: "alumni",
@@ -260,6 +306,7 @@ export const getProfileForAccount = async (
     programme: profile.programme,
     department: profile.department,
     level: null,
+    academicStatus: "graduated",
     graduationYear: profile.graduationYear,
     qualification: profile.qualification,
     matricNumber: profile.matricNumber,
@@ -271,16 +318,19 @@ export const getProfileForAccount = async (
     links: (profile.links as string[]) ?? [],
     employmentStatus: profile.employmentStatus,
     cvDocumentId: profile.cvDocumentId,
-    completeness: profile.completeness,
+    completeness: completenessOf(missing, REQUIRED_ALUMNI.length + graduatePack.length),
     missing,
-    documents: await loadDocuments(subject.id),
+    checklist: [
+      ...REQUIRED_ALUMNI.map((key) => ({ key, done: !missing.includes(key) })),
+      ...graduatePack.map((key) => ({ key, done: !missing.includes(key) })),
+    ],
+    documents: documentsForAccount,
   }
 }
 
 const recalculate = async (account: PortalAccount) => {
   const view = await getProfileForAccount(account.id, account)
-  const total = account.role === "student" ? REQUIRED_STUDENT.length : REQUIRED_ALUMNI.length
-  const completeness = completenessOf(view.missing, total)
+  const completeness = view.completeness
   const db = getDb()
   if (account.role === "student") {
     await db
@@ -307,40 +357,72 @@ export const updateProfile = async (
   if (actor.id !== account.id && actor.role !== "casec_admin" && actor.role !== "system_admin") {
     throw new Error("Profile not found")
   }
-  assertCampusLists(input)
+  await assertCampusLists(input)
   await ensureProfile(account)
   const db = getDb()
   const patch = {
-    phone: input.phone,
-    address: input.address,
-    programme: input.programme,
-    department: input.department,
-    qualification: input.qualification,
-    matricNumber: input.matricNumber,
-    cgpa: input.cgpa == null ? input.cgpa : String(input.cgpa),
-    skills: input.skills,
-    interests: input.interests,
-    careerObjectives: input.careerObjectives,
-    biography: input.biography,
-    links: input.links,
+    ...(input.phone !== undefined ? { phone: input.phone } : {}),
+    ...(input.address !== undefined ? { address: input.address } : {}),
+    ...(input.programme !== undefined ? { programme: input.programme } : {}),
+    ...(input.department !== undefined ? { department: input.department } : {}),
+    ...(input.qualification !== undefined ? { qualification: input.qualification } : {}),
+    ...(input.matricNumber !== undefined
+      ? { matricNumber: input.matricNumber.trim().toUpperCase() }
+      : {}),
+    ...(input.cgpa !== undefined
+      ? { cgpa: input.cgpa == null ? null : String(input.cgpa) }
+      : {}),
+    ...(input.skills !== undefined ? { skills: input.skills } : {}),
+    ...(input.interests !== undefined ? { interests: input.interests } : {}),
+    ...(input.careerObjectives !== undefined ? { careerObjectives: input.careerObjectives } : {}),
+    ...(input.biography !== undefined ? { biography: input.biography } : {}),
+    ...(input.links !== undefined ? { links: input.links } : {}),
     updatedAt: new Date(),
   }
   if (account.role === "student") {
     await db
       .update(studentProfiles)
-      .set({ ...patch, level: input.level })
+      .set({
+        ...patch,
+        ...(input.level !== undefined ? { level: input.level } : {}),
+        ...(input.academicStatus !== undefined ? { academicStatus: input.academicStatus } : {}),
+        ...(input.graduationYear !== undefined
+          ? { graduationYear: input.graduationYear }
+          : input.academicStatus === "current_student"
+            ? { graduationYear: null }
+            : {}),
+      })
       .where(eq(studentProfiles.accountId, account.id))
   } else {
     await db
       .update(alumniProfiles)
       .set({
         ...patch,
-        graduationYear: input.graduationYear,
-        employmentStatus: input.employmentStatus,
+        ...(input.graduationYear !== undefined ? { graduationYear: input.graduationYear } : {}),
+        ...(input.employmentStatus !== undefined
+          ? { employmentStatus: input.employmentStatus }
+          : {}),
       })
       .where(eq(alumniProfiles.accountId, account.id))
   }
+  if (input.matricNumber || input.department || input.level || input.graduationYear || input.phone) {
+    await db
+      .update(accounts)
+      .set({
+        matricNumber: input.matricNumber?.trim().toUpperCase() ?? account.matricNumber,
+        department: input.department ?? account.department,
+        level: input.level ?? account.level,
+        graduationYear: input.graduationYear ?? account.graduationYear,
+        phone: input.phone ?? account.phone,
+        updatedAt: new Date(),
+      })
+      .where(eq(accounts.id, account.id))
+  }
   await recalculate(account)
+  const { classifyStudentFromProfile } = await import("@/server/services/classification")
+  if (account.role === "student") {
+    await classifyStudentFromProfile(account.id)
+  }
   await writeAudit({
     actorAccountId: actor.id,
     actorUserId: actor.userId,
@@ -354,7 +436,7 @@ export const updateProfile = async (
 export const attachProfileDocument = async (input: {
   account: PortalAccount
   documentId: string
-  kind: "cv" | "supporting"
+  kind: ProfileDocumentKind
 }) => {
   const db = getDb()
   const [document] = await db.select().from(documents).where(eq(documents.id, input.documentId))
@@ -364,27 +446,42 @@ export const attachProfileDocument = async (input: {
   if (input.kind === "cv" && document.purpose !== "cv" && document.purpose !== "generated_cv") {
     throw new Error("CV uploads must use the cv purpose")
   }
+  if (input.kind === "passport_photo" && document.purpose !== "passport_photo" && document.purpose !== "profile_image") {
+    throw new Error("Passport photo uploads must use the passport photo purpose")
+  }
+  if (
+    input.kind !== "cv" &&
+    input.kind !== "passport_photo" &&
+    input.kind !== "supporting" &&
+    document.purpose !== input.kind &&
+    document.purpose !== "supporting_document" &&
+    document.purpose !== "verification_evidence"
+  ) {
+    throw new Error("Document purpose does not match the profile pack item")
+  }
   await ensureProfile(input.account)
-  if (input.kind === "cv") {
+  if (input.kind !== "supporting") {
     const existing = await db
       .select()
       .from(profileDocuments)
       .where(
-        and(eq(profileDocuments.accountId, input.account.id), eq(profileDocuments.kind, "cv")),
+        and(eq(profileDocuments.accountId, input.account.id), eq(profileDocuments.kind, input.kind)),
       )
     for (const row of existing) {
       await db.delete(profileDocuments).where(eq(profileDocuments.id, row.id))
     }
-    if (input.account.role === "student") {
-      await db
-        .update(studentProfiles)
-        .set({ cvDocumentId: document.id, updatedAt: new Date() })
-        .where(eq(studentProfiles.accountId, input.account.id))
-    } else {
-      await db
-        .update(alumniProfiles)
-        .set({ cvDocumentId: document.id, updatedAt: new Date() })
-        .where(eq(alumniProfiles.accountId, input.account.id))
+    if (input.kind === "cv") {
+      if (input.account.role === "student") {
+        await db
+          .update(studentProfiles)
+          .set({ cvDocumentId: document.id, updatedAt: new Date() })
+          .where(eq(studentProfiles.accountId, input.account.id))
+      } else {
+        await db
+          .update(alumniProfiles)
+          .set({ cvDocumentId: document.id, updatedAt: new Date() })
+          .where(eq(alumniProfiles.accountId, input.account.id))
+      }
     }
   }
   await db.insert(profileDocuments).values({
@@ -400,6 +497,10 @@ export const attachProfileDocument = async (input: {
     entityType: "document",
     entityId: document.id,
   })
+  if (input.kind === "graduation_proof" && input.account.role === "student") {
+    const { classifyStudentFromProfile } = await import("@/server/services/classification")
+    await classifyStudentFromProfile(input.account.id)
+  }
   return getOwnProfile(input.account)
 }
 

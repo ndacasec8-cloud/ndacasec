@@ -19,6 +19,7 @@
     "predeploy": "tsx scripts/predeploy.ts",
     "worker": "tsx scripts/worker.ts",
     "e2e:accounts": "tsx scripts/e2e-accounts.ts",
+    "e2e:otp": "tsx scripts/e2e-otp.ts",
     "e2e:live": "playwright test -c playwright.live.config.ts"
   },
   "dependencies": {

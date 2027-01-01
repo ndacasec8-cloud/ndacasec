@@ -21,6 +21,7 @@ import {
   submitOpportunity,
 } from "@/server/services/opportunities"
 import { attachProfileDocument, updateProfile } from "@/server/services/profiles"
+import { attachStudentPack } from "@/test/profile-pack"
 import {
   attachOpportunityToSeason,
   closeSeason,
@@ -85,6 +86,7 @@ const makeStudent = async (email: string) => {
     phone: "08001112222",
     programme: "BSc Computing",
     department: "Computing",
+    academicStatus: "current_student",
     level: "300",
     qualification: "BSc",
     matricNumber: email.slice(0, 8).toUpperCase(),
@@ -93,6 +95,7 @@ const makeStudent = async (email: string) => {
   })
   const cvId = await uploadPdf(account, "cv", "cv.pdf")
   await attachProfileDocument({ account, documentId: cvId, kind: "cv" })
+  await attachStudentPack(account)
   return account
 }
 

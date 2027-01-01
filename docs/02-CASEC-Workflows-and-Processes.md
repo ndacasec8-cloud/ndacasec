@@ -46,54 +46,55 @@ System settings that change a path are named in the workflow. The two settings t
 
 **Main path, verification off**
 
-1. Student opens registration and chooses student.
-2. Student enters name, matric number, department, level, email, and password, and accepts the privacy notice.
-3. System validates uniqueness of email and matric number, password policy, and required fields.
-4. System creates the account in unverified state and sends a verification email.
-5. Student opens the verification link.
-6. System marks email verified and account active.
-7. Student completes the profile. Gated functions open.
+1. Student opens registration and chooses the Student tab.
+2. Student enters full name, email, and password, and accepts the privacy notice.
+3. System validates uniqueness of email, password policy, and required fields.
+4. System creates the account in unverified state and emails a 6-digit verification code.
+5. Student enters the code on the verification screen.
+6. System marks email verified, signs the student in, and opens profile completion.
+7. Student completes academic details and the document pack. If the profile shows current study and verification is off, the account is active. Gated functions open when the account is active and the profile is complete.
 
 **Main path, verification on**
 
-1. Steps 1 to 5 are the same.
-2. After email verification, the system matches matric number and name to the imported student list.
-3. If the row matches, the student becomes verified and continues to profile completion.
+1. Steps 1 to 6 are the same.
+2. After profile completion, the system matches matric number and name to the imported student list.
+3. If the row matches, the student becomes verified.
 4. If the row does not match, the account becomes pending verification. The student uploads identity evidence.
 5. CASEC reviews the evidence and approves or rejects.
 6. Approval opens gated functions. Rejection keeps them closed and records the reason.
 
 **Alternate paths**
 
-- Student resends the verification email.
+- Student resends the verification code after the cooldown.
 - Administrator imports a corrected student list. A previously unmatched student can be rematched.
+- An unverified student who signs in later returns to the code screen.
 
 **Exceptions**
 
 - Duplicate email or matric number: registration is refused with a clear message.
-- Expired verification link: student requests a new link.
+- Expired or locked verification code: student requests a new code after the lock or cooldown.
 - Verification on and no student list imported: new students remain pending until a list or manual review exists.
 
 **Postcondition:** Account is active, or pending, or rejected. Audit records exist for creation and verification.
 
-**Notifications:** Registration received; verification email; verification approved or rejected.
+**Notifications:** Registration received; verification code email; verification approved or rejected.
 
 ### 3.2 Alumni registration and conversion
 
 **Actors:** Graduate; student becoming alumni; CASEC Administrator; system.  
 **Requirements:** FR-ALU-01 to FR-ALU-06, FR-VER-11.
 
-**Graduate self-registration**
+**Classification from the student profile**
 
-1. Graduate registers with name, matric number, graduation year, email, and password, and accepts the privacy notice.
-2. Graduate verifies email.
+1. The person registers on the Student tab, verifies the email code, and completes the profile.
+2. If academic status is graduated, or the graduation year is in the past, the system classifies the account for alumni verification.
 3. If alumni verification is on, the system matches the alumni list.
-4. Unmatched graduates upload graduation proof and wait for review.
-5. Approved alumni complete the graduate profile.
+4. Unmatched graduates, and graduates when list verification is off, upload graduation proof and wait for review.
+5. Approval converts the account to alumni through the conversion service.
 
 **Conversion from student**
 
-1. CASEC selects verified students who have graduated, or runs conversion from an imported graduate list.
+1. CASEC selects verified students who have graduated, or runs conversion from an imported graduate list. Profile classification can also start this path.
 2. System changes the role from student to alumni.
 3. Student-only actions close. Career access, outcomes, directory, and mentoring remain available.
 4. The former student receives notice of the role change.
@@ -107,13 +108,13 @@ System settings that change a path are named in the workflow. The two settings t
 
 **Main path**
 
-1. Employer registers organisation name, CAC number, official email, contact person, and password.
-2. Employer verifies email.
-3. Employer completes the organisation profile and uploads CAC certificate, company profile, and contact identification.
-4. Account status becomes pending review.
+1. Employer opens registration, chooses the Employer tab, and enters organisation name, email, phone, password, and privacy consent.
+2. Employer verifies the email code and is signed in.
+3. Employer completes contact person, CAC number, address, industry, and uploads CAC certificate, company profile, and contact identification.
+4. Employer submits the pack. Organisation status becomes pending review. CASEC administrators are notified.
 5. CASEC reviews documents and organisation details.
-6. CASEC approves the employer.
-7. Employer can create opportunities, subject to listing-approval mode.
+6. CASEC approves or rejects the employer, with a reason on rejection. The employer is notified.
+7. Until approval, the employer sees a pending-approval state and cannot publish. After approval, the employer can create opportunities, subject to listing-approval mode.
 
 **Alternate paths**
 

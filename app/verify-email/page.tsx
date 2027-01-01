@@ -1,16 +1,20 @@
-import { PublicShell } from "@/ui/public-shell"
-import { ResendVerificationForm } from "@/ui/resend-verification-form"
+import { Mail } from "lucide-react"
+import { AuthShell } from "@/ui/auth-shell"
+import { OtpForm } from "@/ui/otp-form"
 
-export default function VerifyEmailPage() {
+export default async function VerifyEmailPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ email?: string }>
+}) {
+  const params = await searchParams
   return (
-    <PublicShell>
-      <h1 className="font-[family-name:var(--font-display)] text-4xl font-semibold">
-        Verify your email
-      </h1>
-      <p className="mt-4 max-w-xl text-lg">
-        Open the verification link from your email, or request a new link below.
-      </p>
-      <ResendVerificationForm />
-    </PublicShell>
+    <AuthShell
+      title="Enter verification code"
+      subtitle="We sent a 6-digit code to your email. It expires in 10 minutes."
+      icon={<Mail className="h-8 w-8" aria-hidden="true" />}
+    >
+      <OtpForm initialEmail={params.email ?? ""} />
+    </AuthShell>
   )
 }
