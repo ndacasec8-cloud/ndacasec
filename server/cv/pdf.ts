@@ -13,10 +13,21 @@ const wrapLine = (value: string) => {
   return parts
 }
 
-const sectionLines = (value: unknown) => {
+const formatEntry = (value: unknown): string[] => {
+  if (value == null) return []
   if (typeof value === "string") return value.split("\n")
-  if (Array.isArray(value)) return value.map((item) => (typeof item === "string" ? item : JSON.stringify(item)))
-  return [JSON.stringify(value)]
+  if (Array.isArray(value)) return value.flatMap((item) => formatEntry(item))
+  if (typeof value === "object") {
+    return Object.entries(value as Record<string, unknown>)
+      .filter(([, item]) => item != null && String(item).trim())
+      .map(([key, item]) => `${key}: ${typeof item === "string" ? item : JSON.stringify(item)}`)
+  }
+  return [String(value)]
+}
+
+const sectionLines = (value: unknown) => {
+  const lines = formatEntry(value)
+  return lines.length ? lines : [" "]
 }
 
 export const renderCvPdf = (input: {

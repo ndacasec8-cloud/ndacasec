@@ -1,7 +1,8 @@
 import { createHash, randomBytes } from "node:crypto"
 import { and, desc, eq, ilike, sql } from "drizzle-orm"
 import { getDb } from "@/server/db/client"
-import { newsletterSubscribers, rateLimits } from "@/server/db/schema"
+import { newsletterIssues, newsletterSubscribers, rateLimits } from "@/server/db/schema"
+import { isCentreAdmin } from "@/server/auth/roles"
 import { getAppUrl } from "@/server/config/env"
 import { enqueueJob } from "@/server/jobs/queue"
 import { writeAudit } from "@/server/services/audit"
@@ -121,6 +122,7 @@ export const confirmNewsletter = async (token: string) => {
       confirmedAt: new Date(),
       confirmTokenHash: null,
       confirmExpiresAt: null,
+      unsubscribeTokenHash: hashToken(randomBytes(24).toString("hex")),
       updatedAt: new Date(),
     })
     .where(eq(newsletterSubscribers.id, row.id))
@@ -169,4 +171,132 @@ export const exportNewsletterCsv = async (actor: PortalAccount) => {
 export const newsletterSubscriberCount = async () => {
   const [{ count }] = await getDb().select({ count: sql<number>`count(*)` }).from(newsletterSubscribers)
   return Number(count)
+}
+
+const assertNewsletterAdmin = (actor: PortalAccount) => {
+  if (!isCentreAdmin(actor.role)) throw new Error("Newsletter not found")
+}
+
+export const listNewsletterIssues = async (actor?: PortalAccount) => {
+  const db = getDb()
+  if (actor) {
+    assertNewsletterAdmin(actor)
+    return db.select().from(newsletterIssues).orderBy(desc(newsletterIssues.createdAt))
+  }
+  return db
+    .select()
+    .from(newsletterIssues)
+    .where(eq(newsletterIssues.status, "sent"))
+    .orderBy(desc(newsletterIssues.sentAt))
+}
+
+export const saveNewsletterIssue = async (input: {
+  actor: PortalAccount
+  id?: string
+  subject: string
+  body: string
+}) => {
+  assertNewsletterAdmin(input.actor)
+  if (!input.subject.trim() || !input.body.trim()) throw new Error("Newsletter details are required")
+  const db = getDb()
+  if (input.id) {
+    const [existing] = await db.select().from(newsletterIssues).where(eq(newsletterIssues.id, input.id))
+    if (!existing || existing.status === "sent") throw new Error("Newsletter not found")
+    const [updated] = await db
+      .update(newsletterIssues)
+      .set({ subject: input.subject.trim(), body: input.body.trim(), updatedAt: new Date() })
+      .where(eq(newsletterIssues.id, input.id))
+      .returning()
+    return updated
+  }
+  const [created] = await db
+    .insert(newsletterIssues)
+    .values({
+      subject: input.subject.trim(),
+      body: input.body.trim(),
+      status: "draft",
+      createdBy: input.actor.id,
+    })
+    .returning()
+  return created
+}
+
+export const testSendNewsletterIssue = async (input: { actor: PortalAccount; id: string }) => {
+  assertNewsletterAdmin(input.actor)
+  const db = getDb()
+  const [issue] = await db.select().from(newsletterIssues).where(eq(newsletterIssues.id, input.id))
+  if (!issue) throw new Error("Newsletter not found")
+  await enqueueJob({
+    jobType: "send_email",
+    idempotencyKey: `newsletter.test:${issue.id}:${input.actor.id}:${Date.now()}`,
+    payload: {
+      to: input.actor.email,
+      title: issue.subject,
+      body: issue.body,
+    },
+  })
+  return { ok: true }
+}
+
+export const sendNewsletterIssue = async (input: { actor: PortalAccount; id: string }) => {
+  assertNewsletterAdmin(input.actor)
+  const db = getDb()
+  const [issue] = await db.select().from(newsletterIssues).where(eq(newsletterIssues.id, input.id))
+  if (!issue || issue.status === "sent") throw new Error("Newsletter not found")
+  const subscribers = await db
+    .select()
+    .from(newsletterSubscribers)
+    .where(eq(newsletterSubscribers.status, "confirmed"))
+  for (const subscriber of subscribers) {
+    const token = randomBytes(24).toString("hex")
+    await db
+      .update(newsletterSubscribers)
+      .set({ unsubscribeTokenHash: hashToken(token), updatedAt: new Date() })
+      .where(eq(newsletterSubscribers.id, subscriber.id))
+    const href = `${getAppUrl().replace(/\/$/, "")}/newsletter/unsubscribe?token=${token}`
+    await enqueueJob({
+      jobType: "send_email",
+      idempotencyKey: `newsletter.issue:${issue.id}:${subscriber.id}`,
+      payload: {
+        to: subscriber.email,
+        title: issue.subject,
+        body: `${issue.body}\n\nUnsubscribe: ${href}`,
+        href,
+      },
+    })
+  }
+  const [updated] = await db
+    .update(newsletterIssues)
+    .set({
+      status: "sent",
+      sentAt: new Date(),
+      recipientCount: subscribers.length,
+      updatedAt: new Date(),
+    })
+    .where(eq(newsletterIssues.id, issue.id))
+    .returning()
+  await writeAudit({
+    actorAccountId: input.actor.id,
+    actorUserId: input.actor.userId,
+    action: "newsletter.sent",
+    entityType: "newsletter_issue",
+    entityId: issue.id,
+    newValue: { recipientCount: subscribers.length },
+  })
+  return updated
+}
+
+export const unsubscribeNewsletter = async (token: string) => {
+  if (!/^[a-f0-9]{48}$/.test(token)) throw new Error("This unsubscribe link is not valid")
+  const db = getDb()
+  const [row] = await db
+    .select()
+    .from(newsletterSubscribers)
+    .where(eq(newsletterSubscribers.unsubscribeTokenHash, hashToken(token)))
+  if (!row) throw new Error("This unsubscribe link is not valid")
+  await db
+    .update(newsletterSubscribers)
+    .set({ status: "unsubscribed", unsubscribeTokenHash: null, updatedAt: new Date() })
+    .where(eq(newsletterSubscribers.id, row.id))
+  return { ok: true }
 }

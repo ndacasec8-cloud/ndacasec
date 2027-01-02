@@ -649,6 +649,8 @@ export const availabilitySlots = pgTable(
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
     endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
     status: text("status").notNull(),
+    mode: text("mode").notNull().default("in_person"),
+    locationOrLink: text("location_or_link"),
     ...timestamps,
   },
   (table) => [
@@ -947,7 +949,10 @@ export const events = pgTable(
     title: text("title").notNull(),
     description: text("description").notNull(),
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
     location: text("location").notNull(),
+    mode: text("mode").notNull().default("in_person"),
+    meetingOrRegistrationUrl: text("meeting_or_registration_url"),
     categorySlug: text("category_slug"),
     organiser: text("organiser").notNull(),
     recordingUrl: text("recording_url"),
@@ -968,6 +973,10 @@ export const resources = pgTable(
     title: text("title").notNull(),
     description: text("description").notNull(),
     categorySlug: text("category_slug"),
+    kind: text("kind").notNull().default("document"),
+    thumbnailUrl: text("thumbnail_url"),
+    duration: text("duration"),
+    speaker: text("speaker"),
     externalUrl: text("external_url"),
     documentId: uuid("document_id").references(() => documents.id),
     downloadCount: integer("download_count").notNull().default(0),
@@ -1075,6 +1084,7 @@ export const supportEnquiries = pgTable(
     subject: text("subject").notNull(),
     message: text("message").notNull(),
     status: text("status").notNull(),
+    accountId: uuid("account_id").references(() => accounts.id),
     closedAt: timestamp("closed_at", { withTimezone: true }),
     closedBy: uuid("closed_by").references(() => accounts.id),
     ...timestamps,
@@ -1124,9 +1134,58 @@ export const newsletterSubscribers = pgTable(
     confirmTokenHash: text("confirm_token_hash").unique(),
     confirmExpiresAt: timestamp("confirm_expires_at", { withTimezone: true }),
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    unsubscribeTokenHash: text("unsubscribe_token_hash").unique(),
     ...timestamps,
   },
   (table) => [index("newsletter_subscribers_status_idx").on(table.status)],
+)
+
+export const supportEnquiryMessages = pgTable(
+  "support_enquiry_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    enquiryId: uuid("enquiry_id")
+      .notNull()
+      .references(() => supportEnquiries.id, { onDelete: "cascade" }),
+    authorAccountId: uuid("author_account_id").references(() => accounts.id),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("support_enquiry_messages_enquiry_idx").on(table.enquiryId, table.createdAt)],
+)
+
+export const newsletterIssues = pgTable(
+  "newsletter_issues",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    subject: text("subject").notNull(),
+    body: text("body").notNull(),
+    status: text("status").notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    recipientCount: integer("recipient_count").notNull().default(0),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => accounts.id),
+    ...timestamps,
+  },
+  (table) => [index("newsletter_issues_status_idx").on(table.status, table.createdAt)],
+)
+
+export const successStories = pgTable(
+  "success_stories",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    alumniAccountId: uuid("alumni_account_id").references(() => accounts.id),
+    quote: text("quote").notNull(),
+    attribution: text("attribution").notNull(),
+    consent: boolean("consent").notNull().default(false),
+    status: text("status").notNull(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => accounts.id),
+    ...timestamps,
+  },
+  (table) => [index("success_stories_status_idx").on(table.status, table.createdAt)],
 )
 
 export const schema = {
@@ -1203,6 +1262,9 @@ export const schema = {
   e2eOtpCaptures,
   newsletterSubscribers,
   supportEnquiries,
+  supportEnquiryMessages,
+  newsletterIssues,
+  successStories,
   emailTemplateOverrides,
   notificationEventOverrides,
   databaseBackups,

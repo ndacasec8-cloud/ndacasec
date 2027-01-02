@@ -1,6 +1,7 @@
 import { requirePageRole } from "@/server/auth/page-guards"
 import { listOwnOutcomeSurveys } from "@/server/services/alumni-campus"
 import { OutcomeForm } from "@/ui/alumni-forms"
+import { formatDate } from "@/ui/format"
 import { RoleShell } from "@/ui/role-shell"
 
 export default async function OutcomesPage() {
@@ -17,7 +18,7 @@ export default async function OutcomesPage() {
         return (
           <section key={row.id} className="mb-6">
             <p>
-              {row.wave} · opens {row.opensAt.toISOString()} · closes {row.closesAt.toISOString()}
+              {row.wave} · opens {formatDate(row.opensAt)} · closes {formatDate(row.closesAt)}
               {row.submittedAt ? " · submitted" : ""}
             </p>
             {open ? <OutcomeForm wave={row.wave === "12m" ? "12m" : "6m"} /> : null}

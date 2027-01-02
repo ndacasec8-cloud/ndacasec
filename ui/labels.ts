@@ -7,6 +7,12 @@ const STATUS_LABELS: Record<string, string> = {
   incomplete: "Not submitted yet",
   pending_review: "Waiting for review",
   expired: "Deadline passed",
+  claimed: "In review",
+  needs_revision: "Needs revision",
+  accepted: "Accepted",
+  answered: "Answered",
+  in_person: "In person",
+  online: "Online",
 }
 
 export const sentenceCase = (value: string) => {

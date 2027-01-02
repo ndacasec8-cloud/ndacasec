@@ -17,6 +17,23 @@ const dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
   timeZone: schoolConfig.timeZone,
 })
 
-export const formatDate = (value: Date) => dateFormat.format(value)
+export const formatDate = (value: Date | string) => dateFormat.format(new Date(value))
 
-export const formatDateTime = (value: Date) => dateTimeFormat.format(value)
+export const formatDateTime = (value: Date | string) => dateTimeFormat.format(new Date(value))
+
+export const formatDay = (value: Date | string) =>
+  new Intl.DateTimeFormat("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: schoolConfig.timeZone,
+  }).format(new Date(value))
+
+export const formatTime = (value: Date | string) =>
+  new Intl.DateTimeFormat("en-GB", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: schoolConfig.timeZone,
+  }).format(new Date(value))

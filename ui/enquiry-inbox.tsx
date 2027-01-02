@@ -20,6 +20,21 @@ export const EnquiryInbox = ({ initialRows }: { initialRows: EnquiryRow[] }) => 
   const [rows, setRows] = useState(initialRows)
   const [error, setError] = useState("")
 
+  const reply = async (id: string, text: string) => {
+    setError("")
+    const response = await fetch("/api/admin/enquiries", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id, reply: text }),
+    })
+    const body = (await response.json()) as { error?: string; status?: string }
+    if (!response.ok) {
+      setError(body.error ?? "The reply could not be sent")
+      return
+    }
+    setRows((current) => current.map((row) => (row.id === id ? { ...row, status: body.status ?? "answered" } : row)))
+  }
+
   const close = async (id: string) => {
     setError("")
     const response = await fetch("/api/admin/enquiries", {
@@ -58,12 +73,23 @@ export const EnquiryInbox = ({ initialRows }: { initialRows: EnquiryRow[] }) => 
                 </div>
                 <p className="mt-3 whitespace-pre-wrap type-help">{row.message}</p>
                 <p className="mt-2 type-help">Received {row.createdAt.slice(0, 10)}</p>
-                {row.status === "open" ? (
-                  <div className="mt-3">
-                    <Button type="button" variant="secondary" onClick={() => void close(row.id)}>
-                      Close
-                    </Button>
-                  </div>
+                {row.status !== "closed" ? (
+                  <form
+                    className="mt-3 grid gap-2"
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      const form = new FormData(event.currentTarget)
+                      void reply(row.id, String(form.get("reply") ?? ""))
+                    }}
+                  >
+                    <textarea name="reply" required className="min-h-20 w-full rounded border border-[var(--color-border)] p-2 text-sm" />
+                    <div className="flex flex-wrap gap-2">
+                      <Button type="submit">Send reply</Button>
+                      <Button type="button" variant="secondary" onClick={() => void close(row.id)}>
+                        Close
+                      </Button>
+                    </div>
+                  </form>
                 ) : null}
               </li>
             ))}
@@ -85,10 +111,23 @@ export const EnquiryInbox = ({ initialRows }: { initialRows: EnquiryRow[] }) => 
                     <StatusBadge status={row.status} />
                   </td>
                   <td className="px-4 py-3">
-                    {row.status === "open" ? (
-                      <Button type="button" variant="secondary" onClick={() => void close(row.id)}>
-                        Close
-                      </Button>
+                    {row.status !== "closed" ? (
+                      <form
+                        className="grid gap-2"
+                        onSubmit={(event) => {
+                          event.preventDefault()
+                          const form = new FormData(event.currentTarget)
+                          void reply(row.id, String(form.get("reply") ?? ""))
+                        }}
+                      >
+                        <textarea name="reply" required className="min-h-20 w-full rounded border border-[var(--color-border)] p-2 text-sm" />
+                        <div className="flex flex-wrap gap-2">
+                          <Button type="submit">Send reply</Button>
+                          <Button type="button" variant="secondary" onClick={() => void close(row.id)}>
+                            Close
+                          </Button>
+                        </div>
+                      </form>
                     ) : null}
                   </td>
                 </tr>

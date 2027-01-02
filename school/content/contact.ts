@@ -1,4 +1,4 @@
 export const contactContent = {
   title: "Contact Us",
-  intro: "Career Services Centre, University, Nigeria. Ede, Osun State.",
+  intro: "We reply by email within 3 working days.",
 }

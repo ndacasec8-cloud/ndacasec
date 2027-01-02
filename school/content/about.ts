@@ -1,8 +1,9 @@
 export const aboutContent = {
-  title: "About Career Services Centre",
-  welcomeTitle: "Welcome to Career Services Centre University, Nigeria",
+  title: "About the career services centre",
+  welcomeTitle: "Welcome to the career services centre",
   intro:
-    "Career Services Centre, University, Nigeria empowers students to discover and achieve their professional aspirations.",
+    "The career services centre empowers students to discover and achieve their professional aspirations.",
+  team: [] as { name: string; role: string; photo?: string }[],
   support:
     "Our team of career professionals, counsellors, and industry partners work collaboratively to deliver personalised guidance, workshops, networking events, and access to internship and employment opportunities.",
   sections: [

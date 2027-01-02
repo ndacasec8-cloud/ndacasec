@@ -3,8 +3,8 @@ export const homeContent = {
     {
       eyebrow: "Welcome to",
       title: "Career Services Centre",
-      subtitle: "University, Nigeria",
-      body: "Welcome to the Career Services Centre University, Nigeria, your gateway to professional success. Whether you're exploring career options, searching for internships, or preparing for life after graduation, we are here to support you.",
+      subtitle: "Career support for students and graduates",
+      body: "Welcome to the career services centre, your gateway to professional success. Whether you're exploring career options, searching for internships, or preparing for life after graduation, we are here to support you.",
       primary: { href: "/about", label: "Read More" },
       secondary: { href: "/opportunities", label: "Career Opportunities" },
       image: "/images/hero-slide-1.jpg",
@@ -49,8 +49,8 @@ export const homeContent = {
     },
   ],
   aboutEyebrow: "About CASEC",
-  aboutTitle: "Welcome to Career Services Centre University, Nigeria",
-  buildingCaption: "Career Services Centre University, Nigeria",
+  aboutTitle: "Welcome to the career services centre",
+  buildingCaption: "Career services centre",
   visionTitle: "Vision",
   vision:
     "To empower students to discover and achieve their professional aspirations by providing comprehensive career development support and facilitating successful transitions into the workforce.",
@@ -63,33 +63,14 @@ export const homeContent = {
   eventsTitle: "Upcoming Events",
   testimonialsEyebrow: "Testimonials",
   testimonialsTitle: "What Our Students Say",
-  testimonials: [
-    {
-      text: "CASEC helped me land my first internship. The career counselling sessions were very practical and tailored to my goals.",
-      author: "Adebayo Olanrewaju",
-      dept: "Computer Science, 2024",
-      initials: "AO",
-    },
-    {
-      text: "The CV workshop and mock interviews gave me the confidence I needed. I secured a graduate trainee role weeks after graduation.",
-      author: "Chidinma Okoye",
-      dept: "Business Administration, 2023",
-      initials: "CO",
-    },
-    {
-      text: "The career opportunities board on the CASEC website exposed me to scholarships I would never have found on my own.",
-      author: "Emmanuel Adesola",
-      dept: "Engineering, 2025",
-      initials: "EA",
-    },
-  ],
+  testimonials: [] as { text: string; author: string; dept: string; initials: string }[],
   bookingEyebrow: "Appointment Booking",
   bookingTitle: "Schedule a Session",
   bookingBody: "Sign in to book a counselling session with the centre.",
   heroEyebrow: "Welcome to",
   heroTitle: "Career Services Centre",
   heroBody:
-    "Welcome to the Career Services Centre University, Nigeria, your gateway to professional success.",
+    "Welcome to the career services centre, your gateway to professional success.",
   primaryCta: { href: "/about", label: "Read More" },
   secondaryCta: { href: "/opportunities", label: "Career Opportunities" },
   roleCards: [

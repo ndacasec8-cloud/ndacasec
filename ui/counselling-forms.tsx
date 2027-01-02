@@ -3,7 +3,15 @@
 import { useState, type FormEvent } from "react"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
-import { Field, Input, Textarea } from "@/ui/field"
+import { Field, Input, Select, Textarea } from "@/ui/field"
+
+const PURPOSES = [
+  "CV & cover letter review",
+  "Interview prep",
+  "Career path",
+  "Internship/job search",
+  "Other",
+]
 
 export const PublishSlotForm = () => {
   const [message, setMessage] = useState("")
@@ -75,9 +83,15 @@ export const BookSlotForm = ({ slotId }: { slotId: string }) => {
   return (
     <form className="space-y-2" onSubmit={(event) => void submit(event)}>
       <Field id={`purpose-${slotId}`} label="Purpose">
-        <Input id={`purpose-${slotId}`} name="purpose" required />
+        <Select id={`purpose-${slotId}`} name="purpose" required>
+          {PURPOSES.map((purpose) => (
+            <option key={purpose} value={purpose}>
+              {purpose}
+            </option>
+          ))}
+        </Select>
       </Field>
-      <Field id={`details-${slotId}`} label="Details">
+      <Field id={`details-${slotId}`} label="Notes">
         <Textarea id={`details-${slotId}`} name="details" />
       </Field>
       <Button type="submit">Book slot</Button>
@@ -176,6 +190,75 @@ export const BookingActions = ({
         <Button type="button" variant="secondary" onClick={() => void send({ action: "reschedule", newSlotId })}>
           Reschedule booking
         </Button>
+      ) : null}
+      {message ? <p role="status">{message}</p> : null}
+      {error ? <p role="alert">{error}</p> : null}
+    </div>
+  )
+}
+
+export const StudentBookingActions = ({
+  bookingId,
+  status,
+  noticeHours,
+  canChange,
+  openSlots,
+}: {
+  bookingId: string
+  status: string
+  startsAt: string
+  noticeHours: number
+  canChange: boolean
+  openSlots: { id: string; label: string }[]
+}) => {
+  const [message, setMessage] = useState("")
+  const [error, setError] = useState("")
+  const [newSlotId, setNewSlotId] = useState(openSlots[0]?.id ?? "")
+  const active = status === "pending" || status === "approved" || status === "rescheduled"
+  if (!active) return null
+  if (!canChange) {
+    return <p className="type-help">Cancel and reschedule close {noticeHours} hours before the session.</p>
+  }
+
+  const send = async (payload: Record<string, string>) => {
+    setError("")
+    setMessage("")
+    const response = await fetch(`/api/counselling/bookings/${bookingId}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    })
+    const body = (await response.json()) as { error?: string }
+    if (!response.ok) {
+      setError(body.error ?? "Booking could not be updated")
+      return
+    }
+    setMessage("Booking updated.")
+  }
+
+  return (
+    <div className="mt-2 flex flex-wrap gap-2">
+      <Button type="button" variant="secondary" onClick={() => void send({ action: "cancel" })}>
+        Cancel
+      </Button>
+      {openSlots.length > 0 ? (
+        <>
+          <select
+            className="min-h-11 rounded border border-[var(--color-border)] px-3 text-sm"
+            value={newSlotId}
+            onChange={(event) => setNewSlotId(event.target.value)}
+            aria-label="New slot"
+          >
+            {openSlots.map((slot) => (
+              <option key={slot.id} value={slot.id}>
+                {slot.label}
+              </option>
+            ))}
+          </select>
+          <Button type="button" variant="secondary" onClick={() => void send({ action: "reschedule", newSlotId })}>
+            Reschedule
+          </Button>
+        </>
       ) : null}
       {message ? <p role="status">{message}</p> : null}
       {error ? <p role="alert">{error}</p> : null}

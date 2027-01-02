@@ -27,6 +27,7 @@ const PROTECTED_PREFIXES = [
 const LEGACY_REDIRECTS: Record<string, string> = {
   "/run-las": "/",
   "/cv-builder": "/cv",
+  "/jobs": "/opportunities",
 }
 
 export const proxy = (request: NextRequest) => {
@@ -37,11 +38,19 @@ export const proxy = (request: NextRequest) => {
   }
 
   const pathname = request.nextUrl.pathname.replace(/\/+$/, "") || "/"
-  const legacyTarget = LEGACY_REDIRECTS[pathname] ?? (pathname.startsWith("/run-las/") ? "/" : null)
+  const jobMatch = pathname.match(/^\/jobs\/([^/]+)$/)
+  const legacyTarget =
+    LEGACY_REDIRECTS[pathname] ??
+    (pathname.startsWith("/run-las/") ? "/" : null) ??
+    (jobMatch ? `/opportunities/${jobMatch[1]}` : null)
   if (legacyTarget) {
     const target = new URL(legacyTarget, request.url)
     target.search = request.nextUrl.search
     return NextResponse.redirect(target, 308)
+  }
+
+  if (pathname === "/alumni" && !hasSessionCookie(request.cookies)) {
+    return NextResponse.redirect(new URL("/alumni-connect", request.url), 308)
   }
 
   const response = NextResponse.next()
@@ -51,7 +60,7 @@ export const proxy = (request: NextRequest) => {
   response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
   response.headers.set(
     "Content-Security-Policy",
-    "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; connect-src 'self'; frame-ancestors 'none'",
+    "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; connect-src 'self'; frame-src https://www.youtube.com https://player.vimeo.com; frame-ancestors 'none'",
   )
   if (request.nextUrl.protocol === "https:") {
     response.headers.set("Strict-Transport-Security", "max-age=63072000; includeSubDomains")

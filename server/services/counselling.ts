@@ -1,6 +1,6 @@
 import { and, asc, eq, gt, ilike, inArray, or, sql } from "drizzle-orm"
 import { getDb, getSql } from "@/server/db/client"
-import { accounts, availabilitySlots, bookings, notificationJobs } from "@/server/db/schema"
+import { accounts, availabilitySlots, bookings, notificationJobs, rateLimits } from "@/server/db/schema"
 import { enqueueJob } from "@/server/jobs/queue"
 import { writeAudit } from "@/server/services/audit"
 import { requireModule } from "@/server/services/configuration"
@@ -36,6 +36,8 @@ export const publishSlot = async (input: {
   actor: PortalAccount
   startsAt: string
   endsAt: string
+  mode?: "in_person" | "online"
+  locationOrLink?: string
 }) => {
   await requireModule("counselling")
   assertStaff(input.actor)
@@ -55,6 +57,8 @@ export const publishSlot = async (input: {
       startsAt,
       endsAt,
       status: "open",
+      mode: input.mode === "online" ? "online" : "in_person",
+      locationOrLink: input.locationOrLink?.trim() || null,
     })
     .returning()
   await writeAudit({
@@ -71,8 +75,17 @@ export const listOpenSlots = async () => {
   await requireModule("counselling")
   const db = getDb()
   return db
-    .select()
+    .select({
+      id: availabilitySlots.id,
+      startsAt: availabilitySlots.startsAt,
+      endsAt: availabilitySlots.endsAt,
+      status: availabilitySlots.status,
+      mode: availabilitySlots.mode,
+      locationOrLink: availabilitySlots.locationOrLink,
+      counsellorName: accounts.fullName,
+    })
     .from(availabilitySlots)
+    .innerJoin(accounts, eq(accounts.id, availabilitySlots.providerAccountId))
     .where(and(eq(availabilitySlots.status, "open"), gt(availabilitySlots.startsAt, new Date())))
     .orderBy(asc(availabilitySlots.startsAt))
 }
@@ -121,6 +134,22 @@ export const bookSlot = async (input: {
     }
     if (!input.guestEmail?.trim() || !input.guestName?.trim()) {
       throw new Error("Guest name and email are required")
+    }
+    const db = getDb()
+    const email = input.guestEmail.trim().toLowerCase()
+    const key = `guest-booking:${email}`
+    const now = Date.now()
+    const [row] = await db.select().from(rateLimits).where(eq(rateLimits.key, key))
+    if (row && now - row.lastRequest < 60 * 60 * 1000 && row.count >= 5) {
+      throw new Error("Too many guest booking requests are not allowed right now.")
+    }
+    if (!row || now - row.lastRequest >= 60 * 60 * 1000) {
+      await db
+        .insert(rateLimits)
+        .values({ key, count: 1, lastRequest: now })
+        .onConflictDoUpdate({ target: rateLimits.key, set: { count: 1, lastRequest: now } })
+    } else {
+      await db.update(rateLimits).set({ count: row.count + 1, lastRequest: now }).where(eq(rateLimits.key, key))
     }
   }
 

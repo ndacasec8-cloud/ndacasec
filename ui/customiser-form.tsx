@@ -698,6 +698,63 @@ export const CustomiserForm = ({
             <Field id="mission" label="Mission">
               <Textarea id="mission" value={document.home.mission} onChange={(event) => setDocument({ ...document, home: { ...document.home, mission: event.target.value } })} />
             </Field>
+            <fieldset className="space-y-3 rounded-xl border border-[var(--color-border)] p-4">
+              <legend className="px-2 font-semibold">Testimonials</legend>
+              {document.home.testimonials.map((item, index) => (
+                <div key={index} className="grid gap-2">
+                  <Input
+                    aria-label={`Testimonial ${index + 1} text`}
+                    value={item.text}
+                    onChange={(event) => {
+                      const testimonials = document.home.testimonials.map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, text: event.target.value } : row,
+                      )
+                      setDocument({ ...document, home: { ...document.home, testimonials } })
+                    }}
+                  />
+                  <Input
+                    aria-label={`Testimonial ${index + 1} author`}
+                    value={item.author}
+                    onChange={(event) => {
+                      const testimonials = document.home.testimonials.map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, author: event.target.value } : row,
+                      )
+                      setDocument({ ...document, home: { ...document.home, testimonials } })
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() =>
+                      setDocument({
+                        ...document,
+                        home: {
+                          ...document.home,
+                          testimonials: document.home.testimonials.filter((_, rowIndex) => rowIndex !== index),
+                        },
+                      })
+                    }
+                  >
+                    Remove testimonial
+                  </Button>
+                </div>
+              ))}
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() =>
+                  setDocument({
+                    ...document,
+                    home: {
+                      ...document.home,
+                      testimonials: [...document.home.testimonials, { text: "New testimonial", author: "Name", dept: "", initials: "NA" }],
+                    },
+                  })
+                }
+              >
+                Add testimonial
+              </Button>
+            </fieldset>
           </div>
         ) : null}
 
@@ -706,6 +763,63 @@ export const CustomiserForm = ({
             <Field id="aboutIntro" label="About text">
               <Textarea id="aboutIntro" value={document.pages.aboutIntro} onChange={(event) => setDocument({ ...document, pages: { ...document.pages, aboutIntro: event.target.value } })} />
             </Field>
+            <fieldset className="space-y-3 rounded-xl border border-[var(--color-border)] p-4">
+              <legend className="px-2 font-semibold">Our Team</legend>
+              {(document.pages.aboutTeam ?? []).map((member, index) => (
+                <div key={index} className="grid gap-2 md:grid-cols-2">
+                  <Input
+                    aria-label={`Team member ${index + 1} name`}
+                    value={member.name}
+                    onChange={(event) => {
+                      const aboutTeam = (document.pages.aboutTeam ?? []).map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, name: event.target.value } : row,
+                      )
+                      setDocument({ ...document, pages: { ...document.pages, aboutTeam } })
+                    }}
+                  />
+                  <Input
+                    aria-label={`Team member ${index + 1} role`}
+                    value={member.role}
+                    onChange={(event) => {
+                      const aboutTeam = (document.pages.aboutTeam ?? []).map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, role: event.target.value } : row,
+                      )
+                      setDocument({ ...document, pages: { ...document.pages, aboutTeam } })
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() =>
+                      setDocument({
+                        ...document,
+                        pages: {
+                          ...document.pages,
+                          aboutTeam: (document.pages.aboutTeam ?? []).filter((_, rowIndex) => rowIndex !== index),
+                        },
+                      })
+                    }
+                  >
+                    Remove
+                  </Button>
+                </div>
+              ))}
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() =>
+                  setDocument({
+                    ...document,
+                    pages: {
+                      ...document.pages,
+                      aboutTeam: [...(document.pages.aboutTeam ?? []), { name: "Name", role: "Role" }],
+                    },
+                  })
+                }
+              >
+                Add team member
+              </Button>
+            </fieldset>
             <Field id="contactIntro" label="Contact text">
               <Textarea id="contactIntro" value={document.pages.contactIntro} onChange={(event) => setDocument({ ...document, pages: { ...document.pages, contactIntro: event.target.value } })} />
             </Field>

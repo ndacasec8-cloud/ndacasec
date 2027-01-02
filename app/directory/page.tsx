@@ -26,7 +26,8 @@ export default async function DirectoryPage() {
       </RoleShell>
     )
   }
-  const rows = await searchDirectory({ viewer: session.account })
+  const params = {} as { query?: string; department?: string }
+  const rows = await searchDirectory({ viewer: session.account, query: params.query, department: params.department })
   const mentoring =
     session.account.role === "student" || session.account.role === "alumni"
       ? await listMentoringRequests(session.account)

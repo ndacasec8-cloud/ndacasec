@@ -34,8 +34,8 @@ describe("P10 security checks", () => {
     expect(publicPage.headers.get("location")).toBeNull()
 
     const portal = proxy(new NextRequest("https://portal.example/alumni"))
-    expect(portal.status).toBe(307)
-    expect(portal.headers.get("location")).toContain("/login")
+    expect(portal.status).toBe(308)
+    expect(portal.headers.get("location")).toContain("/alumni-connect")
   })
 
   it("rejects a cross-origin mutation", () => {

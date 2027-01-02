@@ -5,7 +5,7 @@ export const faqContent = {
     {
       question: "Who can create an account?",
       answer:
-        "Students, alumni, and employers can register from the public site. Staff accounts are invited by an administrator.",
+        "Students and employers register from the public site. Graduates are classified from the profile after study is complete. Staff accounts are invited by an administrator.",
     },
     {
       question: "Why do I need to verify my email?",
@@ -24,7 +24,8 @@ export const faqContent = {
     },
     {
       question: "Where can I get help?",
-      answer: "Use the contact details in the footer, or sign in and send a message from your account area.",
+      answer:
+        "Use the contact form. The centre replies by email, and signed-in users can read the thread under Account, My enquiries.",
     },
   ],
 }

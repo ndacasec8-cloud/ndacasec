@@ -3,8 +3,14 @@ import Link from "next/link"
 import { BookOpen, CheckCircle, Monitor, Users } from "lucide-react"
 import { getLiveHomeContent } from "@/server/config/school"
 import { getLiveSchoolConfig } from "@/server/services/overlay"
-import { listPublicEvents } from "@/server/services/content"
+import { listAnnouncements, listPublicEvents } from "@/server/services/content"
+import { listOpenSlots } from "@/server/services/counselling"
 import { listPublicOpportunities } from "@/server/services/opportunities"
+import { getSetting } from "@/server/services/settings"
+import { AnnouncementsPanel } from "@/ui/announcements-panel"
+import { EventCard } from "@/ui/event-card"
+import { formatDate } from "@/ui/format"
+import { GuestBookingForm } from "@/ui/guest-booking-form"
 import { JobCard } from "@/ui/job-card"
 import { PublicShell } from "@/ui/public-shell"
 
@@ -15,10 +21,13 @@ export default async function HomePage() {
   const home = await getLiveHomeContent()
   const hidden = new Set(home.hiddenSections)
   const sections = home.sectionOrder.filter((section) => !hidden.has(section))
-  const [opportunities, events] = await Promise.all([
+  const [opportunities, events, announcements, guestEnabled] = await Promise.all([
     listPublicOpportunities({ page: 1, pageSize: 5 }).catch(() => ({ rows: [] })),
     listPublicEvents().catch(() => ({ upcoming: [], past: [] })),
+    listAnnouncements("public").catch(() => []),
+    getSetting("guestCounsellingEnabled").catch(() => false),
   ])
+  const guestSlots = guestEnabled ? await listOpenSlots().catch(() => []) : []
 
   return (
     <PublicShell wide>
@@ -57,6 +66,18 @@ export default async function HomePage() {
         </div>
       </section>
       ) : null}
+
+      <div className="mx-auto max-w-7xl px-6 pt-8">
+        <AnnouncementsPanel
+          userKey="guest"
+          items={announcements.map((item) => ({
+            id: item.id,
+            title: item.title,
+            body: item.body,
+            createdAt: item.createdAt.toISOString(),
+          }))}
+        />
+      </div>
 
       {sections.includes("features") ? (
       <section className="bg-[var(--color-muted)] py-20">
@@ -134,9 +155,9 @@ export default async function HomePage() {
                   key={row.id}
                   href={`/opportunities/${row.id}`}
                   title={row.title}
-                  organisation={row.location || "Career opportunity"}
+                  organisation={row.organisationName ?? "Centre listing"}
                   location={row.location}
-                  deadline={row.deadline.toISOString().slice(0, 10)}
+                  deadline={formatDate(row.deadline)}
                 />
               ))
             )}
@@ -160,10 +181,14 @@ export default async function HomePage() {
               <p className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-12 text-center text-[var(--color-muted-foreground)] md:col-span-3">No upcoming events scheduled.</p>
             ) : (
               events.upcoming.slice(0, 3).map((event) => (
-                <article key={event.id} className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm">
-                  <h3 className="text-xl font-bold">{event.title}</h3>
-                  <p className="mt-2 type-help">{event.startsAt.toISOString().slice(0, 10)}</p>
-                </article>
+                <EventCard
+                  key={event.id}
+                  id={event.id}
+                  title={event.title}
+                  startsAt={event.startsAt}
+                  location={event.location}
+                  organiser={event.organiser}
+                />
               ))
             )}
           </div>
@@ -171,7 +196,7 @@ export default async function HomePage() {
       </section>
       ) : null}
 
-      {sections.includes("testimonials") ? (
+      {sections.includes("testimonials") && home.testimonials.length > 0 ? (
       <section className="relative overflow-hidden bg-[var(--color-primary)] py-20 text-white">
         <div className="mx-auto max-w-7xl px-6">
           <div className="mb-12 text-center">
@@ -204,9 +229,22 @@ export default async function HomePage() {
           <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-heading)]">{home.bookingEyebrow}</p>
           <h2 className="text-4xl font-black">{home.bookingTitle}</h2>
           <p className="mt-4 text-lg text-[var(--color-muted-foreground)]">{home.bookingBody}</p>
-          <Link href="/login" className="mt-8 inline-flex min-h-11 items-center rounded-lg bg-[var(--color-primary)] px-8 font-bold text-white">
-            Login to book
-          </Link>
+          {guestEnabled ? (
+            <div className="mt-8">
+              <GuestBookingForm
+                slots={guestSlots.map((slot) => ({
+                  id: slot.id,
+                  startsAt: slot.startsAt.toISOString(),
+                  counsellorName: slot.counsellorName,
+                  mode: slot.mode,
+                }))}
+              />
+            </div>
+          ) : (
+            <Link href="/login" className="mt-8 inline-flex min-h-11 items-center rounded-lg bg-[var(--color-primary)] px-8 font-bold text-white">
+              Login to book
+            </Link>
+          )}
         </div>
       </section>
       ) : null}

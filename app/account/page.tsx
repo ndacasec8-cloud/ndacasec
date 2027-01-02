@@ -1,5 +1,8 @@
 import { requirePageSession } from "@/server/auth/page-guards"
 import { listNotificationHistory, listPreferences } from "@/server/services/notifications"
+import { listOwnPrivacyRequests } from "@/server/services/privacy"
+import { PrivacyRequests } from "@/ui/privacy-requests"
+import Link from "next/link"
 import { Pagination } from "@/ui/pagination"
 import { buildHref, pageParam, type SearchParams } from "@/ui/query"
 import { ChangePasswordForm } from "@/ui/change-password-form"
@@ -13,6 +16,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     listNotificationHistory(session.account.id, pageParam(params), 20),
     listPreferences(session.account.id),
   ])
+  const privacy = await listOwnPrivacyRequests(session.account)
   return (
     <RoleShell
       title="Account"
@@ -21,9 +25,14 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       <p>
         Signed in as {session.account.fullName} ({session.account.email}).
       </p>
+      <p className="mt-3">
+        <Link href="/account/enquiries" className="font-medium text-[var(--color-link)] underline">
+          My enquiries
+        </Link>
+      </p>
       <h2 className="mt-8 text-2xl font-semibold">Change password</h2>
       <ChangePasswordForm />
-      <div className="mt-10">
+      <div className="mt-10" id="notifications">
         <NotificationCentre initialRows={history.rows} initialPreferences={preferences} page={history.page} />
         <Pagination
           page={history.page}
@@ -33,6 +42,15 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           hrefFor={(page) => buildHref("/account", { page })}
         />
       </div>
+      <PrivacyRequests
+        initialRows={privacy.map((row) => ({
+          id: row.id,
+          kind: row.kind,
+          status: row.status,
+          details: row.details,
+          createdAt: row.createdAt.toISOString(),
+        }))}
+      />
     </RoleShell>
   )
 }

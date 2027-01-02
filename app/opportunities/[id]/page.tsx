@@ -4,6 +4,7 @@ import { getPortalSession } from "@/server/auth/session"
 import { getPublicOpportunity } from "@/server/services/opportunities"
 import { listOpenSeasons } from "@/server/services/seasons"
 import { ApplyForm } from "@/ui/apply-form"
+import { formatDate } from "@/ui/format"
 import { PublicShell } from "@/ui/public-shell"
 import { SaveJobButton } from "@/ui/save-job-button"
 
@@ -52,7 +53,7 @@ export default async function OpportunityDetailPage({
         </div>
         <div>
           <dt className="font-semibold">Deadline</dt>
-          <dd>{detail.listing.deadline.toISOString()}</dd>
+          <dd>{formatDate(detail.listing.deadline)}</dd>
         </div>
         <div>
           <dt className="font-semibold">How to apply</dt>

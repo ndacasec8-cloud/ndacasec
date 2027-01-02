@@ -71,14 +71,14 @@ export type SchoolConfig = {
 }
 
 export const schoolConfig: SchoolConfig = {
-  schoolName: "University, Nigeria",
+  schoolName: "Your institution",
   centreName: "Career Services Centre",
   shortName: "CASEC",
   domain: "localhost",
   timeZone: "Africa/Lagos",
   supportEmail: "info@utrust.com.ng",
-  contactPhone: "+234 (0)703",
-  address: "Ede, Osun State",
+  contactPhone: "",
+  address: "",
   logoSrc: "/images/hero-bg.jpg",
   logoAlt: "Career Services Centre",
   publicEmployerSignup: true,
@@ -135,7 +135,7 @@ export const schoolConfig: SchoolConfig = {
   },
   email: {
     senderName: "CASEC",
-    footer: "Career Services Centre, University, Nigeria",
+    footer: "Career Services Centre",
   },
   legal: {
     privacyLabel: "Privacy notice",

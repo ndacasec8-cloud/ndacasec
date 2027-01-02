@@ -31,6 +31,23 @@ export default async function AboutPage() {
           <p className="text-sm leading-7 text-[var(--color-muted-foreground)]">{home.mission}</p>
         </div>
       </section>
+      {(pages.aboutTeam ?? []).length > 0 ? (
+        <section className="border-b border-[var(--color-border)] py-12">
+          <h2 className="mb-8 text-center text-3xl font-bold">Our Team</h2>
+          <div className="grid gap-6 md:grid-cols-3">
+            {(pages.aboutTeam ?? []).map((member) => (
+              <article key={`${member.name}-${member.role}`} className="rounded-2xl border border-[var(--color-border)] p-6 text-center">
+                {member.photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={member.photo} alt="" className="mx-auto mb-4 h-24 w-24 rounded-full object-cover" />
+                ) : null}
+                <h3 className="font-semibold">{member.name}</h3>
+                <p className="type-help">{member.role}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
       <section className="py-12">
         <h2 className="mb-12 text-center text-3xl font-bold">What We Offer</h2>
         <div className="grid gap-8 lg:grid-cols-2">

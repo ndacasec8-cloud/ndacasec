@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { getPortalSession } from "@/server/auth/session"
 import { uploadedLogo } from "@/server/customiser/document"
 import { getLiveSchoolConfig, getPublishedDocument } from "@/server/services/overlay"
+import { getSetting } from "@/server/services/settings"
 import { DashboardFrame } from "@/ui/dashboard-frame"
 import { applySidebarLabels, dashboardNavGroups } from "@/ui/dashboard-nav"
 import { roleLabel } from "@/ui/labels"
@@ -22,6 +23,7 @@ export const RoleShell = async ({
   const session = await getPortalSession()
   const role = session?.account.role ?? "student"
   const permissions = new Set(session?.permissions ?? [])
+  const alumniCounselling = role === "alumni" ? Boolean(await getSetting("alumniCounsellingEnabled")) : true
   const groups = dashboardNavGroups(role)
     .map((group) => ({
       heading: group.heading,
@@ -29,6 +31,7 @@ export const RoleShell = async ({
         group.items.filter((item) => {
           if (item.permission && !permissions.has(item.permission)) return false
           if (item.module && !school.modules[item.module]) return false
+          if (role === "alumni" && item.href === "/counselling" && !alumniCounselling) return false
           return true
         }),
         document.sidebar[role],

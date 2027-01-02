@@ -1,13 +1,17 @@
 import { Briefcase, Calendar, Inbox } from "lucide-react"
 import { getPortalSession } from "@/server/auth/session"
 import { listOwnApplications } from "@/server/services/applications"
+import { listAnnouncements, listPublicEvents } from "@/server/services/content"
 import { listOwnBookings } from "@/server/services/counselling"
+import { listMentoringRequests, listOwnOutcomeSurveys } from "@/server/services/alumni-campus"
+import { listRecommendations } from "@/server/services/recommendations"
+import { AnnouncementsPanel } from "@/ui/announcements-panel"
 import { Button } from "@/ui/button"
+import { EventCard } from "@/ui/event-card"
 import { PendingVerification } from "@/ui/pending-verification"
 import { RoleShell } from "@/ui/role-shell"
 import { SectionCard } from "@/ui/section-card"
 import { StatCard } from "@/ui/stat-card"
-import { StatusBadge } from "@/ui/status-badge"
 
 export default async function AlumniHomePage() {
   const session = await getPortalSession()
@@ -15,18 +19,21 @@ export default async function AlumniHomePage() {
     session?.account.status === "pending_verification" || session?.account.status === "rejected"
   if (!session || pending) {
     return (
-      <RoleShell
-        title="Dashboard"
-        description="Upload identity evidence so the centre can verify your account."
-      >
+      <RoleShell title="Dashboard" description="Upload identity evidence so the centre can verify your account.">
         <PendingVerification />
       </RoleShell>
     )
   }
-  const [applications, bookings] = await Promise.all([
+  const [applications, bookings, events, recommendations, surveys, mentoring, announcements] = await Promise.all([
     listOwnApplications(session.account),
     listOwnBookings(session.account).catch(() => []),
+    listPublicEvents().catch(() => ({ upcoming: [], past: [] })),
+    listRecommendations(session.account).catch(() => []),
+    listOwnOutcomeSurveys(session.account).catch(() => []),
+    listMentoringRequests(session.account).catch(() => []),
+    listAnnouncements("alumni").catch(() => []),
   ])
+  const openSurvey = surveys.find((row) => row.open)
   return (
     <RoleShell
       title="Dashboard"
@@ -34,23 +41,56 @@ export default async function AlumniHomePage() {
       actions={<Button href="/alumni/profile" variant="secondary">View profile</Button>}
     >
       <div className="space-y-6">
+        <AnnouncementsPanel
+          userKey={session.account.id}
+          items={announcements.map((item) => ({
+            id: item.id,
+            title: item.title,
+            body: item.body,
+            createdAt: item.createdAt.toISOString(),
+          }))}
+        />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <StatCard label="My Applications" value={applications.length} icon={<Inbox size={20} aria-hidden="true" />} />
           <StatCard label="My Bookings" value={bookings.length} icon={<Calendar size={20} aria-hidden="true" />} />
           <StatCard label="Open roles" value="Jobs" href="/opportunities" icon={<Briefcase size={20} aria-hidden="true" />} />
         </div>
-        <SectionCard title="Recent Applications" href="/applications">
-          {applications.length === 0 ? (
-            <p className="type-help py-6 text-center">You haven&apos;t applied for any jobs yet.</p>
+        {openSurvey ? (
+          <SectionCard title="Outcome survey" href="/outcomes">
+            <p>An outcome survey is open. Tell the centre where you are after graduation.</p>
+          </SectionCard>
+        ) : (
+          <SectionCard title="Outcome survey" href="/outcomes">
+            <p className="type-help">No outcome survey is open right now.</p>
+          </SectionCard>
+        )}
+        <SectionCard title="Recommendations" href="/recommendations">
+          {recommendations.length === 0 ? (
+            <p className="type-help">No recommendations yet. Complete your profile to get matches.</p>
           ) : (
-            <div className="space-y-3">
-              {applications.slice(0, 3).map((application) => (
-                <div key={application.id} className="flex items-center justify-between rounded-[var(--radius)] border border-[var(--color-border)] p-4">
-                  <p className="font-semibold text-[var(--color-heading)]">{application.title}</p>
-                  <StatusBadge status={application.status} />
-                </div>
+            <ul className="space-y-2">
+              {recommendations.slice(0, 4).map((row) => (
+                <li key={row.opportunityId}>{row.title}</li>
+              ))}
+            </ul>
+          )}
+        </SectionCard>
+        <SectionCard title="Upcoming events" href="/events">
+          {events.upcoming.length === 0 ? (
+            <p className="type-help">No upcoming events. Check back later.</p>
+          ) : (
+            <div className="grid gap-3">
+              {events.upcoming.slice(0, 3).map((event) => (
+                <EventCard key={event.id} id={event.id} title={event.title} startsAt={event.startsAt} location={event.location} />
               ))}
             </div>
+          )}
+        </SectionCard>
+        <SectionCard title="Mentoring requests" href="/directory">
+          {mentoring.length === 0 ? (
+            <p className="type-help">No mentoring requests. Open Alumni Connect to offer or review mentoring.</p>
+          ) : (
+            <p>{mentoring.length} mentoring request{mentoring.length === 1 ? "" : "s"}.</p>
           )}
         </SectionCard>
       </div>

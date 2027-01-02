@@ -15,6 +15,14 @@ export const GET = async (request: Request) => {
     if (url.searchParams.get("preferences") === "1") {
       return NextResponse.json({ rows: await listPreferences(session.account.id) })
     }
+    if (url.searchParams.get("bell") === "1") {
+      const history = await listNotificationHistory(session.account.id, 1, 5)
+      const { unreadNotificationCount } = await import("@/server/services/notifications")
+      return NextResponse.json({
+        rows: history.rows,
+        unread: await unreadNotificationCount(session.account.id),
+      })
+    }
     const page = Number(url.searchParams.get("page") ?? "1")
     return NextResponse.json(await listNotificationHistory(session.account.id, Number.isInteger(page) ? page : 1, 20))
   } catch (error) {
@@ -28,9 +36,15 @@ export const PATCH = async (request: Request) => {
     const session = await requirePermission("notification.self", request.headers)
     const body = (await request.json()) as {
       notificationId?: string
+      markAll?: boolean
       eventCategory?: string
       emailEnabled?: boolean
       inAppEnabled?: boolean
+    }
+    if (body.markAll) {
+      const { markAllNotificationsRead } = await import("@/server/services/notifications")
+      await markAllNotificationsRead(session.account.id)
+      return NextResponse.json({ ok: true })
     }
     if (body.notificationId) {
       await markNotificationRead(session.account.id, body.notificationId)

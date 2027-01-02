@@ -427,6 +427,23 @@ export const markNotificationRead = async (accountId: string, notificationId: st
     )
 }
 
+export const markAllNotificationsRead = async (accountId: string) => {
+  const db = getDb()
+  await db
+    .update(notifications)
+    .set({ readAt: new Date() })
+    .where(and(eq(notifications.recipientAccountId, accountId), sql`${notifications.readAt} IS NULL`))
+}
+
+export const unreadNotificationCount = async (accountId: string) => {
+  const db = getDb()
+  const [{ count }] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(notifications)
+    .where(and(eq(notifications.recipientAccountId, accountId), sql`${notifications.readAt} IS NULL`))
+  return Number(count)
+}
+
 export const listPreferences = async (accountId: string) => {
   const db = getDb()
   const rows = await db

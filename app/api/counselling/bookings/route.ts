@@ -28,11 +28,15 @@ export const POST = async (request: Request) => {
       details?: string
       guestEmail?: string
       guestName?: string
+      website?: string
     }
     if (!body.slotId || !body.purpose) {
       return NextResponse.json({ error: "Slot and purpose are required" }, { status: 400 })
     }
     const guestEnabled = Boolean(await getSetting("guestCounsellingEnabled"))
+    if (body.website?.trim()) {
+      return NextResponse.json({ ok: true }, { status: 201 })
+    }
     if (body.guestEmail && guestEnabled) {
       return NextResponse.json(
         await bookSlot({

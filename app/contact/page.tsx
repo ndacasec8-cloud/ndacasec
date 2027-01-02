@@ -9,7 +9,9 @@ export default async function ContactPage() {
 
   return (
     <PublicShell banner={pages.banners.contact}>
-      <p className="max-w-3xl text-lg text-[var(--color-muted-foreground)]">{pages.contactIntro}</p>
+      <p className="max-w-3xl text-lg text-[var(--color-muted-foreground)]">
+        {pages.contactIntro.includes("working days") ? pages.contactIntro : "We reply by email within 3 working days."}
+      </p>
       <dl className="mt-8 space-y-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm">
         <div>
           <dt className="font-semibold">Email</dt>

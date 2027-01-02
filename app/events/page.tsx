@@ -1,9 +1,15 @@
-import { CalendarDays, MapPin } from "lucide-react"
 import { getPortalSession } from "@/server/auth/session"
 import { listAnnouncements, listPublicEvents } from "@/server/services/content"
+import { AnnouncementsPanel } from "@/ui/announcements-panel"
+import { EventCard } from "@/ui/event-card"
 import { PublicShell } from "@/ui/public-shell"
 
-export default async function EventsPage() {
+export default async function EventsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string }>
+}) {
+  const params = await searchParams
   let upcoming: Awaited<ReturnType<typeof listPublicEvents>>["upcoming"] = []
   let past: Awaited<ReturnType<typeof listPublicEvents>>["past"] = []
   try {
@@ -20,72 +26,86 @@ export default async function EventsPage() {
     )
   }
   const session = await getPortalSession()
-  const announcements = await listAnnouncements(session?.account.role)
+  const announcements = await listAnnouncements(session ? session.account.role : "public")
+  const categories = [...new Set([...upcoming, ...past].map((event) => event.categorySlug).filter(Boolean))] as string[]
+  const match = (slug: string | null) => !params.category || slug === params.category
   return (
     <PublicShell banner={{ title: "Events", crumb: "Events" }}>
       <p className="max-w-3xl text-lg text-[var(--color-muted-foreground)]">
         Browse upcoming career events and review recordings from past sessions.
       </p>
-      {announcements.length ? (
-        <section className="mt-8">
-          <h2 className="text-2xl font-semibold">Announcements</h2>
-          <div className="mt-4 grid gap-4">
-            {announcements.map((item) => (
-              <article key={item.id} className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 shadow-sm">
-                <h3 className="font-bold">{item.title}</h3>
-                <p className="mt-2 text-[var(--color-muted-foreground)]">{item.body}</p>
-              </article>
+      <div className="mt-6">
+        <AnnouncementsPanel
+          userKey={session?.account.id ?? "guest"}
+          items={announcements.map((item) => ({
+            id: item.id,
+            title: item.title,
+            body: item.body,
+            createdAt: item.createdAt.toISOString(),
+          }))}
+        />
+      </div>
+      {categories.length > 0 ? (
+        <form className="mt-6 flex flex-wrap gap-3">
+          <label className="sr-only" htmlFor="category">
+            Category
+          </label>
+          <select id="category" name="category" defaultValue={params.category ?? ""} className="min-h-11 rounded border border-[var(--color-border)] px-3">
+            <option value="">All categories</option>
+            {categories.map((category) => (
+              <option key={category} value={category}>
+                {category}
+              </option>
             ))}
-          </div>
-        </section>
+          </select>
+          <button className="min-h-11 rounded bg-[var(--color-primary)] px-4 font-semibold text-white">Filter</button>
+        </form>
       ) : null}
       <section className="mt-10">
         <h2 className="text-2xl font-semibold">Upcoming</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
-          {upcoming.length === 0 ? (
+          {upcoming.filter((event) => match(event.categorySlug)).length === 0 ? (
             <p className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-12 text-center text-[var(--color-muted-foreground)] md:col-span-2">
               No upcoming events scheduled.
             </p>
           ) : (
-            upcoming.map((event) => (
-              <article key={event.id} className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm">
-                <h3 className="text-xl font-bold">{event.title}</h3>
-                <p className="mt-3 flex flex-wrap items-center gap-3 type-help">
-                  <span className="inline-flex items-center gap-1">
-                    <CalendarDays size={14} aria-hidden="true" />
-                    {event.startsAt.toISOString().slice(0, 10)}
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin size={14} aria-hidden="true" />
-                    {event.location}
-                  </span>
-                </p>
-                <p className="mt-2 text-sm font-semibold text-[var(--color-primary)]">{event.organiser}</p>
-                <p className="mt-3 text-[var(--color-muted-foreground)]">{event.description}</p>
-              </article>
-            ))
+            upcoming
+              .filter((event) => match(event.categorySlug))
+              .map((event) => (
+                <EventCard
+                  key={event.id}
+                  id={event.id}
+                  title={event.title}
+                  startsAt={event.startsAt}
+                  location={event.location}
+                  organiser={event.organiser}
+                />
+              ))
           )}
         </div>
       </section>
       <section className="mt-10">
         <h2 className="text-2xl font-semibold">Past events</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
-          {past.length === 0 ? (
+          {past.filter((event) => match(event.categorySlug)).length === 0 ? (
             <p className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-12 text-center text-[var(--color-muted-foreground)] md:col-span-2">
               No past events to show.
             </p>
           ) : (
-            past.map((event) => (
-              <article key={event.id} className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm">
-                <h3 className="text-xl font-bold">{event.title}</h3>
-                {event.summary ? <p className="mt-2 text-[var(--color-muted-foreground)]">{event.summary}</p> : null}
-                {event.recordingUrl ? (
-                  <a className="mt-3 inline-flex min-h-11 items-center font-semibold text-[var(--color-primary)]" href={event.recordingUrl}>
-                    Recording
-                  </a>
-                ) : null}
-              </article>
-            ))
+            past
+              .filter((event) => match(event.categorySlug))
+              .map((event) => (
+                <EventCard
+                  key={event.id}
+                  id={event.id}
+                  title={event.title}
+                  startsAt={event.startsAt}
+                  location={event.location}
+                  organiser={event.organiser}
+                  recordingUrl={event.recordingUrl}
+                  past
+                />
+              ))
           )}
         </div>
       </section>
