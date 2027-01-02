@@ -257,27 +257,29 @@ export const FilterToolbar = ({
               </IconButton>
             ) : null}
           </form>
-          <div className="relative shrink-0">
-            <button
-              ref={triggerRef}
-              type="button"
-              className="ui-button ui-button-secondary gap-2"
-              aria-expanded={open}
-              aria-controls={panelId}
-              onClick={() => setOpen((current) => !current)}
-            >
-              <Filter size={16} aria-hidden="true" />
-              Filters
-              {activeFilterCount > 0 ? (
-                <span className="rounded-full bg-[var(--color-primary)] px-2 py-0.5 text-xs text-[var(--color-on-primary)]">
-                  {activeFilterCount}
-                </span>
-              ) : null}
-            </button>
-            {open ? <div className="hidden md:block">{panel}</div> : null}
-          </div>
+          {fields.length > 0 ? (
+            <div className="relative shrink-0">
+              <button
+                ref={triggerRef}
+                type="button"
+                className="ui-button ui-button-secondary gap-2"
+                aria-expanded={open}
+                aria-controls={panelId}
+                onClick={() => setOpen((current) => !current)}
+              >
+                <Filter size={16} aria-hidden="true" />
+                Filters
+                {activeFilterCount > 0 ? (
+                  <span className="rounded-full bg-[var(--color-primary)] px-2 py-0.5 text-xs text-[var(--color-on-primary)]">
+                    {activeFilterCount}
+                  </span>
+                ) : null}
+              </button>
+              {open ? <div className="hidden md:block">{panel}</div> : null}
+            </div>
+          ) : null}
         </div>
-        {open ? <div className="md:hidden">{panel}</div> : null}
+        {fields.length > 0 && open ? <div className="md:hidden">{panel}</div> : null}
       </div>
 
       {chips.length > 0 ? (

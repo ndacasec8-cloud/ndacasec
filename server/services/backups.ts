@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process"
 import { access } from "node:fs/promises"
 import { promisify } from "node:util"
-import { desc, eq } from "drizzle-orm"
+import { and, desc, eq, ilike, or } from "drizzle-orm"
 import { getDb, getSql } from "@/server/db/client"
 import { databaseBackups } from "@/server/db/schema"
 import { getObjectStore } from "@/server/files"
@@ -50,10 +50,24 @@ const assertBackupAdmin = (actor: PortalAccount) => {
   if (actor.role !== "system_admin") throw new Error("Backup not found")
 }
 
-export const listBackups = async (actor: PortalAccount) => {
+export const listBackups = async (
+  actor: PortalAccount,
+  input: { query?: string; status?: string } = {},
+) => {
   assertBackupAdmin(actor)
   const db = getDb()
-  return db.select().from(databaseBackups).orderBy(desc(databaseBackups.startedAt)).limit(50)
+  const term = input.query?.trim() ? `%${input.query.trim()}%` : null
+  return db
+    .select()
+    .from(databaseBackups)
+    .where(
+      and(
+        input.status ? eq(databaseBackups.status, input.status) : undefined,
+        term ? or(ilike(databaseBackups.status, term), ilike(databaseBackups.error, term)) : undefined,
+      ),
+    )
+    .orderBy(desc(databaseBackups.startedAt))
+    .limit(50)
 }
 
 export const runDatabaseBackup = async (input: { actor?: PortalAccount | null }) => {
