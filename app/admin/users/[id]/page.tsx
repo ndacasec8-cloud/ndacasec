@@ -6,6 +6,7 @@ import type { AccountStatus } from "@/server/auth/roles"
 import { getAccountDetail } from "@/server/services/account-admin"
 import { listAuditEntries } from "@/server/services/audit"
 import { getLiveSchoolConfig } from "@/server/services/overlay"
+import { AlumniConvertForm } from "@/ui/alumni-convert-form"
 import { Alert } from "@/ui/alert"
 import { AuditList } from "@/ui/audit-list"
 import { DecisionActions, type DecisionAction } from "@/ui/decision-actions"
@@ -158,6 +159,11 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
         <SectionCard title="Details">
           <FactList facts={facts} />
         </SectionCard>
+        {session.account.role === "casec_admin" && account.role === "student" && account.status === "active" && !detail.block ? (
+          <SectionCard title="Graduation">
+            <AlumniConvertForm accountId={account.id} name={account.fullName} />
+          </SectionCard>
+        ) : null}
         {history ? (
           <SectionCard
             title="Recent activity"

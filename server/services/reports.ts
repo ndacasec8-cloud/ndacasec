@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm"
 import { renderCvPdf } from "@/server/cv/pdf"
 import { getDb } from "@/server/db/client"
 import {
@@ -13,6 +14,7 @@ import {
   siwesPlacements,
   traineeSeasons,
 } from "@/server/db/schema"
+import { listPermissionsForRole } from "@/server/services/accounts"
 import { writeAudit } from "@/server/services/audit"
 import type { PortalAccount } from "@/server/services/accounts"
 
@@ -40,23 +42,38 @@ export type ReportFilters = {
   status?: string
 }
 
-const assertReports = (actor: PortalAccount) => {
-  if (actor.role !== "casec_admin") throw new Error("Report not found")
+const assertReports = async (actor: PortalAccount) => {
+  const permissions = await listPermissionsForRole(actor.role)
+  if (!permissions.includes("reports.read")) throw new Error("Report not found")
+}
+
+const bound = (value: string | undefined, end: boolean) => {
+  if (!value) return null
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? new Date(`${value}T${end ? "23:59:59.999" : "00:00:00.000"}Z`)
+    : new Date(value)
+  return Number.isNaN(date.getTime()) ? null : date
 }
 
 const inRange = (value: Date | null | undefined, filters: ReportFilters) => {
-  if (!value) return true
-  if (filters.from && value < new Date(filters.from)) return false
-  if (filters.to && value > new Date(filters.to)) return false
+  if (!filters.from && !filters.to) return true
+  if (!value) return false
+  const from = bound(filters.from, false)
+  const to = bound(filters.to, true)
+  if (from && value < from) return false
+  if (to && value > to) return false
   return true
 }
+
+const matchesDepartment = (department: string | null | undefined, filters: ReportFilters) =>
+  !filters.department || department === filters.department
 
 export const buildReport = async (
   actor: PortalAccount,
   key: ReportKey,
   filters: ReportFilters = {},
 ) => {
-  assertReports(actor)
+  await assertReports(actor)
   const db = getDb()
   let rows: Record<string, unknown>[] = []
   if (key === "users") {
@@ -64,18 +81,21 @@ export const buildReport = async (
     rows = people
       .filter((row) => row.role === "student" || row.role === "alumni")
       .filter((row) => row.status !== "retired")
-      .filter((row) => !filters.department || row.department === filters.department)
+      .filter((row) => matchesDepartment(row.department, filters))
       .filter((row) => !filters.status || row.status === filters.status)
+      .filter((row) => inRange(row.createdAt, filters))
       .map((row) => ({
         name: row.fullName,
         role: row.role,
         department: row.department,
         status: row.status,
+        joined: row.createdAt.toISOString().slice(0, 10),
       }))
   } else if (key === "employers") {
     const orgs = await db.select().from(organisations)
     rows = orgs
       .filter((row) => !filters.status || row.status === filters.status)
+      .filter((row) => inRange(row.createdAt, filters))
       .map((row) => ({ name: row.name, status: row.status, industry: row.industry }))
   } else if (key === "opportunities") {
     const listings = await db.select().from(opportunities)
@@ -85,44 +105,161 @@ export const buildReport = async (
       .filter((row) => inRange(row.createdAt, filters))
       .map((row) => ({ title: row.title, status: row.status, category: row.categorySlug }))
   } else if (key === "applications") {
-    const apps = await db.select().from(applications)
+    const apps = await db
+      .select({
+        id: applications.id,
+        status: applications.status,
+        submittedAt: applications.submittedAt,
+        name: accounts.fullName,
+        department: accounts.department,
+        title: opportunities.title,
+        category: opportunities.categorySlug,
+      })
+      .from(applications)
+      .innerJoin(accounts, eq(accounts.id, applications.applicantAccountId))
+      .innerJoin(opportunities, eq(opportunities.id, applications.opportunityId))
     rows = apps
       .filter((row) => !filters.status || row.status === filters.status)
+      .filter((row) => !filters.category || row.category === filters.category)
+      .filter((row) => matchesDepartment(row.department, filters))
       .filter((row) => inRange(row.submittedAt, filters))
-      .map((row) => ({ id: row.id, status: row.status, submittedAt: row.submittedAt.toISOString() }))
+      .map((row) => ({
+        name: row.name,
+        opportunity: row.title,
+        department: row.department,
+        status: row.status,
+        submittedAt: row.submittedAt.toISOString().slice(0, 10),
+      }))
   } else if (key === "interviews") {
-    const items = await db.select().from(interviews)
+    const items = await db
+      .select({
+        status: interviews.status,
+        scheduledAt: interviews.scheduledAt,
+        name: accounts.fullName,
+        department: accounts.department,
+        title: opportunities.title,
+      })
+      .from(interviews)
+      .innerJoin(applications, eq(applications.id, interviews.applicationId))
+      .innerJoin(accounts, eq(accounts.id, applications.applicantAccountId))
+      .innerJoin(opportunities, eq(opportunities.id, applications.opportunityId))
     rows = items
       .filter((row) => !filters.status || row.status === filters.status)
-      .map((row) => ({ id: row.id, status: row.status, scheduledAt: row.scheduledAt.toISOString() }))
+      .filter((row) => matchesDepartment(row.department, filters))
+      .filter((row) => inRange(row.scheduledAt, filters))
+      .map((row) => ({
+        name: row.name,
+        opportunity: row.title,
+        department: row.department,
+        status: row.status,
+        scheduledAt: row.scheduledAt.toISOString().slice(0, 10),
+      }))
   } else if (key === "appointments") {
-    const items = await db.select().from(bookings)
+    const items = await db
+      .select({
+        status: bookings.status,
+        purpose: bookings.purpose,
+        createdAt: bookings.createdAt,
+        name: accounts.fullName,
+        department: accounts.department,
+      })
+      .from(bookings)
+      .leftJoin(accounts, eq(accounts.id, bookings.requesterAccountId))
     rows = items
       .filter((row) => !filters.status || row.status === filters.status)
-      .map((row) => ({ id: row.id, status: row.status, purpose: row.purpose }))
+      .filter((row) => matchesDepartment(row.department, filters))
+      .filter((row) => inRange(row.createdAt, filters))
+      .map((row) => ({
+        name: row.name ?? "Guest",
+        department: row.department,
+        purpose: row.purpose,
+        status: row.status,
+      }))
   } else if (key === "siwes") {
-    const items = await db.select().from(siwesPlacements)
+    const items = await db
+      .select({
+        organisation: siwesPlacements.organisationName,
+        status: siwesPlacements.status,
+        createdAt: siwesPlacements.createdAt,
+        name: accounts.fullName,
+        department: accounts.department,
+      })
+      .from(siwesPlacements)
+      .innerJoin(accounts, eq(accounts.id, siwesPlacements.studentAccountId))
     rows = items
       .filter((row) => !filters.status || row.status === filters.status)
-      .map((row) => ({ organisation: row.organisationName, status: row.status }))
+      .filter((row) => matchesDepartment(row.department, filters))
+      .filter((row) => inRange(row.createdAt, filters))
+      .map((row) => ({
+        name: row.name,
+        department: row.department,
+        organisation: row.organisation,
+        status: row.status,
+      }))
   } else if (key === "seasons") {
     const items = await db.select().from(traineeSeasons)
     rows = items
       .filter((row) => !filters.status || row.status === filters.status)
-      .map((row) => ({ name: row.name, status: row.status }))
+      .filter((row) => inRange(row.startsAt, filters))
+      .map((row) => ({ name: row.name, status: row.status, startsAt: row.startsAt.toISOString().slice(0, 10) }))
   } else if (key === "clinic") {
-    const items = await db.select().from(cvClinicCases)
+    const items = await db
+      .select({
+        status: cvClinicCases.status,
+        createdAt: cvClinicCases.createdAt,
+        name: accounts.fullName,
+        department: accounts.department,
+      })
+      .from(cvClinicCases)
+      .innerJoin(accounts, eq(accounts.id, cvClinicCases.accountId))
     rows = items
       .filter((row) => !filters.status || row.status === filters.status)
-      .map((row) => ({ id: row.id, status: row.status }))
+      .filter((row) => matchesDepartment(row.department, filters))
+      .filter((row) => inRange(row.createdAt, filters))
+      .map((row) => ({
+        name: row.name,
+        department: row.department,
+        status: row.status,
+        submitted: row.createdAt.toISOString().slice(0, 10),
+      }))
   } else if (key === "readiness") {
-    const items = await db.select().from(readinessScores)
-    rows = items.map((row) => ({ accountId: row.accountId, score: row.score }))
+    const items = await db
+      .select({
+        score: readinessScores.score,
+        updatedAt: readinessScores.updatedAt,
+        name: accounts.fullName,
+        department: accounts.department,
+        status: accounts.status,
+      })
+      .from(readinessScores)
+      .innerJoin(accounts, eq(accounts.id, readinessScores.accountId))
+    rows = items
+      .filter((row) => row.status !== "retired")
+      .filter((row) => matchesDepartment(row.department, filters))
+      .filter((row) => inRange(row.updatedAt, filters))
+      .map((row) => ({ name: row.name, department: row.department, score: row.score }))
   } else if (key === "outcomes") {
-    const items = await db.select().from(outcomeSurveys)
+    const items = await db
+      .select({
+        wave: outcomeSurveys.wave,
+        destination: outcomeSurveys.destination,
+        submittedAt: outcomeSurveys.submittedAt,
+        createdAt: outcomeSurveys.createdAt,
+        name: accounts.fullName,
+        department: accounts.department,
+      })
+      .from(outcomeSurveys)
+      .innerJoin(accounts, eq(accounts.id, outcomeSurveys.accountId))
     rows = items
       .filter((row) => !filters.status || row.destination === filters.status)
-      .map((row) => ({ wave: row.wave, destination: row.destination }))
+      .filter((row) => matchesDepartment(row.department, filters))
+      .filter((row) => inRange(row.submittedAt ?? row.createdAt, filters))
+      .map((row) => ({
+        name: row.name,
+        department: row.department,
+        wave: row.wave,
+        destination: row.destination,
+      }))
   }
   return {
     title: REPORT_TITLES[key],

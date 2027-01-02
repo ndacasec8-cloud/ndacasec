@@ -185,6 +185,7 @@ describe("P9 operations", () => {
       actor: admin,
       requestId: request.id,
       decision: "fulfilled",
+      outcome: "Export prepared for the student",
     })
     expect(fulfilled.exportPayload).toBeTruthy()
   })

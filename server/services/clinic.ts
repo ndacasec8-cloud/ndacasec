@@ -96,7 +96,28 @@ export const listClinicQueue = async (actor: PortalAccount) => {
   await requireModule("cvClinic")
   assertReviewer(actor)
   const db = getDb()
-  return db.select().from(cvClinicCases).orderBy(desc(cvClinicCases.createdAt))
+  return db
+    .select({
+      id: cvClinicCases.id,
+      status: cvClinicCases.status,
+      note: cvClinicCases.note,
+      documentId: cvClinicCases.documentId,
+      createdAt: cvClinicCases.createdAt,
+      fullName: accounts.fullName,
+    })
+    .from(cvClinicCases)
+    .innerJoin(accounts, eq(accounts.id, cvClinicCases.accountId))
+    .orderBy(desc(cvClinicCases.createdAt))
+}
+
+export const canAccessClinicDocument = async (documentId: string, viewer: PortalAccount) => {
+  if (viewer.role !== "counsellor" && viewer.role !== "casec_admin") return false
+  const db = getDb()
+  const [clinicCase] = await db
+    .select({ id: cvClinicCases.id })
+    .from(cvClinicCases)
+    .where(eq(cvClinicCases.documentId, documentId))
+  return Boolean(clinicCase)
 }
 
 export const getClinicCase = async (actor: PortalAccount, caseId: string) => {

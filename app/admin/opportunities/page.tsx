@@ -2,6 +2,7 @@ import { Briefcase } from "lucide-react"
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { manageCategories, searchAdminOpportunities } from "@/server/services/opportunities"
 import { getLiveSchoolConfig } from "@/server/services/overlay"
+import { Button } from "@/ui/button"
 import { EmptyState } from "@/ui/empty-state"
 import { Field, Input, Select } from "@/ui/field"
 import { FilterBar } from "@/ui/filter-bar"
@@ -36,7 +37,13 @@ export default async function AdminOpportunitiesPage({ searchParams }: { searchP
 
   return (
     <RoleShell title="Opportunities">
-      <PageIntro>
+      <PageIntro
+        action={
+          <Button href="/admin/opportunities/new" className="text-sm">
+            Publish a centre opportunity
+          </Button>
+        }
+      >
         Jobs, internships and other openings. Those waiting for review come first. Open one to read it before you approve it, or to take it off the site.
       </PageIntro>
       <FilterBar path={PATH} filtered={filtered}>

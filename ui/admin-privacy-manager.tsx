@@ -1,17 +1,23 @@
 "use client"
 
+import Link from "next/link"
 import { useState } from "react"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
+import { Field, Textarea } from "@/ui/field"
+import { statusLabel } from "@/ui/labels"
 import { StatusBadge } from "@/ui/status-badge"
 import { Table } from "@/ui/table"
 
 export type PrivacyRow = {
   id: string
   accountId: string
+  fullName: string
+  email: string
   kind: string
   status: string
   details: string | null
+  outcome: string | null
   createdAt: string
 }
 
@@ -23,6 +29,15 @@ export type DirectoryModerationRow = {
   sector: string | null
 }
 
+const kindLabel = (kind: string) => {
+  if (kind === "export") return "Copy of their data"
+  if (kind === "correction") return "Correction"
+  if (kind === "deletion") return "Deletion"
+  return statusLabel(kind)
+}
+
+const openStatus = (status: string) => status === "pending" || status === "submitted"
+
 export const AdminPrivacyManager = ({
   initialPrivacy,
   initialDirectory,
@@ -32,28 +47,48 @@ export const AdminPrivacyManager = ({
 }) => {
   const [privacy, setPrivacy] = useState(initialPrivacy)
   const [directory, setDirectory] = useState(initialDirectory)
+  const [reasons, setReasons] = useState<Record<string, string>>({})
+  const [exports, setExports] = useState<Record<string, unknown>>({})
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
 
-  const decidePrivacy = async (requestId: string, decision: "fulfilled" | "rejected") => {
+  const decidePrivacy = async (row: PrivacyRow, decision: "fulfilled" | "rejected") => {
     setError("")
     setMessage("")
+    const outcome = (reasons[row.id] ?? "").trim()
+    if (outcome.length < 3) {
+      setError("Type what you did, or why you are refusing, before you decide.")
+      return
+    }
     const response = await fetch("/api/privacy", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        requestId,
-        decision,
-        outcome: decision === "fulfilled" ? "Completed by centre administrator" : "Rejected by centre administrator",
-      }),
+      body: JSON.stringify({ requestId: row.id, decision, outcome }),
     })
-    const body = (await response.json()) as { error?: string }
+    const body = (await response.json()) as { error?: string; exportPayload?: unknown }
     if (!response.ok) {
-      setError(body.error ?? "Could not update privacy request")
+      setError(body.error ?? "The privacy request could not be updated")
       return
     }
-    setPrivacy((current) => current.map((row) => (row.id === requestId ? { ...row, status: decision } : row)))
-    setMessage(`Privacy request ${decision}.`)
+    setPrivacy((current) =>
+      current.map((item) => (item.id === row.id ? { ...item, status: decision, outcome } : item)),
+    )
+    if (body.exportPayload) {
+      setExports((current) => ({ ...current, [row.id]: body.exportPayload }))
+    }
+    setMessage(decision === "fulfilled" ? "The request is marked done and the person has been told." : "The request was refused and the person has been told.")
+  }
+
+  const downloadExport = (row: PrivacyRow) => {
+    const payload = exports[row.id]
+    if (!payload) return
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" })
+    const href = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = href
+    link.download = `privacy-export-${row.id}.json`
+    link.click()
+    URL.revokeObjectURL(href)
   }
 
   const toggleDirectoryEntry = async (accountId: string, hidden: boolean) => {
@@ -66,11 +101,11 @@ export const AdminPrivacyManager = ({
     })
     const body = (await response.json()) as { error?: string }
     if (!response.ok) {
-      setError(body.error ?? "Could not moderate directory entry")
+      setError(body.error ?? "The directory entry could not be updated")
       return
     }
     setDirectory((current) => current.filter((row) => row.accountId !== accountId))
-    setMessage(hidden ? "Alumni directory entry hidden." : "Alumni directory entry restored.")
+    setMessage(hidden ? "The directory entry is hidden." : "The directory entry is visible again.")
   }
 
   return (
@@ -79,33 +114,58 @@ export const AdminPrivacyManager = ({
       {error ? <Alert tone="error">{error}</Alert> : null}
 
       <section className="space-y-4">
-        <h2 className="text-lg font-semibold text-gray-900">Data-subject privacy requests</h2>
-        <Table headers={["Date", "Kind", "Details", "Status", "Action"]}>
+        <h2 className="text-lg font-semibold text-gray-900">Privacy requests</h2>
+        <p className="text-sm text-gray-700">
+          People ask for a copy of their data, a correction, or deletion. Record what you did. A deletion deactivates the account and signs the person out.
+        </p>
+        <Table headers={["Person", "Request", "Status", "Decision"]}>
           {privacy.length === 0 ? (
             <tr>
-              <td colSpan={5} className="px-3 py-6 text-center text-sm text-gray-500">
-                No privacy requests in queue.
+              <td colSpan={4} className="px-3 py-6 text-center text-sm text-gray-500">
+                No privacy requests.
               </td>
             </tr>
           ) : (
             privacy.map((row) => (
-              <tr key={row.id} className="border-t border-[var(--color-border)]">
-                <td className="px-3 py-3 text-xs text-gray-600">{row.createdAt.slice(0, 10)}</td>
-                <td className="px-3 py-3 font-medium">{row.kind}</td>
-                <td className="px-3 py-3 text-sm text-gray-700">{row.details ?? "—"}</td>
+              <tr key={row.id} className="border-t border-[var(--color-border)] align-top">
+                <td className="px-3 py-3">
+                  <Link href={`/admin/users/${row.accountId}`} className="font-medium text-[var(--color-primary)] hover:underline">
+                    {row.fullName}
+                  </Link>
+                  <p className="text-sm text-gray-600">{row.email}</p>
+                  <p className="text-xs text-gray-500">{row.createdAt.slice(0, 10)}</p>
+                </td>
+                <td className="px-3 py-3 text-sm text-gray-800">
+                  <p className="font-medium">{kindLabel(row.kind)}</p>
+                  <p>{row.details ?? "No extra details"}</p>
+                  {row.outcome ? <p className="mt-1 text-gray-600">Recorded: {row.outcome}</p> : null}
+                </td>
                 <td className="px-3 py-3">
                   <StatusBadge status={row.status} />
                 </td>
                 <td className="px-3 py-3">
-                  {row.status === "pending" || row.status === "submitted" ? (
-                    <div className="flex gap-2">
-                      <Button type="button" onClick={() => void decidePrivacy(row.id, "fulfilled")}>
-                        Fulfil
-                      </Button>
-                      <Button type="button" variant="secondary" onClick={() => void decidePrivacy(row.id, "rejected")}>
-                        Reject
-                      </Button>
+                  {openStatus(row.status) ? (
+                    <div className="grid min-w-56 gap-2">
+                      <Field id={`privacy-${row.id}`} label="What you did">
+                        <Textarea
+                          id={`privacy-${row.id}`}
+                          value={reasons[row.id] ?? ""}
+                          onChange={(event) => setReasons((current) => ({ ...current, [row.id]: event.target.value }))}
+                        />
+                      </Field>
+                      <div className="flex flex-wrap gap-2">
+                        <Button type="button" onClick={() => void decidePrivacy(row, "fulfilled")}>
+                          Mark done
+                        </Button>
+                        <Button type="button" variant="secondary" onClick={() => void decidePrivacy(row, "rejected")}>
+                          Refuse
+                        </Button>
+                      </div>
                     </div>
+                  ) : exports[row.id] ? (
+                    <Button type="button" variant="secondary" onClick={() => downloadExport(row)}>
+                      Download the copy
+                    </Button>
                   ) : (
                     "—"
                   )}
@@ -117,8 +177,8 @@ export const AdminPrivacyManager = ({
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-lg font-semibold text-gray-900">Alumni directory moderation</h2>
-        <Table headers={["Alumnus", "Department", "Year", "Sector", "Action"]}>
+        <h2 className="text-lg font-semibold text-gray-900">Alumni directory</h2>
+        <Table headers={["Graduate", "Department", "Year", "Sector", "Action"]}>
           {directory.length === 0 ? (
             <tr>
               <td colSpan={5} className="px-3 py-6 text-center text-sm text-gray-500">

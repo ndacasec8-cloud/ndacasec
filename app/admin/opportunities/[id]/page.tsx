@@ -5,6 +5,8 @@ import { requirePagePermission } from "@/server/auth/page-guards"
 import { opportunityDecisions, type OpportunityDecision } from "@/server/review/transitions"
 import { getOpportunityForReview } from "@/server/services/opportunities"
 import { getLiveSchoolConfig } from "@/server/services/overlay"
+import { getSetting } from "@/server/services/settings"
+import { DeadlineExceptionForm } from "@/ui/deadline-exception-form"
 import { Alert } from "@/ui/alert"
 import { DecisionActions, type DecisionAction } from "@/ui/decision-actions"
 import { FactList } from "@/ui/fact-list"
@@ -77,12 +79,13 @@ const decisionAction = (decision: OpportunityDecision, id: string, current: stri
 export default async function AdminOpportunityPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await requirePagePermission("opportunities.manage")
   const { id } = await params
-  const [detail, school] = await Promise.all([
+  const [detail, school, exceptionsOn] = await Promise.all([
     getOpportunityForReview(id).catch((error: unknown) => {
       if (error instanceof Error && error.message === "Opportunity not found") notFound()
       throw error
     }),
     getLiveSchoolConfig(),
+    getSetting("deadlineExceptionEnabled"),
   ])
   const { listing, organisation, questions } = detail
   const passed = listing.deadline.getTime() <= new Date().getTime()
@@ -151,6 +154,15 @@ export default async function AdminOpportunityPage({ params }: { params: Promise
             ) : null}
           </div>
         </SectionCard>
+        {session.permissions.includes("applications.oversee") ? (
+          <SectionCard title="Late applications">
+            {exceptionsOn ? (
+              <DeadlineExceptionForm opportunityId={listing.id} />
+            ) : (
+              <p className="text-sm text-gray-700">Deadline exceptions are turned off in the portal settings.</p>
+            )}
+          </SectionCard>
+        ) : null}
         <RecordHistory session={session} record={{ type: "opportunity", id: listing.id }} />
       </div>
     </RoleShell>

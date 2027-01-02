@@ -4,6 +4,7 @@ const ACTION_LABELS: Record<string, string> = {
   "account.active": "Restored a user's access",
   "account.classified_graduate": "Marked a student as a graduate",
   "account.created": "Created an account",
+  "account.retired": "Retired an account after the retention period",
   "account.deactivated": "Deactivated a user",
   "account.suspended": "Suspended a user",
   "account.updated": "Updated their account details",

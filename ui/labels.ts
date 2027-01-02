@@ -16,6 +16,11 @@ export const sentenceCase = (value: string) => {
 
 export const statusLabel = (status: string) => STATUS_LABELS[status] ?? sentenceCase(status)
 
+export const applicationStatusLabel = (status: string, overrides: Record<string, string> = {}) => {
+  const custom = overrides[status]?.trim()
+  return custom || statusLabel(status)
+}
+
 const LISTING_STATUS_LABELS: Record<string, string> = { approved: "Published", closed: "Unpublished" }
 
 export const listingStatusLabel = (status: string) => LISTING_STATUS_LABELS[status] ?? statusLabel(status)

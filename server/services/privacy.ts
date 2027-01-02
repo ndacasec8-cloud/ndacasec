@@ -5,6 +5,7 @@ import {
   applications,
   notifications,
   privacyRequests,
+  sessions,
   studentProfiles,
   alumniProfiles,
 } from "@/server/db/schema"
@@ -50,7 +51,21 @@ export const listOwnPrivacyRequests = async (account: PortalAccount) => {
 export const listPrivacyQueue = async (actor: PortalAccount) => {
   if (actor.role !== "casec_admin") throw new Error("Privacy request not found")
   const db = getDb()
-  return db.select().from(privacyRequests).orderBy(desc(privacyRequests.createdAt))
+  return db
+    .select({
+      id: privacyRequests.id,
+      accountId: privacyRequests.accountId,
+      kind: privacyRequests.kind,
+      status: privacyRequests.status,
+      details: privacyRequests.details,
+      outcome: privacyRequests.outcome,
+      createdAt: privacyRequests.createdAt,
+      fullName: accounts.fullName,
+      email: accounts.email,
+    })
+    .from(privacyRequests)
+    .innerJoin(accounts, eq(accounts.id, privacyRequests.accountId))
+    .orderBy(desc(privacyRequests.createdAt))
 }
 
 export const exportPersonalData = async (accountId: string) => {
@@ -100,6 +115,11 @@ export const fulfilPrivacyRequest = async (input: {
     .from(privacyRequests)
     .where(eq(privacyRequests.id, input.requestId))
   if (!request) throw new Error("Privacy request not found")
+  if (request.status !== "submitted" && request.status !== "pending") {
+    throw new Error("This privacy request has already been decided")
+  }
+  const outcome = input.outcome?.trim() ?? ""
+  if (outcome.length < 3) throw new Error("A reason is required")
   let exportPayload: unknown = null
   if (input.decision === "fulfilled" && request.kind === "export") {
     exportPayload = await exportPersonalData(request.accountId)
@@ -114,12 +134,16 @@ export const fulfilPrivacyRequest = async (input: {
         updatedAt: new Date(),
       })
       .where(eq(accounts.id, request.accountId))
+    const [subjectAccount] = await db.select().from(accounts).where(eq(accounts.id, request.accountId))
+    if (subjectAccount) {
+      await db.delete(sessions).where(eq(sessions.userId, subjectAccount.userId))
+    }
   }
   await db
     .update(privacyRequests)
     .set({
       status: input.decision,
-      outcome: input.outcome ?? input.decision,
+      outcome,
       handledBy: input.actor.id,
       updatedAt: new Date(),
     })

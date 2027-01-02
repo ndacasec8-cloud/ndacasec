@@ -5,6 +5,7 @@ import { useState } from "react"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { Field, Input, Select } from "@/ui/field"
+import { applicationStatusLabel } from "@/ui/labels"
 import { StatusBadge } from "@/ui/status-badge"
 import { Table } from "@/ui/table"
 
@@ -27,7 +28,13 @@ const STATUSES = [
   "withdrawn",
 ] as const
 
-export const AdminApplicationsManager = ({ initialRows }: { initialRows: AdminApplicationRow[] }) => {
+export const AdminApplicationsManager = ({
+  initialRows,
+  statusLabels = {},
+}: {
+  initialRows: AdminApplicationRow[]
+  statusLabels?: Record<string, string>
+}) => {
   const [rows, setRows] = useState(initialRows)
   const [statusFilter, setStatusFilter] = useState("")
   const [search, setSearch] = useState("")
@@ -119,7 +126,7 @@ export const AdminApplicationsManager = ({ initialRows }: { initialRows: AdminAp
             <option value="">All statuses</option>
             {STATUSES.map((item) => (
               <option key={item} value={item}>
-                {item.replaceAll("_", " ")}
+                {applicationStatusLabel(item, statusLabels)}
               </option>
             ))}
           </Select>
@@ -143,7 +150,7 @@ export const AdminApplicationsManager = ({ initialRows }: { initialRows: AdminAp
               </td>
               <td className="px-3 py-3">{row.title}</td>
               <td className="px-3 py-3">
-                <StatusBadge status={row.status} />
+                <StatusBadge status={row.status} label={applicationStatusLabel(row.status, statusLabels)} />
               </td>
               <td className="px-3 py-3 text-xs text-gray-600">{row.submittedAt.slice(0, 10)}</td>
               <td className="px-3 py-3">
