@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { createPortalUser } from "@/server/services/accounts"
-import { listAnnouncements, saveAnnouncement } from "@/server/services/content"
-import { seedLaunchContent } from "@/server/services/launch-content"
+import { listAnnouncements, listPublicEvents, listPublicResources, saveAnnouncement } from "@/server/services/content"
+import {
+  BASELINE_CV_TEMPLATES,
+  BASELINE_EVENTS,
+  BASELINE_RESOURCES,
+  BASELINE_VIDEOS,
+  seedLaunchContent,
+} from "@/server/services/launch-content"
 import { saveNewsletterIssue, sendNewsletterIssue } from "@/server/services/newsletter"
 import { resetKernelTables } from "@/test/helpers"
 
@@ -72,8 +78,18 @@ describe("portal feature services", () => {
     })
     const first = await seedLaunchContent(admin)
     const second = await seedLaunchContent(admin)
-    expect(first.created).toBeGreaterThan(5)
+    expect(first.created).toBe(
+      BASELINE_EVENTS.length + BASELINE_RESOURCES.length + BASELINE_VIDEOS.length + BASELINE_CV_TEMPLATES.length,
+    )
     expect(second.created).toBe(0)
+    const listed = await listPublicEvents()
+    expect(listed.upcoming).toHaveLength(0)
+    expect(listed.past.map((row) => row.title).sort()).toEqual([...BASELINE_EVENTS.map((row) => row.title)].sort())
+    const published = await listPublicResources()
+    expect(published.map((row) => row.title).sort()).toEqual(
+      [...BASELINE_RESOURCES, ...BASELINE_VIDEOS, ...BASELINE_CV_TEMPLATES].map((row) => row.title).sort(),
+    )
+    expect(await listAnnouncements("public")).toHaveLength(0)
   })
 
   it("sends a newsletter issue to confirmed subscribers only after send", async () => {
