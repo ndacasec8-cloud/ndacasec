@@ -1,5 +1,6 @@
 import { getLivePages } from "@/server/config/school"
 import { getLiveSchoolConfig } from "@/server/services/overlay"
+import { EnquiryForm } from "@/ui/enquiry-form"
 import { PublicShell } from "@/ui/public-shell"
 
 export default async function ContactPage() {
@@ -27,6 +28,7 @@ export default async function ContactPage() {
           </div>
         ) : null}
       </dl>
+      <EnquiryForm />
     </PublicShell>
   )
 }

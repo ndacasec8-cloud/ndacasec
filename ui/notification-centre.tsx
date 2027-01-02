@@ -22,9 +22,11 @@ type Preference = {
 export const NotificationCentre = ({
   initialRows,
   initialPreferences,
+  page = 1,
 }: {
   initialRows: Notice[]
   initialPreferences: Preference[]
+  page?: number
 }) => {
   const [rows, setRows] = useState(initialRows)
   const [preferences, setPreferences] = useState(initialPreferences)
@@ -32,7 +34,7 @@ export const NotificationCentre = ({
 
   const reload = async () => {
     const [history, prefs] = await Promise.all([
-      fetch("/api/notifications"),
+      fetch(`/api/notifications?page=${page}`),
       fetch("/api/notifications?preferences=1"),
     ])
     if (!history.ok || !prefs.ok) {

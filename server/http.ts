@@ -36,6 +36,12 @@ export const handleRouteError = (error: unknown) => {
     message === "Readiness score not found" ||
     message === "Content not found" ||
     message === "Resource not found" ||
+    message === "Enquiry not found" ||
+    message === "Delivery log not found" ||
+    message === "Email template not found" ||
+    message === "Notification event not found" ||
+    message === "Announcement not found" ||
+    message === "Resource file not found" ||
     message === "Dashboard not found" ||
     message === "Report not found" ||
     message === "Privacy request not found" ||

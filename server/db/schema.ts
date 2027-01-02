@@ -1066,6 +1066,38 @@ export const passwordSetupTokens = pgTable("password_setup_tokens", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 })
 
+export const supportEnquiries = pgTable(
+  "support_enquiries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    subject: text("subject").notNull(),
+    message: text("message").notNull(),
+    status: text("status").notNull(),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    closedBy: uuid("closed_by").references(() => accounts.id),
+    ...timestamps,
+  },
+  (table) => [index("support_enquiries_status_idx").on(table.status, table.createdAt)],
+)
+
+export const emailTemplateOverrides = pgTable("email_template_overrides", {
+  id: text("id").primaryKey(),
+  subject: text("subject").notNull(),
+  body: text("body").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by").references(() => accounts.id),
+})
+
+export const notificationEventOverrides = pgTable("notification_event_overrides", {
+  eventType: text("event_type").primaryKey(),
+  portalEnabled: boolean("portal_enabled").notNull(),
+  emailEnabled: boolean("email_enabled").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by").references(() => accounts.id),
+})
+
 export const newsletterSubscribers = pgTable(
   "newsletter_subscribers",
   {
@@ -1154,4 +1186,7 @@ export const schema = {
   emailOtpDispatches,
   e2eOtpCaptures,
   newsletterSubscribers,
+  supportEnquiries,
+  emailTemplateOverrides,
+  notificationEventOverrides,
 }

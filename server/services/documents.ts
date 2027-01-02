@@ -26,6 +26,7 @@ const ALLOWED_PURPOSES = new Set([
   "siwes_form",
   "siwes_report",
   "siwes_evaluation",
+  "career_resource",
   "passport_photo",
   "student_id",
   "admission_letter",

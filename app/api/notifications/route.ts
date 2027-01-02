@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import { requirePermission } from "@/server/auth/session"
 import { assertSameOrigin, handleRouteError } from "@/server/http"
 import {
-  listNotifications,
+  listNotificationHistory,
   listPreferences,
   markNotificationRead,
   updatePreference,
@@ -15,7 +15,8 @@ export const GET = async (request: Request) => {
     if (url.searchParams.get("preferences") === "1") {
       return NextResponse.json({ rows: await listPreferences(session.account.id) })
     }
-    return NextResponse.json({ rows: await listNotifications(session.account.id) })
+    const page = Number(url.searchParams.get("page") ?? "1")
+    return NextResponse.json(await listNotificationHistory(session.account.id, Number.isInteger(page) ? page : 1, 20))
   } catch (error) {
     return handleRouteError(error)
   }

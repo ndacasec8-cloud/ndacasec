@@ -124,6 +124,8 @@ const operationalGroups = (dashboardHref: string): DashboardNavGroup[] => [
     items: [
       { href: "/admin/content", label: "Announcements", icon: "events", permission: "content.manage" },
       { href: "/admin/resources", label: "Career Resources", icon: "resources", permission: "content.manage", module: "resources" },
+      { href: "/admin/notifications", label: "Notifications", icon: "events", permission: "content.manage" },
+      { href: "/admin/enquiries", label: "Support & Enquiries", icon: "users", permission: "content.manage" },
       { href: "/admin/newsletter", label: "Newsletter", icon: "events", permission: "content.manage" },
     ],
   },

@@ -13,6 +13,8 @@ describe("sidebar labels", () => {
     const adminNav = dashboardNav("casec_admin")
     expect(adminNav.find((item) => item.label === "Announcements")?.href).toBe("/admin/content")
     expect(adminNav.find((item) => item.label === "Career Resources")?.href).toBe("/admin/resources")
+    expect(adminNav.find((item) => item.label === "Notifications")?.href).toBe("/admin/notifications")
+    expect(adminNav.find((item) => item.label === "Support & Enquiries")?.href).toBe("/admin/enquiries")
     expect(adminNav.find((item) => item.label === "Students & Graduates")?.href).toBe("/admin/students")
     expect(adminNav.some((item) => item.href === "/admin/users")).toBe(false)
   })

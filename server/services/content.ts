@@ -1,6 +1,7 @@
 import { and, desc, eq, gte, lt } from "drizzle-orm"
 import { getDb } from "@/server/db/client"
-import { announcements, contentPages, events, resources } from "@/server/db/schema"
+import { announcements, contentPages, documents, events, resources } from "@/server/db/schema"
+import { getObjectStore } from "@/server/files"
 import { writeAudit } from "@/server/services/audit"
 import { requireModule } from "@/server/services/configuration"
 import { notifyRecipient } from "@/server/services/notifications"
@@ -123,25 +124,49 @@ export const saveResource = async (input: {
   if (!input.title.trim() || !input.description.trim()) {
     throw new Error("Resource details are required")
   }
-  if (!input.externalUrl && !input.documentId) {
-    throw new Error("A file or external link is required")
-  }
   const db = getDb()
+  if (input.documentId) {
+    const [document] = await db.select().from(documents).where(eq(documents.id, input.documentId))
+    if (
+      !document ||
+      document.ownerAccountId !== input.actor.id ||
+      document.status !== "ready" ||
+      document.purpose !== "career_resource"
+    ) {
+      throw new Error("Resource file not found")
+    }
+  }
   if (input.id) {
+    const [existing] = await db.select().from(resources).where(eq(resources.id, input.id))
+    if (!existing) throw new Error("Resource not found")
+    const documentId = input.documentId ?? (input.externalUrl ? null : existing.documentId)
+    const externalUrl = input.externalUrl ?? (input.documentId ? null : existing.externalUrl)
+    if (!externalUrl && !documentId) throw new Error("A file or external link is required")
     const [updated] = await db
       .update(resources)
       .set({
         title: input.title.trim(),
         description: input.description.trim(),
         categorySlug: input.categorySlug ?? null,
-        externalUrl: input.externalUrl ?? null,
-        documentId: input.documentId ?? null,
+        externalUrl,
+        documentId,
         status: input.status,
         updatedAt: new Date(),
       })
       .where(eq(resources.id, input.id))
       .returning()
+    await writeAudit({
+      actorAccountId: input.actor.id,
+      actorUserId: input.actor.userId,
+      action: "content.resource_updated",
+      entityType: "resource",
+      entityId: input.id,
+      newValue: { status: input.status },
+    })
     return updated
+  }
+  if (!input.externalUrl && !input.documentId) {
+    throw new Error("A file or external link is required")
   }
   const [created] = await db
     .insert(resources)
@@ -173,6 +198,26 @@ export const listPublicResources = async () => {
     .from(resources)
     .where(eq(resources.status, "published"))
     .orderBy(desc(resources.createdAt))
+}
+
+export const listAdminResources = async (actor: PortalAccount) => {
+  await requireModule("resources")
+  assertContentAdmin(actor)
+  const db = getDb()
+  return db.select().from(resources).orderBy(desc(resources.createdAt))
+}
+
+export const openResourceFile = async (id: string) => {
+  const row = await openResource(id)
+  if (!row.documentId) throw new Error("Resource not found")
+  const db = getDb()
+  const [document] = await db.select().from(documents).where(eq(documents.id, row.documentId))
+  if (!document || document.status !== "ready" || document.purpose !== "career_resource") {
+    throw new Error("Resource not found")
+  }
+  const bytes = await getObjectStore().get(document.objectKey)
+  if (!bytes) throw new Error("Resource not found")
+  return { bytes, filename: document.originalFilename, contentType: document.contentType }
 }
 
 export const openResource = async (id: string) => {
@@ -244,8 +289,32 @@ export const getPublishedPage = async (slug: string) => {
   return page
 }
 
+const ANNOUNCEMENT_AUDIENCES = new Set(["public", "all", "student", "alumni", "employer", "counsellor"])
+
+const notifyAnnouncement = async (announcement: { id: string; title: string; audience: string }) => {
+  const db = getDb()
+  const recipients = await db.select().from(accounts)
+  for (const recipient of recipients) {
+    if (recipient.status !== "active") continue
+    if (announcement.audience !== "public" && announcement.audience !== "all" && recipient.role !== announcement.audience) {
+      continue
+    }
+    await notifyRecipient({
+      recipientAccountId: recipient.id,
+      recipientEmail: recipient.email,
+      eventType: "content.published",
+      entityId: announcement.id,
+      title: announcement.title,
+      body: "A new announcement was published.",
+      href: "/",
+      sendEmail: false,
+    })
+  }
+}
+
 export const saveAnnouncement = async (input: {
   actor: PortalAccount
+  id?: string
   title: string
   body: string
   audience: string
@@ -255,7 +324,37 @@ export const saveAnnouncement = async (input: {
   if (!input.title.trim() || !input.body.trim()) {
     throw new Error("Announcement details are required")
   }
+  if (!ANNOUNCEMENT_AUDIENCES.has(input.audience)) {
+    throw new Error("Announcement audience is invalid")
+  }
   const db = getDb()
+  if (input.id) {
+    const [existing] = await db.select().from(announcements).where(eq(announcements.id, input.id))
+    if (!existing) throw new Error("Announcement not found")
+    const [updated] = await db
+      .update(announcements)
+      .set({
+        title: input.title.trim(),
+        body: input.body.trim(),
+        audience: input.audience,
+        status: input.status,
+        updatedAt: new Date(),
+      })
+      .where(eq(announcements.id, input.id))
+      .returning()
+    await writeAudit({
+      actorAccountId: input.actor.id,
+      actorUserId: input.actor.userId,
+      action: "content.announcement_updated",
+      entityType: "announcement",
+      entityId: input.id,
+      newValue: { audience: input.audience, status: input.status },
+    })
+    if (input.status === "published" && existing.status !== "published") {
+      await notifyAnnouncement(updated)
+    }
+    return updated
+  }
   const [created] = await db
     .insert(announcements)
     .values({
@@ -274,24 +373,14 @@ export const saveAnnouncement = async (input: {
     entityId: created.id,
     newValue: { audience: input.audience, status: input.status },
   })
-  if (input.status === "published") {
-    const recipients = await db.select().from(accounts)
-    for (const recipient of recipients) {
-      if (input.audience !== "public" && recipient.role !== input.audience) continue
-      if (recipient.status !== "active") continue
-      await notifyRecipient({
-        recipientAccountId: recipient.id,
-        recipientEmail: recipient.email,
-        eventType: "content.published",
-        entityId: created.id,
-        title: input.title.trim(),
-        body: "A new announcement was published.",
-        href: "/",
-        sendEmail: false,
-      })
-    }
-  }
+  if (input.status === "published") await notifyAnnouncement(created)
   return created
+}
+
+export const listAdminAnnouncements = async (actor: PortalAccount) => {
+  assertContentAdmin(actor)
+  const db = getDb()
+  return db.select().from(announcements).orderBy(desc(announcements.createdAt))
 }
 
 export const listAnnouncements = async (audience?: string) => {
@@ -301,6 +390,6 @@ export const listAnnouncements = async (audience?: string) => {
     .from(announcements)
     .where(eq(announcements.status, "published"))
     .orderBy(desc(announcements.createdAt))
-  if (!audience) return rows.filter((row) => row.audience === "public")
-  return rows.filter((row) => row.audience === "public" || row.audience === audience)
+  if (!audience) return rows.filter((row) => row.audience === "public" || row.audience === "all")
+  return rows.filter((row) => row.audience === "public" || row.audience === "all" || row.audience === audience)
 }

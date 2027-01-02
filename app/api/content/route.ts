@@ -27,6 +27,7 @@ export const POST = async (request: Request) => {
     const session = await requirePermission("content.manage", request.headers)
     const body = (await request.json()) as {
       kind?: "page" | "announcement"
+      id?: string
       slug?: string
       title?: string
       body?: string
@@ -49,12 +50,13 @@ export const POST = async (request: Request) => {
       return NextResponse.json(
         await saveAnnouncement({
           actor: session.account,
+          id: body.id,
           title: body.title,
           body: body.body,
           audience: body.audience,
-          status: body.status === "draft" ? "draft" : "published",
+          status: body.status === "draft" || body.status === "archived" ? body.status : "published",
         }),
-        { status: 201 },
+        { status: body.id ? 200 : 201 },
       )
     }
     return NextResponse.json({ error: "Content details are required" }, { status: 400 })
