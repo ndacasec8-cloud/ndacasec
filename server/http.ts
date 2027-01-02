@@ -44,6 +44,8 @@ export const handleRouteError = (error: unknown) => {
     message === "Resource file not found" ||
     message === "Dashboard not found" ||
     message === "Report not found" ||
+    message === "Backup not found" ||
+    message === "Monitoring not found" ||
     message === "Privacy request not found" ||
     message === "Import not found" ||
     message === "Overlay not found" ||
@@ -98,6 +100,9 @@ export const handleRouteError = (error: unknown) => {
     message.includes("Alumni")
   ) {
     return jsonError(message, 400)
+  }
+  if (message === "Database backup failed" || message === "Database backup is not configured") {
+    return jsonError(message, 500)
   }
   log.error("route.error", { error: message })
   return jsonError("Request failed", 500)

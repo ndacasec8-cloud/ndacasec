@@ -40,6 +40,7 @@ export type ReportFilters = {
   department?: string
   category?: string
   status?: string
+  year?: string
 }
 
 const assertReports = async (actor: PortalAccount) => {
@@ -247,24 +248,42 @@ export const buildReport = async (
         createdAt: outcomeSurveys.createdAt,
         name: accounts.fullName,
         department: accounts.department,
+        year: accounts.graduationYear,
       })
       .from(outcomeSurveys)
       .innerJoin(accounts, eq(accounts.id, outcomeSurveys.accountId))
     rows = items
       .filter((row) => !filters.status || row.destination === filters.status)
       .filter((row) => matchesDepartment(row.department, filters))
+      .filter((row) => !filters.year || String(row.year ?? "") === filters.year)
       .filter((row) => inRange(row.submittedAt ?? row.createdAt, filters))
       .map((row) => ({
         name: row.name,
         department: row.department,
+        year: row.year,
         wave: row.wave,
         destination: row.destination,
       }))
   }
+  const summary =
+    key === "outcomes"
+      ? Object.values(
+          rows.reduce<Record<string, { department: string; year: string; total: number }>>((groups, row) => {
+            const department = String(row.department ?? "Not recorded")
+            const year = String(row.year ?? "Not recorded")
+            const groupKey = `${department}|${year}`
+            const current = groups[groupKey] ?? { department, year, total: 0 }
+            current.total += 1
+            groups[groupKey] = current
+            return groups
+          }, {}),
+        ).sort((left, right) => left.department.localeCompare(right.department) || left.year.localeCompare(right.year))
+      : undefined
   return {
     title: REPORT_TITLES[key],
     total: rows.length,
     rows,
+    summary,
   }
 }
 
@@ -303,10 +322,12 @@ export const exportReportPdf = async (
     template: "report",
     sections: {
       total: String(report.total),
-      rows: report.rows
-        .slice(0, 30)
-        .map((row) => Object.values(row).join(" | "))
-        .join("\n"),
+      ...(report.summary
+        ? {
+            totals: report.summary.map((row) => `${row.department} | ${row.year} | ${row.total}`),
+          }
+        : {}),
+      rows: report.rows.map((row) => Object.values(row).join(" | ")),
     },
   })
   await writeAudit({

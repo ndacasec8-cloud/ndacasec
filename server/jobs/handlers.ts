@@ -50,6 +50,11 @@ export const handleJob = async (jobType: string, payload: JobPayload): Promise<v
     await disposeExpiredRecords()
     return
   }
+  if (jobType === "database_backup") {
+    const { runDatabaseBackup } = await import("@/server/services/backups")
+    await runDatabaseBackup({})
+    return
+  }
   if (jobType !== "send_email") {
     throw new Error(`Unknown job type ${jobType}`)
   }

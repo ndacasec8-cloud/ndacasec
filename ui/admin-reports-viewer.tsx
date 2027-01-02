@@ -11,6 +11,7 @@ export type ReportData = {
   title: string
   total: number
   rows: Record<string, unknown>[]
+  summary?: { department: string; year: string; total: number }[]
 }
 
 const chartLabel = (value: string) => {
@@ -38,6 +39,7 @@ export const AdminReportsViewer = ({
   const [department, setDepartment] = useState("")
   const [category, setCategory] = useState("")
   const [status, setStatus] = useState("")
+  const [year, setYear] = useState("")
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
 
@@ -49,6 +51,7 @@ export const AdminReportsViewer = ({
     if (department) params.set("department", department)
     if (category) params.set("category", category)
     if (status.trim()) params.set("status", status.trim())
+    if (year.trim()) params.set("year", year.trim())
     return params.toString()
   }
 
@@ -125,6 +128,9 @@ export const AdminReportsViewer = ({
         <Field id="rpt-status" label="Status" hint="Use the saved status, for example approved.">
           <Input id="rpt-status" value={status} onChange={(event) => setStatus(event.target.value)} />
         </Field>
+        <Field id="rpt-year" label="Graduation year" hint="Used by the graduate outcomes report.">
+          <Input id="rpt-year" value={year} onChange={(event) => setYear(event.target.value)} inputMode="numeric" />
+        </Field>
         <Button type="button" onClick={() => void loadReport()} disabled={busy}>
           {busy ? "Loading…" : "Apply filters"}
         </Button>
@@ -141,6 +147,18 @@ export const AdminReportsViewer = ({
             <a href={`/api/reports?${query(selectedKey, "pdf")}`} className="underline">Download PDF</a>
           </div>
         </div>
+
+        {report.summary && report.summary.length > 0 ? (
+          <Table headers={["Department", "Graduation year", "Outcomes"]}>
+            {report.summary.map((row) => (
+              <tr key={`${row.department}-${row.year}`} className="border-t border-[var(--color-border)]">
+                <td className="px-3 py-2 text-sm text-gray-800">{row.department}</td>
+                <td className="px-3 py-2 text-sm text-gray-800">{row.year}</td>
+                <td className="px-3 py-2 text-sm text-gray-800">{row.total}</td>
+              </tr>
+            ))}
+          </Table>
+        ) : null}
 
         {chartBars.length > 0 ? (
           <div className="space-y-2 rounded-lg bg-gray-50 p-4">
@@ -165,7 +183,7 @@ export const AdminReportsViewer = ({
               </td>
             </tr>
           ) : (
-            report.rows.slice(0, 50).map((row, index) => (
+            report.rows.map((row, index) => (
               <tr key={index} className="border-t border-[var(--color-border)]">
                 {headers.map((header) => (
                   <td key={header} className="px-3 py-2 text-sm text-gray-800">

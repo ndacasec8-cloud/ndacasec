@@ -6,6 +6,7 @@ const DAILY_JOBS = [
   "scan_at_risk",
   "open_outcome_surveys",
   "dispose_expired_records",
+  "database_backup",
 ] as const
 
 export const enqueueDailyJobs = async (now = new Date()) => {

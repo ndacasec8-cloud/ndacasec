@@ -1,0 +1,9 @@
+{
+  "$schema": "https://schema.railpack.com",
+  "packages": {
+    "conda:postgresql": "18.7"
+  },
+  "deploy": {
+    "aptPackages": ["...", "postgresql-client"]
+  }
+}

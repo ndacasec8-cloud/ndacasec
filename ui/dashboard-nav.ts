@@ -131,7 +131,10 @@ const operationalGroups = (dashboardHref: string): DashboardNavGroup[] => [
   },
   {
     heading: "Reporting",
-    items: [{ href: "/admin/reports", label: "Reports & Analytics", icon: "reports", permission: "reports.read" }],
+    items: [
+      { href: "/admin/reports", label: "Reports & Analytics", icon: "reports", permission: "reports.read" },
+      { href: "/admin/monitoring", label: "System Monitoring", icon: "reports", permission: "reports.read" },
+    ],
   },
 ]
 
@@ -148,6 +151,7 @@ export const dashboardNavGroups = (role: Role): DashboardNavGroup[] => {
           { href: "/system/roles", label: "Roles & Permissions", icon: "roles", permission: "roles.manage" },
           { href: "/system/customiser", label: "Customiser", icon: "settings", permission: "settings.write" },
           { href: "/admin/audit", label: "Audit Trail", icon: "audit", permission: "audit.read" },
+          { href: "/system/backup", label: "Backup & Recovery", icon: "settings", permission: "settings.write" },
         ],
       },
     ]

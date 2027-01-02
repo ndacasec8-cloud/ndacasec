@@ -28,6 +28,7 @@ describe("sidebar labels", () => {
       "/system/roles",
       "/system/customiser",
       "/admin/audit",
+      "/system/backup",
     ])
   })
 
