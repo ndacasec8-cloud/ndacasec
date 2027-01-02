@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest"
-import { getAuthSecret, getR2Config, validateRuntimeEnv } from "@/server/config/env"
+import { getAuthSecret, getR2Config, getTrustedOrigins, railwayCanonicalRedirect, validateRuntimeEnv } from "@/server/config/env"
 
 const original = { ...process.env }
 
@@ -37,6 +37,23 @@ describe("environment validation", () => {
     process.env.R2_SECRET_ACCESS_KEY = "secret"
     delete process.env.R2_BUCKET
     expect(() => validateRuntimeEnv()).toThrow("Missing required environment variable R2_BUCKET")
+  })
+
+  it("appends comma-separated trusted origins to the app origin", () => {
+    process.env.APP_URL = "https://nda.example"
+    process.env.TRUSTED_ORIGINS = " https://www.nda.example/ , https://nda.example "
+    expect(getTrustedOrigins()).toEqual(["https://nda.example", "https://www.nda.example"])
+  })
+
+  it("redirects a Railway host to the canonical app URL and leaves health checks alone", () => {
+    process.env.APP_URL = "https://nda.example"
+    expect(railwayCanonicalRedirect("web-production.up.railway.app", "/login", "?next=%2Fadmin")).toBe(
+      "https://nda.example/login?next=%2Fadmin",
+    )
+    expect(railwayCanonicalRedirect("web-production.up.railway.app", "/api/health", "")).toBeNull()
+    expect(railwayCanonicalRedirect("nda.example", "/login", "")).toBeNull()
+    process.env.APP_URL = "https://web-production.up.railway.app"
+    expect(railwayCanonicalRedirect("web-production.up.railway.app", "/login", "")).toBeNull()
   })
 
   it("allows a missing auth secret only during the production build", () => {
