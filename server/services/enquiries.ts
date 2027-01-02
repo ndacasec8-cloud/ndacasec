@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm"
+import { and, desc, eq, ilike, sql } from "drizzle-orm"
 import { getDb } from "@/server/db/client"
 import { rateLimits, supportEnquiries } from "@/server/db/schema"
 import { isCentreAdmin } from "@/server/auth/roles"
@@ -69,6 +69,9 @@ export const submitEnquiry = async (input: {
 export const listEnquiries = async (input: {
   actor: PortalAccount
   status?: string
+  category?: string
+  from?: string
+  to?: string
   page?: number
   pageSize?: number
 }) => {
@@ -76,7 +79,14 @@ export const listEnquiries = async (input: {
   const db = getDb()
   const page = Math.max(1, input.page ?? 1)
   const pageSize = Math.min(50, Math.max(1, input.pageSize ?? 20))
-  const where = input.status ? eq(supportEnquiries.status, input.status) : undefined
+  const from = input.from ? new Date(input.from) : null
+  const to = input.to ? new Date(input.to) : null
+  const where = and(
+    input.status ? eq(supportEnquiries.status, input.status) : undefined,
+    input.category ? ilike(supportEnquiries.subject, `%${input.category}%`) : undefined,
+    from && !Number.isNaN(from.getTime()) ? sql`${supportEnquiries.createdAt} >= ${from}` : undefined,
+    to && !Number.isNaN(to.getTime()) ? sql`${supportEnquiries.createdAt} <= ${to}` : undefined,
+  )
   const [{ count }] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(supportEnquiries)

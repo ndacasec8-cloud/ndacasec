@@ -4,8 +4,7 @@ import { listAdminApplications } from "@/server/services/recruitment"
 import { getSetting } from "@/server/services/settings"
 import { Button } from "@/ui/button"
 import { EmptyState } from "@/ui/empty-state"
-import { Field, Select } from "@/ui/field"
-import { FilterBar } from "@/ui/filter-bar"
+import { FilterToolbar } from "@/ui/filter-toolbar"
 import { formatDate } from "@/ui/format"
 import { applicationStatusLabel } from "@/ui/labels"
 import { Pagination } from "@/ui/pagination"
@@ -13,7 +12,6 @@ import { PersonCell } from "@/ui/person-cell"
 import { buildHref, pageParam, pageSizeParam, textParam, type SearchParams } from "@/ui/query"
 import { RecordsTable } from "@/ui/records-table"
 import { RoleShell } from "@/ui/role-shell"
-import { SearchField } from "@/ui/search-field"
 import { StatusBadge } from "@/ui/status-badge"
 
 const PATH = "/admin/applications"
@@ -35,7 +33,10 @@ export default async function AdminApplicationsPage({ searchParams }: { searchPa
   const filters = {
     query: textParam(params, "query"),
     status: textParam(params, "status"),
+    stage: textParam(params, "stage"),
     opportunityId: textParam(params, "opportunityId"),
+    from: textParam(params, "from"),
+    to: textParam(params, "to"),
   }
   const [inbox, statusLabels] = await Promise.all([
     listAdminApplications({ ...filters, page: pageParam(params), pageSize }),
@@ -47,6 +48,10 @@ export default async function AdminApplicationsPage({ searchParams }: { searchPa
       : {}
   const filtered = Object.values(filters).some(Boolean)
   const queryParams = { ...filters, pageSize }
+  const statusOptions = STATUSES.map((status) => ({
+    value: status,
+    label: applicationStatusLabel(status, labels),
+  }))
 
   return (
     <RoleShell
@@ -54,19 +59,21 @@ export default async function AdminApplicationsPage({ searchParams }: { searchPa
       description="Every application sent to an employer or to the centre. Open one to read the answers, download the files, and record a centre note."
       actions={<Button href="/admin/opportunities" variant="secondary">Opportunities</Button>}
     >
-      <FilterBar path={PATH} filtered={filtered}>
-        <SearchField label="Find an application" placeholder="Name, email or opportunity" defaultValue={filters.query} />
-        <Field id="status" label="Status">
-          <Select id="status" name="status" defaultValue={filters.status ?? ""}>
-            <option value="">All statuses</option>
-            {STATUSES.map((status) => (
-              <option key={status} value={status}>{applicationStatusLabel(status, labels)}</option>
-            ))}
-          </Select>
-        </Field>
-        {filters.opportunityId ? <input type="hidden" name="opportunityId" value={filters.opportunityId} /> : null}
-        <input type="hidden" name="pageSize" value={String(pageSize)} />
-      </FilterBar>
+      <FilterToolbar
+        path={PATH}
+        searchPlaceholder="Search applications..."
+        values={filters}
+        preserve={{ pageSize }}
+        resultCount={inbox.total}
+        resultLabel="records"
+        fields={[
+          { key: "status", label: "Status", type: "select", emptyLabel: "All", options: statusOptions },
+          { key: "opportunityId", label: "Opportunity", type: "text", emptyLabel: "Any", placeholder: "Opportunity id" },
+          { key: "stage", label: "Stage", type: "select", emptyLabel: "Any", options: statusOptions },
+          { key: "from", label: "Submitted from", type: "date", emptyLabel: "Any" },
+          { key: "to", label: "Submitted to", type: "date", emptyLabel: "Any" },
+        ]}
+      />
       {inbox.rows.length === 0 ? (
         <EmptyState
           icon={<ClipboardList size={28} aria-hidden="true" />}

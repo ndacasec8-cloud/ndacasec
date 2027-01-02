@@ -282,7 +282,9 @@ export const listEmployerIndustries = async () => {
 export const searchEmployers = async (input: {
   query?: string
   status?: string
+  verification?: string
   industry?: string
+  sector?: string
   from?: string
   to?: string
   page?: number
@@ -292,9 +294,11 @@ export const searchEmployers = async (input: {
   const page = Math.max(1, input.page ?? 1)
   const pageSize = Math.min(50, Math.max(1, input.pageSize ?? 20))
   const term = `%${input.query}%`
+  const sector = input.sector || input.industry
   const where = and(
     input.status ? eq(organisations.status, input.status) : undefined,
-    input.industry ? eq(organisations.industry, input.industry) : undefined,
+    input.verification ? eq(organisations.status, input.verification) : undefined,
+    sector ? eq(organisations.industry, sector) : undefined,
     input.query
       ? or(
           ilike(organisations.name, term),

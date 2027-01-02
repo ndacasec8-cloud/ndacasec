@@ -5,15 +5,13 @@ import { searchProfiles } from "@/server/services/profiles"
 import { StudentAdminNav } from "@/ui/admin-section-nav"
 import { Button } from "@/ui/button"
 import { EmptyState } from "@/ui/empty-state"
-import { Field, Input, Select } from "@/ui/field"
-import { FilterBar } from "@/ui/filter-bar"
+import { FilterToolbar } from "@/ui/filter-toolbar"
 import { roleLabel, statusLabel } from "@/ui/labels"
 import { Pagination } from "@/ui/pagination"
 import { PersonCell } from "@/ui/person-cell"
 import { buildHref, pageParam, pageSizeParam, textParam, type SearchParams } from "@/ui/query"
 import { RecordsTable } from "@/ui/records-table"
 import { RoleShell } from "@/ui/role-shell"
-import { SearchField } from "@/ui/search-field"
 import { StatusBadge } from "@/ui/status-badge"
 
 const PATH = "/admin/students"
@@ -78,68 +76,88 @@ export default async function AdminStudentsPage({ searchParams }: { searchParams
           <Button href={csvHref} variant="secondary">
             Export records
           </Button>
-          <Button href="/admin/students?completeness=incomplete" variant="secondary">
-            Filters
-          </Button>
         </>
       }
     >
       <StudentAdminNav current={PATH} />
-      <FilterBar path={PATH} filtered={filtered}>
-        <SearchField label="Find a person" placeholder="Name or email" defaultValue={filters.query} />
-        <Field id="role" label="Role">
-          <Select id="role" name="role" defaultValue={filters.role ?? ""}>
-            <option value="">Students and graduates</option>
-            <option value="student">Students</option>
-            <option value="alumni">Graduates</option>
-          </Select>
-        </Field>
-        <Field id="department" label="Department">
-          <Select id="department" name="department" defaultValue={filters.department ?? ""}>
-            <option value="">All departments</option>
-            {school.departments.map((department) => (
-              <option key={department} value={department}>{department}</option>
-            ))}
-          </Select>
-        </Field>
-        <Field id="status" label="Access">
-          <Select id="status" name="status" defaultValue={filters.status ?? ""}>
-            <option value="">All statuses</option>
-            {["active", "pending_verification", "rejected", "suspended", "deactivated", "unverified"].map((status) => (
-              <option key={status} value={status}>{statusLabel(status)}</option>
-            ))}
-          </Select>
-        </Field>
-        <Field id="verification" label="Verification">
-          <Select id="verification" name="verification" defaultValue={filters.verification ?? ""}>
-            <option value="">Any verification</option>
-            <option value="waiting">Waiting for a decision</option>
-            <option value="unverified">Email not confirmed</option>
-            <option value="verified">Verified</option>
-            <option value="rejected">Rejected</option>
-          </Select>
-        </Field>
-        <Field id="academicStatus" label="Academic status">
-          <Select id="academicStatus" name="academicStatus" defaultValue={filters.academicStatus ?? ""}>
-            <option value="">Any academic status</option>
-            <option value="current_student">Current student</option>
-            <option value="graduated">Graduated</option>
-          </Select>
-        </Field>
-        <Field id="completeness" label="Profile">
-          <Select id="completeness" name="completeness" defaultValue={filters.completeness ?? ""}>
-            <option value="">All profiles</option>
-            <option value="incomplete">Not complete</option>
-          </Select>
-        </Field>
-        <Field id="level" label="Level">
-          <Input id="level" name="level" placeholder="For example 400" defaultValue={filters.level} />
-        </Field>
-        <Field id="graduationYear" label="Graduation year">
-          <Input id="graduationYear" name="graduationYear" inputMode="numeric" defaultValue={textParam(params, "graduationYear")} />
-        </Field>
-        <input type="hidden" name="pageSize" value={String(pageSize)} />
-      </FilterBar>
+      <FilterToolbar
+        path={PATH}
+        searchPlaceholder="Search students and graduates..."
+        values={{
+          query: filters.query,
+          role: filters.role,
+          department: filters.department,
+          status: filters.status,
+          verification: filters.verification,
+          academicStatus: filters.academicStatus,
+          completeness: filters.completeness,
+          level: filters.level,
+          graduationYear: textParam(params, "graduationYear"),
+        }}
+        preserve={{ pageSize }}
+        resultCount={result.total}
+        resultLabel="records"
+        fields={[
+          {
+            key: "role",
+            label: "Type",
+            type: "select",
+            emptyLabel: "All",
+            options: [
+              { value: "student", label: "Students" },
+              { value: "alumni", label: "Graduates" },
+            ],
+          },
+          {
+            key: "department",
+            label: "Department",
+            type: "select",
+            emptyLabel: "All",
+            options: school.departments.map((department) => ({ value: department, label: department })),
+          },
+          {
+            key: "status",
+            label: "Status",
+            type: "select",
+            emptyLabel: "All",
+            options: ["active", "pending_verification", "rejected", "suspended", "deactivated", "unverified"].map((status) => ({
+              value: status,
+              label: statusLabel(status),
+            })),
+          },
+          {
+            key: "verification",
+            label: "Verification",
+            type: "select",
+            emptyLabel: "Any",
+            options: [
+              { value: "waiting", label: "Waiting for a decision" },
+              { value: "unverified", label: "Email not confirmed" },
+              { value: "verified", label: "Verified" },
+              { value: "rejected", label: "Rejected" },
+            ],
+          },
+          {
+            key: "academicStatus",
+            label: "Academic status",
+            type: "select",
+            emptyLabel: "Any",
+            options: [
+              { value: "current_student", label: "Current student" },
+              { value: "graduated", label: "Graduated" },
+            ],
+          },
+          {
+            key: "completeness",
+            label: "Profile",
+            type: "select",
+            emptyLabel: "All",
+            options: [{ value: "incomplete", label: "Not complete" }],
+          },
+          { key: "level", label: "Level", type: "text", emptyLabel: "Any", placeholder: "For example 400" },
+          { key: "graduationYear", label: "Graduation year", type: "text", emptyLabel: "Any", placeholder: "YYYY" },
+        ]}
+      />
       {result.rows.length === 0 ? (
         <EmptyState
           icon={<UserRound size={28} aria-hidden="true" />}

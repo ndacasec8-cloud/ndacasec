@@ -304,6 +304,10 @@ export const saveNotificationEventChannels = async (input: {
 export const listDeliveryLog = async (input: {
   actor: PortalAccount
   status?: string
+  channel?: string
+  template?: string
+  from?: string
+  to?: string
   page?: number
   pageSize?: number
 }) => {
@@ -311,9 +315,20 @@ export const listDeliveryLog = async (input: {
   const db = getDb()
   const page = Math.max(1, input.page ?? 1)
   const pageSize = Math.min(50, Math.max(1, input.pageSize ?? 20))
+  const from = input.from ? new Date(input.from) : null
+  const to = input.to ? new Date(input.to) : null
+  const channelJob =
+    input.channel === "portal"
+      ? "send_portal"
+      : input.channel === "email" || !input.channel
+        ? "send_email"
+        : input.channel
   const where = and(
-    eq(notificationJobs.jobType, "send_email"),
+    input.channel ? eq(notificationJobs.jobType, channelJob) : eq(notificationJobs.jobType, "send_email"),
     input.status ? eq(notificationJobs.status, input.status) : undefined,
+    input.template ? sql`(${notificationJobs.payload}->>'title') ilike ${`%${input.template}%`}` : undefined,
+    from && !Number.isNaN(from.getTime()) ? sql`${notificationJobs.createdAt} >= ${from}` : undefined,
+    to && !Number.isNaN(to.getTime()) ? sql`${notificationJobs.createdAt} <= ${to}` : undefined,
   )
   const [{ count }] = await db
     .select({ count: sql<number>`count(*)::int` })

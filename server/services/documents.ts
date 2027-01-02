@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
-import { eq } from "drizzle-orm"
+import { and, desc, eq, ilike, or, sql } from "drizzle-orm"
 import { getDb } from "@/server/db/client"
-import { documents } from "@/server/db/schema"
+import { accounts, documents } from "@/server/db/schema"
 import { getObjectStore } from "@/server/files"
 import {
   detectFileKind,
@@ -230,4 +230,50 @@ export const requestDownload = async (input: {
     contentType: document.contentType,
     bytes,
   }
+}
+
+export const searchAdminDocuments = async (input: {
+  query?: string
+  purpose?: string
+  ownerRole?: string
+  status?: string
+  page?: number
+  pageSize?: number
+}) => {
+  const db = getDb()
+  const page = Math.max(1, input.page ?? 1)
+  const pageSize = Math.min(50, Math.max(1, input.pageSize ?? 20))
+  const term = `%${input.query}%`
+  const where = and(
+    input.purpose ? eq(documents.purpose, input.purpose) : undefined,
+    input.status ? eq(documents.status, input.status) : undefined,
+    input.ownerRole ? eq(accounts.role, input.ownerRole) : undefined,
+    input.query
+      ? or(ilike(documents.originalFilename, term), ilike(accounts.fullName, term), ilike(accounts.email, term))
+      : undefined,
+  )
+  const rows = await db
+    .select({
+      id: documents.id,
+      purpose: documents.purpose,
+      filename: documents.originalFilename,
+      status: documents.status,
+      byteSize: documents.byteSize,
+      createdAt: documents.createdAt,
+      ownerName: accounts.fullName,
+      ownerEmail: accounts.email,
+      ownerRole: accounts.role,
+    })
+    .from(documents)
+    .innerJoin(accounts, eq(accounts.id, documents.ownerAccountId))
+    .where(where)
+    .orderBy(desc(documents.createdAt))
+    .limit(pageSize)
+    .offset((page - 1) * pageSize)
+  const [{ count }] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(documents)
+    .innerJoin(accounts, eq(accounts.id, documents.ownerAccountId))
+    .where(where)
+  return { rows, total: Number(count), page, pageSize }
 }

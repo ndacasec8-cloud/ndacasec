@@ -460,8 +460,11 @@ export const cancelInterview = async (actor: PortalAccount, interviewId: string)
 export const listAdminApplications = async (input: {
   query?: string
   status?: string
+  stage?: string
   organisationId?: string
   opportunityId?: string
+  from?: string
+  to?: string
   page?: number
   pageSize?: number
 }) => {
@@ -469,9 +472,18 @@ export const listAdminApplications = async (input: {
   const page = Math.max(1, input.page ?? 1)
   const pageSize = Math.min(50, Math.max(1, input.pageSize ?? 20))
   const filters = []
-  if (input.status) filters.push(eq(applications.status, input.status))
+  const status = input.status || input.stage
+  if (status) filters.push(eq(applications.status, status))
   if (input.organisationId) filters.push(eq(opportunities.organisationId, input.organisationId))
   if (input.opportunityId) filters.push(eq(applications.opportunityId, input.opportunityId))
+  if (input.from) {
+    const from = new Date(input.from)
+    if (!Number.isNaN(from.getTime())) filters.push(sql`${applications.submittedAt} >= ${from}`)
+  }
+  if (input.to) {
+    const to = new Date(input.to)
+    if (!Number.isNaN(to.getTime())) filters.push(sql`${applications.submittedAt} <= ${to}`)
+  }
   if (input.query) {
     filters.push(
       or(

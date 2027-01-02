@@ -1,8 +1,7 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { listEnquiries } from "@/server/services/enquiries"
 import { EnquiryInbox } from "@/ui/enquiry-inbox"
-import { Field, Select } from "@/ui/field"
-import { FilterBar } from "@/ui/filter-bar"
+import { FilterToolbar } from "@/ui/filter-toolbar"
 import { Pagination } from "@/ui/pagination"
 import { buildHref, pageParam, textParam, type SearchParams } from "@/ui/query"
 import { RoleShell } from "@/ui/role-shell"
@@ -12,10 +11,19 @@ const PATH = "/admin/enquiries"
 export default async function AdminEnquiriesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const session = await requirePagePermission("content.manage")
   const params = await searchParams
-  const status = textParam(params, "status")
+  const filters = {
+    query: textParam(params, "query"),
+    status: textParam(params, "status"),
+    category: textParam(params, "category") ?? textParam(params, "query"),
+    from: textParam(params, "from"),
+    to: textParam(params, "to"),
+  }
   const result = await listEnquiries({
     actor: session.account,
-    status,
+    status: filters.status,
+    category: filters.category,
+    from: filters.from,
+    to: filters.to,
     page: pageParam(params),
   })
   return (
@@ -23,15 +31,34 @@ export default async function AdminEnquiriesPage({ searchParams }: { searchParam
       title="Support and enquiries"
       description="Messages from the public contact form and from people who need support. Reply or close each one."
     >
-      <FilterBar path={PATH} filtered={Boolean(status)}>
-        <Field id="status" label="Status">
-          <Select id="status" name="status" defaultValue={status ?? ""}>
-            <option value="">All statuses</option>
-            <option value="open">Open</option>
-            <option value="closed">Closed</option>
-          </Select>
-        </Field>
-      </FilterBar>
+      <FilterToolbar
+        path={PATH}
+        searchPlaceholder="Search enquiries..."
+        searchKey="category"
+        values={{
+          category: filters.category,
+          status: filters.status,
+          from: filters.from,
+          to: filters.to,
+        }}
+        resultCount={result.total}
+        resultLabel="records"
+        fields={[
+          {
+            key: "status",
+            label: "Status",
+            type: "select",
+            emptyLabel: "All",
+            options: [
+              { value: "open", label: "Open" },
+              { value: "closed", label: "Closed" },
+            ],
+          },
+          { key: "category", label: "Category", type: "text", emptyLabel: "Any", placeholder: "Subject contains…" },
+          { key: "from", label: "From date", type: "date", emptyLabel: "Any" },
+          { key: "to", label: "To date", type: "date", emptyLabel: "Any" },
+        ]}
+      />
       <EnquiryInbox
         initialRows={result.rows.map((row) => ({
           id: row.id,
@@ -48,7 +75,7 @@ export default async function AdminEnquiriesPage({ searchParams }: { searchParam
         pageSize={result.pageSize}
         total={result.total}
         noun={{ one: "enquiry", many: "enquiries" }}
-        hrefFor={(page) => buildHref(PATH, { status, page })}
+        hrefFor={(page) => buildHref(PATH, { ...filters, page })}
       />
     </RoleShell>
   )

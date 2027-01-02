@@ -5,8 +5,7 @@ import { listAuditEntries } from "@/server/services/audit"
 import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { AuditList } from "@/ui/audit-list"
 import { EmptyState } from "@/ui/empty-state"
-import { Field, Input, Select } from "@/ui/field"
-import { FilterBar } from "@/ui/filter-bar"
+import { FilterToolbar } from "@/ui/filter-toolbar"
 import { Pagination } from "@/ui/pagination"
 import { buildHref, pageParam, textParam, type SearchParams } from "@/ui/query"
 import { RoleShell } from "@/ui/role-shell"
@@ -18,7 +17,7 @@ export default async function AdminAuditPage({ searchParams }: { searchParams: P
   const params = await searchParams
   const group = textParam(params, "group")
   const filters = {
-    person: textParam(params, "person"),
+    person: textParam(params, "person") ?? textParam(params, "query"),
     group: isActionGroup(group) ? group : undefined,
     from: textParam(params, "from"),
     to: textParam(params, "to"),
@@ -37,31 +36,36 @@ export default async function AdminAuditPage({ searchParams }: { searchParams: P
       title="Audit trail"
       description="Every important action on the portal, newest first. Narrow by who did it, what they did, or a date range."
     >
-      <FilterBar path={PATH} filtered={filtered}>
-        <Field id="person" label="Person who did it">
-          <Input id="person" name="person" type="search" placeholder="Name or email" defaultValue={filters.person} />
-        </Field>
-        <Field id="group" label="Type of action">
-          <Select id="group" name="group" defaultValue={filters.group ?? ""}>
-            <option value="">All actions</option>
-            {Object.entries(ACTION_GROUPS).map(([key, value]) => (
-              <option key={key} value={key}>{value.label}</option>
-            ))}
-          </Select>
-        </Field>
-        <Field id="from" label="From date">
-          <Input id="from" name="from" type="date" defaultValue={filters.from} />
-        </Field>
-        <Field id="to" label="To date">
-          <Input id="to" name="to" type="date" defaultValue={filters.to} />
-        </Field>
-      </FilterBar>
+      <FilterToolbar
+        path={PATH}
+        searchPlaceholder="Search by actor..."
+        searchKey="person"
+        values={{
+          person: filters.person,
+          group: filters.group,
+          from: filters.from,
+          to: filters.to,
+        }}
+        resultCount={result.total}
+        resultLabel="records"
+        fields={[
+          {
+            key: "group",
+            label: "Action",
+            type: "select",
+            emptyLabel: "All",
+            options: Object.entries(ACTION_GROUPS).map(([key, value]) => ({ value: key, label: value.label })),
+          },
+          { key: "from", label: "From date", type: "date", emptyLabel: "Any" },
+          { key: "to", label: "To date", type: "date", emptyLabel: "Any" },
+        ]}
+      />
       {result.rows.length === 0 ? (
         <EmptyState icon={<ScrollText size={28} aria-hidden="true" />} title="No records found">
           {filtered ? "Try a different name, type of action or date range." : "Activity appears here as people use the portal."}
         </EmptyState>
       ) : (
-        <div className="rounded border border-gray-200 bg-white px-4">
+        <div className="rounded border border-[var(--color-border)] bg-[var(--color-card)] px-4">
           <AuditList entries={result.rows} roleLabels={roleLabels} />
         </div>
       )}

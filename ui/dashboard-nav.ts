@@ -117,6 +117,7 @@ const operationalGroups = (dashboardHref: string): DashboardNavGroup[] => [
       { href: "/admin/employers", label: "Employers", icon: "users", permission: "employers.manage" },
       { href: "/admin/opportunities", label: "Career Opportunities", icon: "jobs", permission: "opportunities.manage", module: "opportunities" },
       { href: "/admin/applications", label: "Applications", icon: "applications", permission: "applications.oversee" },
+      { href: "/admin/documents", label: "Documents", icon: "resources", permission: "users.manage" },
       { href: "/counsellor/bookings", label: "Counselling", icon: "bookings", permission: "booking.manage", module: "counselling" },
       { href: "/counsellor/cases", label: "Case notes", icon: "users", permission: "case_note.write", module: "counselling" },
       { href: "/counsellor/clinic", label: "CV clinic", icon: "clinic", permission: "clinic.review", module: "cvClinic" },

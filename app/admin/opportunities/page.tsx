@@ -4,8 +4,7 @@ import { listActiveOpportunityCategories, searchAdminOpportunities } from "@/ser
 import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { Button } from "@/ui/button"
 import { EmptyState } from "@/ui/empty-state"
-import { Field, Select } from "@/ui/field"
-import { FilterBar } from "@/ui/filter-bar"
+import { FilterToolbar } from "@/ui/filter-toolbar"
 import { formatDate } from "@/ui/format"
 import { listingStatusLabel } from "@/ui/labels"
 import { Pagination } from "@/ui/pagination"
@@ -13,7 +12,6 @@ import { PersonCell } from "@/ui/person-cell"
 import { buildHref, pageParam, pageSizeParam, textParam, type SearchParams } from "@/ui/query"
 import { RecordsTable } from "@/ui/records-table"
 import { RoleShell } from "@/ui/role-shell"
-import { SearchField } from "@/ui/search-field"
 import { StatusBadge } from "@/ui/status-badge"
 
 const PATH = "/admin/opportunities"
@@ -28,6 +26,9 @@ export default async function AdminOpportunitiesPage({ searchParams }: { searchP
     query: textParam(params, "query"),
     status: textParam(params, "status"),
     category: textParam(params, "category"),
+    employer: textParam(params, "employer"),
+    deadlineFrom: textParam(params, "deadlineFrom"),
+    deadlineTo: textParam(params, "deadlineTo"),
   }
   const [school, categories, result] = await Promise.all([
     getLiveSchoolConfig(),
@@ -48,26 +49,33 @@ export default async function AdminOpportunitiesPage({ searchParams }: { searchP
         </>
       }
     >
-      <FilterBar path={PATH} filtered={filtered}>
-        <SearchField label="Find an opportunity" placeholder="Title or employer" defaultValue={filters.query} />
-        <Field id="status" label="Status">
-          <Select id="status" name="status" defaultValue={filters.status ?? ""}>
-            <option value="">All statuses</option>
-            {STATUSES.map((status) => (
-              <option key={status} value={status}>{listingStatusLabel(status)}</option>
-            ))}
-          </Select>
-        </Field>
-        <Field id="category" label="Type">
-          <Select id="category" name="category" defaultValue={filters.category ?? ""}>
-            <option value="">All types</option>
-            {categories.map((category) => (
-              <option key={category.slug} value={category.slug}>{category.name}</option>
-            ))}
-          </Select>
-        </Field>
-        <input type="hidden" name="pageSize" value={String(pageSize)} />
-      </FilterBar>
+      <FilterToolbar
+        path={PATH}
+        searchPlaceholder="Search opportunities..."
+        values={filters}
+        preserve={{ pageSize }}
+        resultCount={result.total}
+        resultLabel="records"
+        fields={[
+          {
+            key: "status",
+            label: "Status",
+            type: "select",
+            emptyLabel: "All",
+            options: STATUSES.map((status) => ({ value: status, label: listingStatusLabel(status) })),
+          },
+          {
+            key: "category",
+            label: "Type",
+            type: "select",
+            emptyLabel: "All",
+            options: categories.map((category) => ({ value: category.slug, label: category.name })),
+          },
+          { key: "employer", label: "Employer", type: "text", emptyLabel: "Any", placeholder: "Organisation name" },
+          { key: "deadlineFrom", label: "Deadline from", type: "date", emptyLabel: "Any" },
+          { key: "deadlineTo", label: "Deadline to", type: "date", emptyLabel: "Any" },
+        ]}
+      />
       {result.rows.length === 0 ? (
         <EmptyState
           icon={<Briefcase size={28} aria-hidden="true" />}

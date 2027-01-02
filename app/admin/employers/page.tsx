@@ -3,8 +3,7 @@ import { requirePagePermission } from "@/server/auth/page-guards"
 import { listEmployerIndustries, searchEmployers } from "@/server/services/employers"
 import { Button } from "@/ui/button"
 import { EmptyState } from "@/ui/empty-state"
-import { Field, Input, Select } from "@/ui/field"
-import { FilterBar } from "@/ui/filter-bar"
+import { FilterToolbar } from "@/ui/filter-toolbar"
 import { formatDate } from "@/ui/format"
 import { statusLabel } from "@/ui/labels"
 import { Pagination } from "@/ui/pagination"
@@ -13,12 +12,12 @@ import { buildHref, pageParam, pageSizeParam, textParam, type SearchParams } fro
 import { EmployerAdminNav } from "@/ui/admin-section-nav"
 import { RecordsTable } from "@/ui/records-table"
 import { RoleShell } from "@/ui/role-shell"
-import { SearchField } from "@/ui/search-field"
 import { StatusBadge } from "@/ui/status-badge"
 
 const PATH = "/admin/employers"
 const WIDE = "hidden md:table-cell"
 const STATUSES = ["pending_review", "approved", "rejected", "suspended", "deactivated", "incomplete"]
+const VERIFICATIONS = ["pending_review", "approved", "rejected"]
 
 export default async function AdminEmployersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   await requirePagePermission("employers.manage")
@@ -27,13 +26,19 @@ export default async function AdminEmployersPage({ searchParams }: { searchParam
   const filters = {
     query: textParam(params, "query"),
     status: textParam(params, "status"),
-    industry: textParam(params, "industry"),
-    from: textParam(params, "from"),
-    to: textParam(params, "to"),
+    verification: textParam(params, "verification"),
+    sector: textParam(params, "sector") ?? textParam(params, "industry"),
   }
   const [industries, result] = await Promise.all([
     listEmployerIndustries(),
-    searchEmployers({ ...filters, page: pageParam(params), pageSize }),
+    searchEmployers({
+      query: filters.query,
+      status: filters.status,
+      verification: filters.verification,
+      sector: filters.sector,
+      page: pageParam(params),
+      pageSize,
+    }),
   ])
   const filtered = Object.values(filters).some(Boolean)
   const queryParams = { ...filters, pageSize }
@@ -44,40 +49,43 @@ export default async function AdminEmployersPage({ searchParams }: { searchParam
       description="Organisations that want to recruit. Those waiting for review come first. Open one to check its details and documents before you decide."
       actions={
         <>
-          <Button href="/admin/employers?status=pending_review">Review queue</Button>
+          <Button href="/admin/employers?verification=pending_review">Review queue</Button>
           <Button href="/admin/employers" variant="secondary">All employers</Button>
         </>
       }
     >
-      <EmployerAdminNav current={filters.status === "pending_review" ? "/admin/employers?status=pending_review" : "/admin/employers"} />
-      <FilterBar path={PATH} filtered={filtered}>
-        <SearchField label="Find an employer" placeholder="Name, email or CAC number" defaultValue={filters.query} />
-        <Field id="status" label="Status">
-          <Select id="status" name="status" defaultValue={filters.status ?? ""}>
-            <option value="">All statuses</option>
-            {STATUSES.map((status) => (
-              <option key={status} value={status}>{statusLabel(status)}</option>
-            ))}
-          </Select>
-        </Field>
-        <Field id="industry" label="Industry">
-          <Select id="industry" name="industry" defaultValue={filters.industry ?? ""}>
-            <option value="">All industries</option>
-            {industries.map((industry) => (
-              <option key={industry} value={industry}>{industry}</option>
-            ))}
-          </Select>
-        </Field>
-        <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2 xl:col-span-4 xl:max-w-xl">
-          <Field id="from" label="Registered from">
-            <Input id="from" name="from" type="date" defaultValue={filters.from} />
-          </Field>
-          <Field id="to" label="Registered to">
-            <Input id="to" name="to" type="date" defaultValue={filters.to} />
-          </Field>
-        </div>
-        <input type="hidden" name="pageSize" value={String(pageSize)} />
-      </FilterBar>
+      <EmployerAdminNav current={filters.verification === "pending_review" || filters.status === "pending_review" ? "/admin/employers?status=pending_review" : "/admin/employers"} />
+      <FilterToolbar
+        path={PATH}
+        searchPlaceholder="Search employers..."
+        values={filters}
+        preserve={{ pageSize }}
+        resultCount={result.total}
+        resultLabel="records"
+        fields={[
+          {
+            key: "verification",
+            label: "Verification",
+            type: "select",
+            emptyLabel: "Any",
+            options: VERIFICATIONS.map((status) => ({ value: status, label: statusLabel(status) })),
+          },
+          {
+            key: "status",
+            label: "Status",
+            type: "select",
+            emptyLabel: "All",
+            options: STATUSES.map((status) => ({ value: status, label: statusLabel(status) })),
+          },
+          {
+            key: "sector",
+            label: "Sector",
+            type: "select",
+            emptyLabel: "All",
+            options: industries.map((industry) => ({ value: industry, label: industry })),
+          },
+        ]}
+      />
       {result.rows.length === 0 ? (
         <EmptyState
           icon={<Building2 size={28} aria-hidden="true" />}

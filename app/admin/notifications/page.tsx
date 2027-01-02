@@ -3,8 +3,7 @@ import { listDeliveryLog, listNotificationEvents } from "@/server/services/notif
 import { listEmailTemplates } from "@/server/services/notification-templates"
 import { getPublishedDocument } from "@/server/services/overlay"
 import { AdminNotifications } from "@/ui/admin-notifications"
-import { Field, Select } from "@/ui/field"
-import { FilterBar } from "@/ui/filter-bar"
+import { FilterToolbar } from "@/ui/filter-toolbar"
 import { Pagination } from "@/ui/pagination"
 import { buildHref, pageParam, textParam, type SearchParams } from "@/ui/query"
 import { RoleShell } from "@/ui/role-shell"
@@ -14,12 +13,23 @@ const PATH = "/admin/notifications"
 export default async function AdminNotificationsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const session = await requirePagePermission("content.manage")
   const params = await searchParams
-  const status = textParam(params, "status")
+  const filters = {
+    query: textParam(params, "query"),
+    status: textParam(params, "status"),
+    channel: textParam(params, "channel"),
+    template: textParam(params, "template") ?? textParam(params, "query"),
+    from: textParam(params, "from"),
+    to: textParam(params, "to"),
+  }
   const [overlay, delivery, templates, events] = await Promise.all([
     getPublishedDocument(),
     listDeliveryLog({
       actor: session.account,
-      status,
+      status: filters.status,
+      channel: filters.channel,
+      template: filters.template,
+      from: filters.from,
+      to: filters.to,
       page: pageParam(params),
     }),
     listEmailTemplates(),
@@ -31,17 +41,53 @@ export default async function AdminNotificationsPage({ searchParams }: { searchP
       title="Notifications"
       description="Centre-wide notices and individual messages sent from the portal."
     >
-      <FilterBar path={PATH} filtered={Boolean(status)}>
-        <Field id="status" label="Delivery status">
-          <Select id="status" name="status" defaultValue={status ?? ""}>
-            <option value="">All statuses</option>
-            <option value="pending">Pending</option>
-            <option value="processing">Processing</option>
-            <option value="completed">Completed</option>
-            <option value="failed">Failed</option>
-          </Select>
-        </Field>
-      </FilterBar>
+      <FilterToolbar
+        path={PATH}
+        searchPlaceholder="Search delivery log..."
+        searchKey="template"
+        values={{
+          template: filters.template,
+          status: filters.status,
+          channel: filters.channel,
+          from: filters.from,
+          to: filters.to,
+        }}
+        resultCount={delivery.total}
+        resultLabel="records"
+        fields={[
+          {
+            key: "status",
+            label: "Status",
+            type: "select",
+            emptyLabel: "All",
+            options: [
+              { value: "pending", label: "Pending" },
+              { value: "processing", label: "Processing" },
+              { value: "completed", label: "Completed" },
+              { value: "failed", label: "Failed" },
+            ],
+          },
+          {
+            key: "channel",
+            label: "Channel",
+            type: "select",
+            emptyLabel: "All",
+            options: [
+              { value: "email", label: "Email" },
+              { value: "portal", label: "Portal" },
+            ],
+          },
+          {
+            key: "template",
+            label: "Template",
+            type: "select",
+            emptyLabel: "Any",
+            options: templates.map((row) => ({ value: row.name, label: row.name })),
+          },
+          { key: "from", label: "From date", type: "date", emptyLabel: "Any" },
+          { key: "to", label: "To date", type: "date", emptyLabel: "Any" },
+        ]}
+      />
       <AdminNotifications
         senderName={overlay.email.senderName}
         supportEmail={overlay.email.supportEmail}
@@ -64,7 +110,7 @@ export default async function AdminNotificationsPage({ searchParams }: { searchP
         pageSize={delivery.pageSize}
         total={delivery.total}
         noun={{ one: "email", many: "emails" }}
-        hrefFor={(page) => buildHref(PATH, { status, page })}
+        hrefFor={(page) => buildHref(PATH, { ...filters, page })}
       />
     </RoleShell>
   )
