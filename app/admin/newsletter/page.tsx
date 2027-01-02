@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { listNewsletterIssues, listNewsletterSubscribers } from "@/server/services/newsletter"
 import { Button } from "@/ui/button"
@@ -38,7 +39,15 @@ export default async function AdminNewsletterPage({ searchParams }: { searchPara
       <Table headers={["Subject", "Status", "Sent", "Recipients"]}>
         {issues.map((issue) => (
           <tr key={issue.id} className="border-t border-[var(--color-border)]">
-            <td className="px-3 py-3">{issue.subject}</td>
+            <td className="px-3 py-3">
+              {issue.status === "draft" ? (
+                <Link href={`/admin/newsletter/${issue.id}`} className="font-medium text-[var(--color-primary)] underline">
+                  {issue.subject}
+                </Link>
+              ) : (
+                issue.subject
+              )}
+            </td>
             <td className="px-3 py-3">
               <StatusBadge status={issue.status} />
             </td>

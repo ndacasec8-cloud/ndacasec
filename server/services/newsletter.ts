@@ -7,6 +7,7 @@ import { getAppUrl } from "@/server/config/env"
 import { enqueueJob } from "@/server/jobs/queue"
 import { writeAudit } from "@/server/services/audit"
 import type { PortalAccount } from "@/server/services/accounts"
+import { isUuid } from "@/ui/query"
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex")
 
@@ -188,6 +189,14 @@ export const listNewsletterIssues = async (actor?: PortalAccount) => {
     .from(newsletterIssues)
     .where(eq(newsletterIssues.status, "sent"))
     .orderBy(desc(newsletterIssues.sentAt))
+}
+
+export const getNewsletterIssue = async (actor: PortalAccount, id: string) => {
+  assertNewsletterAdmin(actor)
+  if (!isUuid(id)) throw new Error("Newsletter not found")
+  const [issue] = await getDb().select().from(newsletterIssues).where(eq(newsletterIssues.id, id))
+  if (!issue) throw new Error("Newsletter not found")
+  return issue
 }
 
 export const saveNewsletterIssue = async (input: {
