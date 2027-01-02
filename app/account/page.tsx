@@ -1,4 +1,6 @@
 import { requirePageSession } from "@/server/auth/page-guards"
+import { getOwnMentorProfile } from "@/server/services/mentorship"
+import { MentorProfileForm } from "@/ui/mentor-profile-form"
 import { listNotificationHistory, listPreferences } from "@/server/services/notifications"
 import { listOwnPrivacyRequests } from "@/server/services/privacy"
 import { PrivacyRequests } from "@/ui/privacy-requests"
@@ -18,6 +20,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     listPreferences(session.account.id),
   ])
   const privacy = await listOwnPrivacyRequests(session.account)
+  const mentor = session.account.role === "counsellor" ? await getOwnMentorProfile(session.account) : null
   return (
     <RoleShell
       title="Account"
@@ -32,6 +35,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       <p>
         Signed in as {session.account.fullName} ({session.account.email}).
       </p>
+      {mentor ? <MentorProfileForm initial={mentor} /> : null}
       <p className="mt-3">
         <Link href="/account/enquiries" className="font-medium text-[var(--color-link)] underline">
           My enquiries

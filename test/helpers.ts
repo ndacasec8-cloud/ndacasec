@@ -31,6 +31,7 @@ export const resetKernelTables = async () => {
       outcome_surveys,
       mentoring_reports,
       mentoring_requests,
+      mentor_profiles,
       alumni_connections,
       directory_entries,
       trainee_season_employers,

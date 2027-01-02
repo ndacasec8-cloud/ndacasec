@@ -81,7 +81,7 @@ export default async function DirectoryProfilePage({ params }: { params: Promise
       </div>
       {profile.mentoringAvailable ? (
         <div className="mt-4">
-          <Button href={`/directory?tab=mentorship`} variant="secondary">Request mentorship</Button>
+          <Button href="/mentorship" variant="secondary">Request mentorship</Button>
         </div>
       ) : null}
     </RoleShell>

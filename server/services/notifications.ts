@@ -49,6 +49,7 @@ export const NOTIFICATION_CATALOGUE = {
   "survey.outcome": { category: "survey", essential: true, email: true },
   "content.published": { category: "content", essential: false, email: false },
   "connection.updated": { category: "content", essential: true, email: false },
+  "mentorship.updated": { category: "content", essential: true, email: false },
   "privacy.updated": { category: "privacy", essential: true, email: true },
   "import.invited": { category: "verification", essential: true, email: true },
   "kernel.test": { category: "system", essential: true, email: true },

@@ -1,6 +1,8 @@
 import { requirePageRole } from "@/server/auth/page-guards"
 import { getLiveSchoolConfig, getPublishedDocument } from "@/server/services/overlay"
+import { getOwnMentorProfile } from "@/server/services/mentorship"
 import { getOwnProfile } from "@/server/services/profiles"
+import { MentorProfileForm } from "@/ui/mentor-profile-form"
 import { AlumniCareerForm } from "@/ui/alumni-career-form"
 import { AvatarField } from "@/ui/avatar-field"
 import { ProfileForm } from "@/ui/profile-form"
@@ -11,6 +13,7 @@ export default async function AlumniProfilePage() {
   const school = await getLiveSchoolConfig()
   const document = await getPublishedDocument()
   const profile = await getOwnProfile(session.account)
+  const mentor = await getOwnMentorProfile(session.account)
   return (
     <RoleShell
       title="Alumni profile"
@@ -23,6 +26,7 @@ export default async function AlumniProfilePage() {
         version={session.account.avatarUpdatedAt?.getTime() ?? null}
       />
       <AlumniCareerForm initial={profile} />
+      <MentorProfileForm initial={mentor} />
       <ProfileForm
         role="alumni"
         departments={school.departments}

@@ -73,6 +73,7 @@ const ACCESS: Record<string, RouteAccess> = {
   "api/connections": ["student", "alumni", "casec_admin", "system_admin"],
   "api/connections/[id]": ["student", "alumni"],
   "api/mentoring": ["student", "alumni"],
+  "api/mentorship": "session",
   "api/outcomes": ["alumni", "casec_admin", "system_admin"],
   "api/readiness": ["student", "casec_admin", "system_admin"],
   "api/seasons": "session",

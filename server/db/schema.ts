@@ -919,6 +919,21 @@ export const alumniConnections = pgTable(
   ],
 )
 
+export const mentorProfiles = pgTable("mentor_profiles", {
+  accountId: uuid("account_id")
+    .primaryKey()
+    .references(() => accounts.id, { onDelete: "cascade" }),
+  offering: boolean("offering").notNull().default(false),
+  expertise: text("expertise").array().notNull().default([]),
+  industry: text("industry"),
+  availability: text("availability").notNull().default("not_available"),
+  capacity: integer("capacity").notNull().default(3),
+  preferredMode: text("preferred_mode").notNull().default("either"),
+  bio: text("bio"),
+  hiddenByStaff: boolean("hidden_by_staff").notNull().default(false),
+  ...timestamps,
+})
+
 export const mentoringRequests = pgTable("mentoring_requests", {
   id: uuid("id").primaryKey().defaultRandom(),
   mentorAccountId: uuid("mentor_account_id")
@@ -928,6 +943,8 @@ export const mentoringRequests = pgTable("mentoring_requests", {
     .notNull()
     .references(() => accounts.id),
   message: text("message").notNull(),
+  goal: text("goal"),
+  decisionNote: text("decision_note"),
   status: text("status").notNull(),
   scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
   ...timestamps,
@@ -1277,6 +1294,7 @@ export const schema = {
   traineeSeasonEmployers,
   directoryEntries,
   alumniConnections,
+  mentorProfiles,
   mentoringRequests,
   mentoringReports,
   outcomeSurveys,

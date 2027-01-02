@@ -24,6 +24,8 @@ const PROTECTED_PREFIXES = [
   "/siwes",
   "/directory",
   "/connections",
+  "/mentorship",
+  "/my-mentorship",
 ]
 
 const LEGACY_REDIRECTS: Record<string, string> = {
