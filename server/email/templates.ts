@@ -1,43 +1,82 @@
 import { getAppUrl } from "@/server/config/env"
 import { getPublishedDocument } from "@/server/services/overlay"
+import {
+  DEFAULT_EMAIL_TEMPLATES,
+  getEmailTemplateCopy,
+  type EmailTemplateId,
+} from "@/server/services/notification-templates"
 
 const absoluteAsset = (src: string) =>
   src.startsWith("http") ? src : `${getAppUrl().replace(/\/$/, "")}${src.startsWith("/") ? src : `/${src}`}`
 
-const wrap = async (title: string, body: string, href?: string) => {
+const escapeHtml = (value: string) =>
+  value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+
+const fill = (template: string, values: Record<string, string>) =>
+  template.replaceAll(/\{\{\s*([a-zA-Z]+)\s*\}\}/g, (_, key: string) => values[key] ?? "")
+
+const wrap = async (input: {
+  templateId: EmailTemplateId
+  values: Record<string, string>
+  href?: string
+}) => {
   const document = await getPublishedDocument()
-  const link = href ? `<p><a href="${href}">Open the portal</a></p>` : ""
+  const copy = await getEmailTemplateCopy(input.templateId)
+  const values = {
+    senderName: document.email.senderName,
+    supportEmail: document.email.supportEmail,
+    footer: document.email.footer,
+    title: "",
+    body: "",
+    url: "",
+    code: "",
+    href: input.href ?? "",
+    ...input.values,
+  }
+  const subject = fill(copy.subject, values).trim() || DEFAULT_EMAIL_TEMPLATES[input.templateId].subject
+  const body = fill(copy.body, values).trim()
+  const linkHref = input.href ?? values.url
+  const link = linkHref ? `<p><a href="${escapeHtml(linkHref)}">Open the portal</a></p>` : ""
   const logoSrc = document.identity.logoSrc || document.email.logoSrc
   const logo =
     logoSrc && !logoSrc.endsWith("/images/hero-bg.jpg")
-      ? `<p><img src="${absoluteAsset(logoSrc)}" alt="${document.identity.logoAlt}" height="48" style="height:48px;width:auto;max-width:180px" /></p>`
+      ? `<p><img src="${absoluteAsset(logoSrc)}" alt="${escapeHtml(document.identity.logoAlt)}" height="48" style="height:48px;width:auto;max-width:180px" /></p>`
       : ""
+  const bodyHtml = escapeHtml(body).replaceAll("\n", "<br />")
   return {
-    subject: `${document.email.senderName}: ${title}`,
-    text: `${title}\n\n${body}\n\n${document.email.footer}\n${document.email.supportEmail}`,
-    html: `${logo}<p><strong>${title}</strong></p><p>${body}</p>${link}<p>${document.email.footer}</p><p>${document.email.supportEmail}</p>`,
+    subject: subject.includes(document.email.senderName) ? subject : `${document.email.senderName}: ${subject}`,
+    text: `${body}\n\n${document.email.footer}\n${document.email.supportEmail}`,
+    html: `${logo}<p>${bodyHtml}</p>${link}<p>${escapeHtml(document.email.footer)}</p><p>${escapeHtml(document.email.supportEmail)}</p>`,
   }
 }
 
 export const verificationEmail = (url: string) =>
-  wrap(
-    "Verify your email",
-    "Confirm your email address to continue. This link expires and can be used once.",
-    url,
-  )
+  wrap({
+    templateId: "verification",
+    values: { url, href: url },
+    href: url,
+  })
 
 export const otpEmail = (code: string) =>
-  wrap(
-    "Your verification code",
-    `Your verification code is ${code}. It expires in 10 minutes and can be used once.`,
-  )
+  wrap({
+    templateId: "otp",
+    values: { code },
+  })
 
 export const resetPasswordEmail = (url: string) =>
-  wrap(
-    "Reset your password",
-    "Use this link to choose a new password. If you did not ask for a reset, ignore this message.",
-    url,
-  )
+  wrap({
+    templateId: "reset",
+    values: { url, href: url },
+    href: url,
+  })
 
 export const genericNoticeEmail = (title: string, body: string, href?: string) =>
-  wrap(title, body, href)
+  wrap({
+    templateId: "generic",
+    values: { title, body, href: href ?? "" },
+    href,
+  })

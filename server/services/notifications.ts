@@ -1,7 +1,16 @@
-import { and, desc, eq } from "drizzle-orm"
+import { and, desc, eq, sql } from "drizzle-orm"
 import { getDb } from "@/server/db/client"
-import { accounts, notificationPreferences, notifications } from "@/server/db/schema"
+import {
+  accounts,
+  notificationEventOverrides,
+  notificationJobs,
+  notificationPreferences,
+  notifications,
+} from "@/server/db/schema"
 import { enqueueJob } from "@/server/jobs/queue"
+import type { PortalAccount } from "@/server/services/accounts"
+import { isCentreAdmin } from "@/server/auth/roles"
+import { writeAudit } from "@/server/services/audit"
 
 export const NOTIFICATION_CATALOGUE = {
   "registration.received": { category: "registration", essential: true, email: false },
@@ -66,6 +75,20 @@ const catalogueEntry = (eventType: string) =>
     email: true,
   }
 
+const LOCKED_EMAIL_CATEGORIES = new Set(["verification", "privacy", "registration"])
+
+export const channelPolicyFor = (eventType: string) => {
+  const entry = catalogueEntry(eventType)
+  const emailLockedOn = entry.essential && entry.email && LOCKED_EMAIL_CATEGORIES.has(entry.category)
+  return {
+    ...entry,
+    portalEditable: !entry.essential,
+    emailEditable: !emailLockedOn,
+    portalLockedOn: entry.essential,
+    emailLockedOn,
+  }
+}
+
 export const hasConfidentialCopy = (text: string) =>
   CONFIDENTIAL_PATTERNS.some((pattern) => pattern.test(text))
 
@@ -92,6 +115,22 @@ const preferenceFor = async (accountId: string, category: string) => {
   }
 }
 
+const eventChannels = async (eventType: string) => {
+  const policy = channelPolicyFor(eventType)
+  const db = getDb()
+  const [override] = await db
+    .select()
+    .from(notificationEventOverrides)
+    .where(eq(notificationEventOverrides.eventType, eventType))
+  return {
+    portalEnabled: policy.portalLockedOn ? true : (override?.portalEnabled ?? true),
+    emailEnabled: policy.emailLockedOn
+      ? true
+      : (override?.emailEnabled ?? policy.email),
+    policy,
+  }
+}
+
 export const notifyRecipient = async (input: {
   recipientAccountId: string
   recipientEmail: string
@@ -104,12 +143,13 @@ export const notifyRecipient = async (input: {
   sendEmail: boolean
 }): Promise<void> => {
   assertSafeCopy(input.title, input.body)
-  const entry = catalogueEntry(input.eventType)
-  const preference = await preferenceFor(input.recipientAccountId, entry.category)
+  const channels = await eventChannels(input.eventType)
+  const preference = await preferenceFor(input.recipientAccountId, channels.policy.category)
   const version = input.eventVersion ?? "1"
   const idempotencyKey = `${input.eventType}:${input.entityId}:${input.recipientAccountId}:${version}`
   const db = getDb()
-  if (entry.essential || preference.inAppEnabled) {
+  const portalWanted = channels.portalEnabled && (channels.policy.essential || preference.inAppEnabled)
+  if (portalWanted) {
     await db
       .insert(notifications)
       .values({
@@ -123,8 +163,8 @@ export const notifyRecipient = async (input: {
       .onConflictDoNothing()
   }
 
-  const emailWanted = input.sendEmail && entry.email
-  const emailAllowed = entry.essential || preference.emailEnabled
+  const emailWanted = input.sendEmail && channels.emailEnabled
+  const emailAllowed = channels.policy.essential || preference.emailEnabled
   if (emailWanted && emailAllowed) {
     await enqueueJob({
       jobType: "send_email",
@@ -166,13 +206,197 @@ export const notifyAdministrators = async (input: {
 }
 
 export const listNotifications = async (accountId: string) => {
+  const history = await listNotificationHistory(accountId, 1, 50)
+  return history.rows
+}
+
+export const listNotificationHistory = async (accountId: string, page = 1, pageSize = 20) => {
   const db = getDb()
-  return db
+  const safePage = Math.max(1, page)
+  const safeSize = Math.min(50, Math.max(1, pageSize))
+  const where = eq(notifications.recipientAccountId, accountId)
+  const [{ count }] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(notifications)
+    .where(where)
+  const rows = await db
     .select()
     .from(notifications)
-    .where(eq(notifications.recipientAccountId, accountId))
+    .where(where)
     .orderBy(desc(notifications.createdAt))
-    .limit(50)
+    .limit(safeSize)
+    .offset((safePage - 1) * safeSize)
+  return { rows, total: Number(count), page: safePage, pageSize: safeSize }
+}
+
+export const listNotificationEvents = async () => {
+  const db = getDb()
+  const overrides = await db.select().from(notificationEventOverrides)
+  const byType = new Map(overrides.map((row) => [row.eventType, row]))
+  return Object.entries(NOTIFICATION_CATALOGUE).map(([eventType, value]) => {
+    const policy = channelPolicyFor(eventType)
+    const override = byType.get(eventType)
+    return {
+      eventType,
+      category: value.category,
+      essential: value.essential,
+      portalEnabled: policy.portalLockedOn ? true : (override?.portalEnabled ?? true),
+      emailEnabled: policy.emailLockedOn ? true : (override?.emailEnabled ?? value.email),
+      portalEditable: policy.portalEditable,
+      emailEditable: policy.emailEditable,
+    }
+  })
+}
+
+export const saveNotificationEventChannels = async (input: {
+  actor: PortalAccount
+  eventType: string
+  portalEnabled: boolean
+  emailEnabled: boolean
+}) => {
+  if (!isCentreAdmin(input.actor.role)) throw new Error("Notification event not found")
+  if (!(input.eventType in NOTIFICATION_CATALOGUE)) {
+    throw new Error("Notification event not found")
+  }
+  const policy = channelPolicyFor(input.eventType)
+  if (policy.portalLockedOn && !input.portalEnabled) {
+    throw new Error("Portal delivery for this event cannot be turned off")
+  }
+  if ((policy.emailLockedOn || !policy.emailEditable) && !input.emailEnabled) {
+    throw new Error("Email delivery for this event cannot be turned off")
+  }
+  const portalEnabled = policy.portalLockedOn ? true : input.portalEnabled
+  const emailEnabled = policy.emailLockedOn ? true : input.emailEnabled
+  if (!portalEnabled && !emailEnabled) {
+    throw new Error("Keep at least one delivery channel for this event")
+  }
+  const db = getDb()
+  await db
+    .insert(notificationEventOverrides)
+    .values({
+      eventType: input.eventType,
+      portalEnabled,
+      emailEnabled,
+      updatedBy: input.actor.id,
+      updatedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: notificationEventOverrides.eventType,
+      set: {
+        portalEnabled,
+        emailEnabled,
+        updatedBy: input.actor.id,
+        updatedAt: new Date(),
+      },
+    })
+  await writeAudit({
+    actorAccountId: input.actor.id,
+    actorUserId: input.actor.userId,
+    action: "notifications.event_channels_updated",
+    entityType: "notification_event",
+    entityId: input.eventType,
+    newValue: { portalEnabled, emailEnabled },
+  })
+  const events = await listNotificationEvents()
+  return events.find((row) => row.eventType === input.eventType)
+}
+
+export const listDeliveryLog = async (input: {
+  actor: PortalAccount
+  status?: string
+  page?: number
+  pageSize?: number
+}) => {
+  if (!isCentreAdmin(input.actor.role)) throw new Error("Delivery log not found")
+  const db = getDb()
+  const page = Math.max(1, input.page ?? 1)
+  const pageSize = Math.min(50, Math.max(1, input.pageSize ?? 20))
+  const where = and(
+    eq(notificationJobs.jobType, "send_email"),
+    input.status ? eq(notificationJobs.status, input.status) : undefined,
+  )
+  const [{ count }] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(notificationJobs)
+    .where(where)
+  const rows = await db
+    .select({
+      id: notificationJobs.id,
+      status: notificationJobs.status,
+      attemptCount: notificationJobs.attemptCount,
+      lastError: notificationJobs.lastError,
+      payload: notificationJobs.payload,
+      createdAt: notificationJobs.createdAt,
+      updatedAt: notificationJobs.updatedAt,
+    })
+    .from(notificationJobs)
+    .where(where)
+    .orderBy(desc(notificationJobs.createdAt))
+    .limit(pageSize)
+    .offset((page - 1) * pageSize)
+  return {
+    rows: rows.map((row) => {
+      const payload = row.payload as {
+        to?: string
+        title?: string
+        sensitive?: boolean
+        scrubbed?: boolean
+        body?: string
+        text?: string
+        html?: string
+      }
+      const retryable =
+        row.status === "failed" &&
+        !payload.scrubbed &&
+        Boolean(payload.body || payload.text || payload.html || payload.title)
+      return {
+        id: row.id,
+        recipient: payload.to ?? "Unknown",
+        title: payload.title ?? "Email",
+        status: row.status,
+        attemptCount: row.attemptCount,
+        lastError: row.lastError,
+        createdAt: row.createdAt,
+        updatedAt: row.updatedAt,
+        retryable,
+      }
+    }),
+    total: Number(count),
+    page,
+    pageSize,
+  }
+}
+
+export const retryFailedDelivery = async (input: { actor: PortalAccount; id: string }) => {
+  if (!isCentreAdmin(input.actor.role)) throw new Error("Delivery log not found")
+  const db = getDb()
+  const [job] = await db.select().from(notificationJobs).where(eq(notificationJobs.id, input.id))
+  if (!job || job.jobType !== "send_email") throw new Error("Delivery log not found")
+  if (job.status !== "failed") throw new Error("Only failed deliveries can be retried")
+  const payload = job.payload as { scrubbed?: boolean; body?: string; text?: string; html?: string; title?: string }
+  if (payload.scrubbed || !(payload.body || payload.text || payload.html || payload.title)) {
+    throw new Error("This delivery cannot be retried because the message content was removed")
+  }
+  const [updated] = await db
+    .update(notificationJobs)
+    .set({
+      status: "pending",
+      attemptCount: 0,
+      lastError: null,
+      nextRunAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .where(and(eq(notificationJobs.id, input.id), eq(notificationJobs.status, "failed")))
+    .returning()
+  if (!updated) throw new Error("Delivery log not found")
+  await writeAudit({
+    actorAccountId: input.actor.id,
+    actorUserId: input.actor.userId,
+    action: "notifications.delivery_retried",
+    entityType: "notification_job",
+    entityId: input.id,
+  })
+  return { id: updated.id, status: updated.status }
 }
 
 export const markNotificationRead = async (accountId: string, notificationId: string) => {

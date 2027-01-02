@@ -1,4 +1,5 @@
 import { CalendarDays, MapPin } from "lucide-react"
+import { getPortalSession } from "@/server/auth/session"
 import { listAnnouncements, listPublicEvents } from "@/server/services/content"
 import { PublicShell } from "@/ui/public-shell"
 
@@ -18,7 +19,8 @@ export default async function EventsPage() {
       </PublicShell>
     )
   }
-  const announcements = await listAnnouncements()
+  const session = await getPortalSession()
+  const announcements = await listAnnouncements(session?.account.role)
   return (
     <PublicShell banner={{ title: "Events", crumb: "Events" }}>
       <p className="max-w-3xl text-lg text-gray-600">

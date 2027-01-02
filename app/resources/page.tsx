@@ -33,11 +33,18 @@ export default async function ResourcesPage() {
               </div>
               <h2 className="text-xl font-bold">{row.title}</h2>
               <p className="mt-2 text-gray-600">{row.description}</p>
-              {row.externalUrl ? (
-                <a className="mt-4 inline-flex min-h-11 items-center font-semibold text-[var(--color-primary)]" href={row.externalUrl}>
-                  Open resource
-                </a>
-              ) : null}
+              <div className="mt-4 flex flex-wrap gap-4">
+                {row.documentId ? (
+                  <a className="inline-flex min-h-11 items-center font-semibold text-[var(--color-primary)]" href={`/api/resources/${row.id}/file`}>
+                    Download file
+                  </a>
+                ) : null}
+                {row.externalUrl ? (
+                  <a className="inline-flex min-h-11 items-center font-semibold text-[var(--color-primary)]" href={row.externalUrl}>
+                    Open resource
+                  </a>
+                ) : null}
+              </div>
             </article>
           ))
         )}

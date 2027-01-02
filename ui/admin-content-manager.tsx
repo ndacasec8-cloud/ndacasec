@@ -6,6 +6,7 @@ import { Button } from "@/ui/button"
 import { Field, Input, Select, Textarea } from "@/ui/field"
 import { StatusBadge } from "@/ui/status-badge"
 import { Table } from "@/ui/table"
+import { uploadPortalFile } from "@/ui/upload-file"
 
 export type EventRow = {
   id: string
@@ -23,6 +24,7 @@ export type ResourceRow = {
   description: string
   categorySlug: string | null
   externalUrl: string | null
+  documentId: string | null
   status: string
 }
 
@@ -66,11 +68,17 @@ export const AdminContentManager = ({
   const [resDesc, setResDesc] = useState("")
   const [resCategory, setResCategory] = useState("career-guide")
   const [resUrl, setResUrl] = useState("")
+  const [resId, setResId] = useState("")
+  const [resStatus, setResStatus] = useState("published")
+  const [resFile, setResFile] = useState<File | null>(null)
+  const [resDocumentId, setResDocumentId] = useState<string | null>(null)
 
   // Announcement form
   const [annTitle, setAnnTitle] = useState("")
   const [annBody, setAnnBody] = useState("")
   const [annAudience, setAnnAudience] = useState("all")
+  const [annId, setAnnId] = useState("")
+  const [annStatus, setAnnStatus] = useState("published")
 
   // Page form
   const [pageSlug, setPageSlug] = useState("career-guidance")
@@ -124,55 +132,87 @@ export const AdminContentManager = ({
     setMessage(`Event marked ${status}.`)
   }
 
-  const createResource = async () => {
-    setError("")
-    setMessage("")
-    const response = await fetch("/api/resources", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        title: resTitle,
-        description: resDesc,
-        categorySlug: resCategory,
-        externalUrl: resUrl || undefined,
-        status: "published",
-      }),
-    })
-    const body = (await response.json()) as ResourceRow & { error?: string }
-    if (!response.ok) {
-      setError(body.error ?? "Could not save resource")
-      return
-    }
-    setResources((current) => [body, ...current])
+  const resetResourceForm = () => {
+    setResId("")
     setResTitle("")
     setResDesc("")
     setResUrl("")
-    setMessage("Resource published.")
+    setResFile(null)
+    setResDocumentId(null)
+    setResStatus("published")
   }
 
-  const createAnnouncement = async () => {
+  const saveResource = async (
+    status = resStatus,
+    row?: Pick<ResourceRow, "id" | "title" | "description" | "categorySlug" | "externalUrl" | "documentId">,
+  ) => {
     setError("")
     setMessage("")
+    const id = row?.id ?? resId
+    try {
+      const documentId = row ? row.documentId : resFile ? await uploadPortalFile(resFile, "career_resource") : resDocumentId
+      const response = await fetch("/api/resources", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          id: id || undefined,
+          title: row?.title ?? resTitle,
+          description: row?.description ?? resDesc,
+          categorySlug: row ? row.categorySlug : resCategory,
+          externalUrl: (row ? row.externalUrl : resUrl) || undefined,
+          documentId: documentId || undefined,
+          status,
+        }),
+      })
+      const body = (await response.json()) as ResourceRow & { error?: string }
+      if (!response.ok) {
+        setError(body.error ?? "Could not save resource")
+        return
+      }
+      setResources((current) =>
+        id ? current.map((item) => (item.id === body.id ? body : item)) : [body, ...current],
+      )
+      resetResourceForm()
+      setMessage(status === "archived" ? "Resource archived." : "Resource saved.")
+    } catch (uploadError) {
+      setError(uploadError instanceof Error ? uploadError.message : "Could not save resource")
+    }
+  }
+
+  const resetAnnouncementForm = () => {
+    setAnnId("")
+    setAnnTitle("")
+    setAnnBody("")
+    setAnnAudience("all")
+    setAnnStatus("published")
+  }
+
+  const saveAnnouncement = async (status = annStatus, row?: AnnouncementRow) => {
+    setError("")
+    setMessage("")
+    const id = row?.id ?? annId
     const response = await fetch("/api/content", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         kind: "announcement",
-        title: annTitle,
-        body: annBody,
-        audience: annAudience,
-        status: "published",
+        id: id || undefined,
+        title: row?.title ?? annTitle,
+        body: row?.body ?? annBody,
+        audience: row?.audience ?? annAudience,
+        status,
       }),
     })
     const body = (await response.json()) as AnnouncementRow & { error?: string }
     if (!response.ok) {
-      setError(body.error ?? "Could not publish announcement")
+      setError(body.error ?? "Could not save announcement")
       return
     }
-    setAnnouncements((current) => [body, ...current])
-    setAnnTitle("")
-    setAnnBody("")
-    setMessage("Announcement published.")
+    setAnnouncements((current) =>
+      id ? current.map((item) => (item.id === body.id ? body : item)) : [body, ...current],
+    )
+    resetAnnouncementForm()
+    setMessage(status === "archived" ? "Announcement archived." : "Announcement saved.")
   }
 
   const savePage = async () => {
@@ -280,7 +320,9 @@ export const AdminContentManager = ({
       {tab === "Resources" ? (
         <div className="space-y-6">
           <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-5">
-            <h2 className="text-base font-semibold text-gray-900">Publish career resource or video</h2>
+            <h2 className="text-base font-semibold text-gray-900">
+              {resId ? "Edit career resource" : "Publish career resource or video"}
+            </h2>
             <div className="grid gap-4 md:grid-cols-2">
               <Field id="res-title" label="Title">
                 <Input id="res-title" value={resTitle} onChange={(e) => setResTitle(e.target.value)} />
@@ -288,26 +330,77 @@ export const AdminContentManager = ({
               <Field id="res-cat" label="Category">
                 <Input id="res-cat" value={resCategory} onChange={(e) => setResCategory(e.target.value)} />
               </Field>
-              <Field id="res-url" label="External link or video URL">
+              <Field id="res-url" label="External link or video URL" hint="Leave blank when the resource is a file.">
                 <Input id="res-url" placeholder="https://..." value={resUrl} onChange={(e) => setResUrl(e.target.value)} />
+              </Field>
+              <Field id="res-file" label="File" hint={resDocumentId && !resFile ? "A file is already attached. Choose a new file to replace it." : "PDF or Word document."}>
+                <Input
+                  id="res-file"
+                  type="file"
+                  accept=".pdf,.docx,application/pdf"
+                  onChange={(e) => setResFile(e.target.files?.[0] ?? null)}
+                />
+              </Field>
+              <Field id="res-status" label="Status">
+                <Select id="res-status" value={resStatus} onChange={(e) => setResStatus(e.target.value)}>
+                  <option value="draft">Draft</option>
+                  <option value="published">Published</option>
+                  <option value="archived">Archived</option>
+                </Select>
               </Field>
             </div>
             <Field id="res-desc" label="Description">
               <Textarea id="res-desc" value={resDesc} onChange={(e) => setResDesc(e.target.value)} />
             </Field>
-            <Button type="button" onClick={() => void createResource()}>
-              Publish resource
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" onClick={() => void saveResource()}>
+                {resId ? "Save resource" : "Publish resource"}
+              </Button>
+              {resId ? (
+                <Button type="button" variant="secondary" onClick={resetResourceForm}>
+                  Cancel edit
+                </Button>
+              ) : null}
+            </div>
           </section>
 
-          <Table headers={["Title", "Category", "Link", "Status"]}>
+          <Table headers={["Title", "Category", "Link", "Status", "Actions"]}>
             {resources.map((row) => (
               <tr key={row.id} className="border-t border-[var(--color-border)]">
                 <td className="px-3 py-3 font-medium text-gray-900">{row.title}</td>
                 <td className="px-3 py-3 text-sm">{row.categorySlug ?? "—"}</td>
-                <td className="px-3 py-3 text-xs text-gray-600">{row.externalUrl ?? "File"}</td>
+                <td className="px-3 py-3 text-xs text-gray-600">{row.externalUrl ?? (row.documentId ? "File" : "—")}</td>
                 <td className="px-3 py-3">
                   <StatusBadge status={row.status} />
+                </td>
+                <td className="px-3 py-3">
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => {
+                        setResId(row.id)
+                        setResTitle(row.title)
+                        setResDesc(row.description)
+                        setResCategory(row.categorySlug ?? "")
+                        setResUrl(row.externalUrl ?? "")
+                        setResDocumentId(row.documentId)
+                        setResFile(null)
+                        setResStatus(row.status)
+                      }}
+                    >
+                      Edit
+                    </Button>
+                    {row.status !== "archived" ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => void saveResource("archived", row)}
+                      >
+                        Archive
+                      </Button>
+                    ) : null}
+                  </div>
                 </td>
               </tr>
             ))}
@@ -318,35 +411,79 @@ export const AdminContentManager = ({
       {tab === "Announcements" ? (
         <div className="space-y-6">
           <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-5">
-            <h2 className="text-base font-semibold text-gray-900">Post announcement</h2>
+            <h2 className="text-base font-semibold text-gray-900">
+              {annId ? "Edit announcement" : "Post announcement"}
+            </h2>
             <div className="grid gap-4 md:grid-cols-2">
               <Field id="ann-title" label="Headline">
                 <Input id="ann-title" value={annTitle} onChange={(e) => setAnnTitle(e.target.value)} />
               </Field>
               <Field id="ann-aud" label="Audience">
                 <Select id="ann-aud" value={annAudience} onChange={(e) => setAnnAudience(e.target.value)}>
-                  <option value="all">Public &amp; all signed-in users</option>
+                  <option value="all">Everyone, including the public site</option>
+                  <option value="public">Public site only</option>
                   <option value="student">Students</option>
                   <option value="alumni">Alumni</option>
                   <option value="employer">Employers</option>
+                  <option value="counsellor">Counsellors</option>
+                </Select>
+              </Field>
+              <Field id="ann-status" label="Status">
+                <Select id="ann-status" value={annStatus} onChange={(e) => setAnnStatus(e.target.value)}>
+                  <option value="draft">Draft</option>
+                  <option value="published">Published</option>
+                  <option value="archived">Archived</option>
                 </Select>
               </Field>
             </div>
             <Field id="ann-body" label="Message">
               <Textarea id="ann-body" value={annBody} onChange={(e) => setAnnBody(e.target.value)} />
             </Field>
-            <Button type="button" onClick={() => void createAnnouncement()}>
-              Publish announcement
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" onClick={() => void saveAnnouncement()}>
+                {annId ? "Save announcement" : "Publish announcement"}
+              </Button>
+              {annId ? (
+                <Button type="button" variant="secondary" onClick={resetAnnouncementForm}>
+                  Cancel edit
+                </Button>
+              ) : null}
+            </div>
           </section>
 
-          <Table headers={["Title", "Audience", "Status"]}>
+          <Table headers={["Title", "Audience", "Status", "Actions"]}>
             {announcements.map((row) => (
               <tr key={row.id} className="border-t border-[var(--color-border)]">
                 <td className="px-3 py-3 font-medium text-gray-900">{row.title}</td>
                 <td className="px-3 py-3 text-sm">{row.audience}</td>
                 <td className="px-3 py-3">
                   <StatusBadge status={row.status} />
+                </td>
+                <td className="px-3 py-3">
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => {
+                        setAnnId(row.id)
+                        setAnnTitle(row.title)
+                        setAnnBody(row.body)
+                        setAnnAudience(row.audience)
+                        setAnnStatus(row.status)
+                      }}
+                    >
+                      Edit
+                    </Button>
+                    {row.status !== "archived" ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => void saveAnnouncement("archived", row)}
+                      >
+                        Archive
+                      </Button>
+                    ) : null}
+                  </div>
                 </td>
               </tr>
             ))}
