@@ -1,10 +1,9 @@
 "use client"
 
-import { useMemo, useState } from "react"
-import { Alert } from "@/ui/alert"
-import { Button } from "@/ui/button"
-import { Field, Input, Select } from "@/ui/field"
+import { useMemo } from "react"
+import { useRouter } from "next/navigation"
 import { sentenceCase, statusLabel } from "@/ui/labels"
+import { buildHref } from "@/ui/query"
 import { Table } from "@/ui/table"
 
 export type ReportData = {
@@ -21,52 +20,24 @@ const chartLabel = (value: string) => {
 
 export const AdminReportsViewer = ({
   titles,
-  initialKey,
-  initialReport,
-  departments,
-  categories,
+  selectedKey,
+  report,
+  filterQuery,
 }: {
   titles: Record<string, string>
-  initialKey: string
-  initialReport: ReportData
-  departments: string[]
-  categories: { slug: string; name: string }[]
+  selectedKey: string
+  report: ReportData
+  filterQuery: Record<string, string | undefined>
 }) => {
-  const [selectedKey, setSelectedKey] = useState(initialKey)
-  const [report, setReport] = useState<ReportData>(initialReport)
-  const [from, setFrom] = useState("")
-  const [to, setTo] = useState("")
-  const [department, setDepartment] = useState("")
-  const [category, setCategory] = useState("")
-  const [status, setStatus] = useState("")
-  const [year, setYear] = useState("")
-  const [error, setError] = useState("")
-  const [busy, setBusy] = useState(false)
+  const router = useRouter()
 
-  const query = (key: string, format?: "csv" | "pdf") => {
-    const params = new URLSearchParams({ key })
-    if (format) params.set("format", format)
-    if (from) params.set("from", from)
-    if (to) params.set("to", to)
-    if (department) params.set("department", department)
-    if (category) params.set("category", category)
-    if (status.trim()) params.set("status", status.trim())
-    if (year.trim()) params.set("year", year.trim())
-    return params.toString()
-  }
-
-  const loadReport = async (nextKey = selectedKey) => {
-    setBusy(true)
-    setError("")
-    const response = await fetch(`/api/reports?${query(nextKey)}`)
-    const body = (await response.json()) as ReportData & { error?: string }
-    setBusy(false)
-    if (!response.ok) {
-      setError(body.error ?? "The report could not be loaded")
-      return
+  const downloadQuery = (format?: "csv" | "pdf") => {
+    const params = new URLSearchParams()
+    for (const [key, value] of Object.entries(filterQuery)) {
+      if (value && value.trim()) params.set(key, value.trim())
     }
-    setSelectedKey(nextKey)
-    setReport(body)
+    if (format) params.set("format", format)
+    return params.toString()
   }
 
   const chartBars = useMemo(() => {
@@ -85,8 +56,6 @@ export const AdminReportsViewer = ({
 
   return (
     <div className="space-y-6">
-      {error ? <Alert tone="error">{error}</Alert> : null}
-
       <div className="grid gap-3 md:grid-cols-3">
         {Object.entries(titles).map(([key, title]) => (
           <button
@@ -95,46 +64,12 @@ export const AdminReportsViewer = ({
             className={`min-h-11 rounded-xl border px-4 py-3 text-left text-sm font-medium text-[var(--color-heading)] ${
               selectedKey === key ? "border-[var(--color-primary)] bg-[var(--color-card)]" : "border-[var(--color-border)] bg-[var(--color-card)]"
             }`}
-            onClick={() => void loadReport(key)}
+            onClick={() => router.push(buildHref("/admin/reports", { ...filterQuery, key }))}
           >
             {title}
           </button>
         ))}
       </div>
-
-      <section className="grid gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 md:grid-cols-3 md:items-end">
-        <Field id="rpt-from" label="From date">
-          <Input id="rpt-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
-        </Field>
-        <Field id="rpt-to" label="To date">
-          <Input id="rpt-to" type="date" value={to} onChange={(event) => setTo(event.target.value)} />
-        </Field>
-        <Field id="rpt-dept" label="Department">
-          <Select id="rpt-dept" value={department} onChange={(event) => setDepartment(event.target.value)}>
-            <option value="">All departments</option>
-            {departments.map((dept) => (
-              <option key={dept} value={dept}>{dept}</option>
-            ))}
-          </Select>
-        </Field>
-        <Field id="rpt-category" label="Opportunity type">
-          <Select id="rpt-category" value={category} onChange={(event) => setCategory(event.target.value)}>
-            <option value="">All types</option>
-            {categories.map((item) => (
-              <option key={item.slug} value={item.slug}>{item.name}</option>
-            ))}
-          </Select>
-        </Field>
-        <Field id="rpt-status" label="Status" hint="Use the saved status, for example approved.">
-          <Input id="rpt-status" value={status} onChange={(event) => setStatus(event.target.value)} />
-        </Field>
-        <Field id="rpt-year" label="Graduation year" hint="Used by the graduate outcomes report.">
-          <Input id="rpt-year" value={year} onChange={(event) => setYear(event.target.value)} inputMode="numeric" />
-        </Field>
-        <Button type="button" onClick={() => void loadReport()} disabled={busy}>
-          {busy ? "Loading…" : "Apply filters"}
-        </Button>
-      </section>
 
       <section className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -143,8 +78,8 @@ export const AdminReportsViewer = ({
             <p className="type-help">{report.total} matching {report.total === 1 ? "record" : "records"}</p>
           </div>
           <div className="flex gap-3 text-sm font-semibold text-[var(--color-primary)]">
-            <a href={`/api/reports?${query(selectedKey, "csv")}`} className="underline">Download CSV</a>
-            <a href={`/api/reports?${query(selectedKey, "pdf")}`} className="underline">Download PDF</a>
+            <a href={`/api/reports?${downloadQuery("csv")}`} className="underline">Download CSV</a>
+            <a href={`/api/reports?${downloadQuery("pdf")}`} className="underline">Download PDF</a>
           </div>
         </div>
 
