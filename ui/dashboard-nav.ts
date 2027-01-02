@@ -69,7 +69,7 @@ export const dashboardNav = (role: Role): DashboardNavItem[] => {
       { href: "/applications", label: "My Applications", icon: "applications" },
       { href: "/events", label: "Events", icon: "events", module: "events" },
       { href: "/resources", label: "Resources", icon: "resources", module: "resources" },
-      { href: "/cv", label: "RUN-LAS Forms", icon: "applications" },
+      { href: "/cv", label: "CV builder", icon: "applications" },
       { href: "/siwes", label: "Industrial training", icon: "training", module: "siwes" },
       { href: "/seasons", label: "Trainee seasons", icon: "jobs", module: "traineeSeasons" },
       { href: "/student/profile", label: "My Profile", icon: "profile" },

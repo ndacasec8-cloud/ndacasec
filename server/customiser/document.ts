@@ -4,8 +4,9 @@ import { faqContent } from "@/school/content/faq"
 import { homeContent } from "@/school/content/home"
 import { schoolConfig, type ModuleKey, type NavItem } from "@/school/school.config"
 import { schoolTheme } from "@/school/theme"
-import { dashboardNav, portalTitle } from "@/ui/dashboard-nav"
 import type { Role } from "@/server/auth/roles"
+import { withoutRetiredNav } from "@/server/nav/retired"
+import { dashboardNav, portalTitle } from "@/ui/dashboard-nav"
 
 export const SAFE_FONTS = [
   '"Segoe UI", Tahoma, Geneva, Verdana, sans-serif',
@@ -275,7 +276,7 @@ export const defaultOverlayDocument = (): OverlayDocument => ({
     headerButtonText: schoolTheme.colors.onPrimary,
     buttonHover: schoolTheme.colors.primaryDark,
     focusRing: schoolTheme.colors.primary,
-    link: schoolTheme.colors.primary,
+    link: schoolTheme.colors.primaryDark,
     bannerBackground: schoolTheme.colors.primary,
     bannerText: schoolTheme.colors.onPrimary,
     colourAuto: {
@@ -363,7 +364,6 @@ export const defaultOverlayDocument = (): OverlayDocument => ({
       events: { title: "Events", crumb: "Events" },
       resources: { title: "Resources", crumb: "Resources" },
       alumni: { title: "Alumni Connect", crumb: "Alumni Connect" },
-      runLas: { title: "Life After School", crumb: "RUN-LAS" },
       contact: { title: contactContent.title, crumb: contactContent.title },
       faq: { title: faqContent.title, crumb: faqContent.title },
       privacy: { title: schoolConfig.legal.footerPrivacyLabel, crumb: schoolConfig.legal.footerPrivacyLabel },
@@ -500,6 +500,14 @@ export const mergeOverlayDocument = (
   assign(next as unknown as Record<string, unknown>, patch)
   if (next.pages.audienceLinksLabel === "For Students / For Employers") {
     next.pages.audienceLinksLabel = "Get Started"
+  }
+  // Drop retired product surfaces from overlays without rewriting published rows.
+  next.nav = withoutRetiredNav(next.nav)
+  if (next.pages.banners && "runLas" in next.pages.banners) {
+    delete next.pages.banners.runLas
+  }
+  for (const role of Object.keys(next.sidebar) as (keyof typeof next.sidebar)[]) {
+    next.sidebar[role] = withoutRetiredNav(next.sidebar[role] ?? [])
   }
   return next
 }

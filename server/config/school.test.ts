@@ -10,4 +10,10 @@ describe("school overlay", () => {
     const hrefs = (await getPublicNav()).map((item) => item.href)
     expect(hrefs).toContain("/about")
   })
+
+  it("never exposes RUN-LAS in the public nav defaults", async () => {
+    const hrefs = (await getPublicNav()).map((item) => item.href)
+    expect(hrefs).not.toContain("/run-las")
+    expect(getSchoolConfig().nav.some((item) => item.href === "/run-las")).toBe(false)
+  })
 })

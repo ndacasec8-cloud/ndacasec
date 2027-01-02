@@ -125,7 +125,7 @@ const hasAccount = (role: string) => {
 test.describe.configure({ mode: "default" })
 
 test("public pages load", async ({ page }) => {
-  for (const path of ["/", "/opportunities", "/events", "/resources", "/about", "/alumni-connect", "/faq", "/run-las", "/contact", "/login", "/register", "/set-password"]) {
+  for (const path of ["/", "/opportunities", "/events", "/resources", "/about", "/alumni-connect", "/faq", "/contact", "/login", "/register", "/set-password"]) {
     const response = await page.goto(path)
     expect(response?.status(), path).toBe(200)
   }

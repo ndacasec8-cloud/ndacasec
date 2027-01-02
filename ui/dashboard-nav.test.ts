@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest"
 import { applySidebarLabels, dashboardNav, dashboardNavGroups, reconcileSidebar } from "@/ui/dashboard-nav"
 
 describe("sidebar labels", () => {
+  it("labels the student CV builder route clearly", () => {
+    const nav = dashboardNav("student")
+    expect(nav.find((item) => item.href === "/cv")?.label).toBe("CV builder")
+    expect(nav.some((item) => /run-?las/i.test(item.label) || item.href.includes("run-las"))).toBe(false)
+  })
+
   it("groups centre administration and keeps announcements separate from resources", () => {
     const groups = dashboardNavGroups("casec_admin")
     expect(groups.map((group) => group.heading)).toEqual([

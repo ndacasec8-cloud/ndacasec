@@ -24,11 +24,24 @@ const PROTECTED_PREFIXES = [
   "/siwes",
 ]
 
+const LEGACY_REDIRECTS: Record<string, string> = {
+  "/run-las": "/",
+  "/cv-builder": "/cv",
+}
+
 export const proxy = (request: NextRequest) => {
   const host = request.headers.get("host") ?? request.nextUrl.host
   const canonical = railwayCanonicalRedirect(host, request.nextUrl.pathname, request.nextUrl.search)
   if (canonical) {
     return NextResponse.redirect(canonical, 308)
+  }
+
+  const pathname = request.nextUrl.pathname.replace(/\/+$/, "") || "/"
+  const legacyTarget = LEGACY_REDIRECTS[pathname] ?? (pathname.startsWith("/run-las/") ? "/" : null)
+  if (legacyTarget) {
+    const target = new URL(legacyTarget, request.url)
+    target.search = request.nextUrl.search
+    return NextResponse.redirect(target, 308)
   }
 
   const response = NextResponse.next()

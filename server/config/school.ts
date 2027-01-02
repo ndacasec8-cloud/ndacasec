@@ -6,7 +6,6 @@ export {
   getLiveAboutContent,
   getLiveHomeContent,
   getLivePages,
-  getRunLasContent,
   getPublicNav,
   getSchoolConfig,
   getSchoolTheme,

@@ -2,10 +2,10 @@ import { aboutContent } from "@/school/content/about"
 import { contactContent } from "@/school/content/contact"
 import { faqContent } from "@/school/content/faq"
 import { homeContent } from "@/school/content/home"
-import { runLasContent } from "@/school/content/run-las"
 import { schoolConfig, type ModuleKey, type NavItem } from "@/school/school.config"
 import { schoolTheme } from "@/school/theme"
 import { MODULE_SETTING_KEYS } from "@/server/config/settings-defaults"
+import { withoutRetiredNav } from "@/server/nav/retired"
 import { getAllSettings } from "@/server/services/settings"
 
 export const getSchoolConfig = () => schoolConfig
@@ -14,7 +14,6 @@ export const getHomeContent = () => homeContent
 export const getAboutContent = () => aboutContent
 export const getContactContent = () => contactContent
 export const getFaqContent = () => faqContent
-export const getRunLasContent = () => runLasContent
 
 export const getLiveHomeContent = async () => (await import("@/server/services/overlay")).getPublishedDocument().then((document) => document.home)
 export const getLiveAboutContent = async () => (await import("@/server/services/overlay")).getPublishedDocument().then((document) => document.pages)
@@ -43,7 +42,7 @@ export const getPublicNav = async (): Promise<NavItem[]> => {
   const items: NavItem[] = []
   const { getLiveSchoolConfig } = await import("@/server/services/overlay")
   const live = await getLiveSchoolConfig()
-  for (const item of live.nav) {
+  for (const item of withoutRetiredNav(live.nav)) {
     if (!item.module || (await isModuleEnabled(item.module))) {
       items.push(item)
     }

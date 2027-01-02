@@ -101,7 +101,6 @@ export const schoolConfig: SchoolConfig = {
     { href: "/events", label: "Events", module: "events" },
     { href: "/resources", label: "Resources", module: "resources" },
     { href: "/alumni-connect", label: "Alumni Connect", module: "alumni" },
-    { href: "/run-las", label: "RUN-LAS" },
   ],
   departments: [
     "Computing",
