@@ -39,6 +39,10 @@ h3:not(.text-white) {
   color: var(--color-heading);
 }
 
+footer h2:not(.text-white) {
+  color: var(--color-footer-heading, var(--color-footer-muted));
+}
+
 :focus-visible {
   outline: 3px solid var(--color-ring);
   outline-offset: 2px;

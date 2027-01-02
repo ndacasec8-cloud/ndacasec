@@ -66,6 +66,9 @@ export const contrastWarnings = (document: OverlayDocument): string[] => {
   if (contrastRatio(document.theme.footerMuted, document.theme.footer) < 4.5) {
     warnings.push("Footer text will be hard to read on this footer colour. Try a darker footer or lighter text.")
   }
+  if (contrastRatio(document.theme.footerHeading, document.theme.footer) < 4.5) {
+    warnings.push("Footer headings will be hard to read on this footer colour. Try a lighter heading colour.")
+  }
   if (contrastRatio(document.theme.headerText, document.theme.headerBackground) < 4.5) {
     warnings.push("Header text will be hard to read on the header background. Try more contrast.")
   }
@@ -114,6 +117,7 @@ export const overlayDocumentSchema = z.object({
     sidebar: hex,
     footer: hex,
     footerMuted: hex,
+    footerHeading: hex,
     headerBackground: hex,
     headerText: hex,
     headerHoverBackground: hex,
@@ -142,6 +146,7 @@ export const overlayDocumentSchema = z.object({
       link: z.boolean(),
       bannerBackground: z.boolean(),
       bannerText: z.boolean(),
+      footerHeading: z.boolean(),
     }),
     heading: hex,
     fontFamily: z.enum(SAFE_FONTS),

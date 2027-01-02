@@ -60,6 +60,7 @@ export type OverlayDocument = {
     sidebar: string
     footer: string
     footerMuted: string
+    footerHeading: string
     headerBackground: string
     headerText: string
     headerHoverBackground: string
@@ -88,6 +89,7 @@ export type OverlayDocument = {
       link: boolean
       bannerBackground: boolean
       bannerText: boolean
+      footerHeading: boolean
     }
     heading: string
     fontFamily: string
@@ -262,6 +264,7 @@ export const defaultOverlayDocument = (): OverlayDocument => ({
     sidebar: schoolTheme.colors.navy,
     footer: schoolTheme.colors.footer,
     footerMuted: schoolTheme.colors.footerMuted,
+    footerHeading: "#FFFFFF",
     headerBackground: schoolTheme.colors.primary,
     headerText: schoolTheme.colors.onPrimary,
     headerHoverBackground: schoolTheme.colors.primaryDark,
@@ -290,6 +293,7 @@ export const defaultOverlayDocument = (): OverlayDocument => ({
       link: true,
       bannerBackground: true,
       bannerText: true,
+      footerHeading: true,
     },
     heading: schoolTheme.colors.heading,
     fontFamily: schoolTheme.fonts.sans,
@@ -341,7 +345,7 @@ export const defaultOverlayDocument = (): OverlayDocument => ({
     footerText: `${schoolConfig.centreName}, ${schoolConfig.schoolName} – empowering students to discover and achieve their professional aspirations.`,
     newsletterText: "Let's hear from you.",
     quickLinksLabel: "Quick Links",
-    audienceLinksLabel: "For Students / For Employers",
+    audienceLinksLabel: "Get Started",
     copyrightLine: "{centreName}, {schoolName}. All Rights Reserved.",
     designedBy: "Designed by {shortName} team",
     footerColumns: {
@@ -494,6 +498,9 @@ export const mergeOverlayDocument = (
     }
   }
   assign(next as unknown as Record<string, unknown>, patch)
+  if (next.pages.audienceLinksLabel === "For Students / For Employers") {
+    next.pages.audienceLinksLabel = "Get Started"
+  }
   return next
 }
 

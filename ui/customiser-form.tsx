@@ -537,6 +537,7 @@ export const CustomiserForm = ({
                   ["link", "Links"],
                   ["bannerBackground", "Page banner"],
                   ["bannerText", "Page banner text"],
+                  ["footerHeading", "Footer headings"],
                 ] as const
               ).map(([key, label]) => (
                 <AutoColourField

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { darkenHex, readableText, resolveAutoColours, surfaceForText } from "@/server/brand/derive"
+import { darkenHex, footerHeadingColour, readableText, resolveAutoColours, surfaceForText } from "@/server/brand/derive"
 import { defaultOverlayDocument, mergeOverlayDocument } from "@/server/customiser/document"
 import { applyPublishedHeaderFallback } from "@/server/brand/tokens"
 import { contrastRatio } from "@/server/customiser/validate"
@@ -58,5 +58,18 @@ describe("automatic dependent colours", () => {
     const resolved = resolveAutoColours(document, document)
     expect(resolved.theme.primaryDark).toBe("#112233")
     expect(resolved.theme.headerButtonBackground).toBe("#112233")
+  })
+
+  it("keeps footer headings at WCAG AA against the footer background", () => {
+    const document = resolveAutoColours(defaultOverlayDocument())
+    expect(contrastRatio(document.theme.footerHeading, document.theme.footer)).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(footerHeadingColour(document.theme.footer, document.theme.footerMuted), document.theme.footer)).toBeGreaterThanOrEqual(4.5)
+
+    const lightFooter = "#f8fafc"
+    const lightHeading = footerHeadingColour(lightFooter, "#334155")
+    expect(contrastRatio(lightHeading, lightFooter)).toBeGreaterThanOrEqual(4.5)
+
+    const weakText = footerHeadingColour("#0f172a", "#1e293b")
+    expect(contrastRatio(weakText, "#0f172a")).toBeGreaterThanOrEqual(4.5)
   })
 })

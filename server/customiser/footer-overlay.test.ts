@@ -22,4 +22,14 @@ describe("footer overlay", () => {
     expect(merged.pages.footerColumns.officeHours).toBe(true)
     expect(merged.pages.footerColumns.socialLinks).toBe(true)
   })
+
+  it("shortens the old audience heading so it stays on one line", () => {
+    const defaults = defaultOverlayDocument()
+    const merged = mergeOverlayDocument(defaults, {
+      pages: { audienceLinksLabel: "For Students / For Employers" },
+      theme: { footer: defaults.theme.footer, footerMuted: defaults.theme.footerMuted },
+    })
+    expect(merged.pages.audienceLinksLabel).toBe("Get Started")
+    expect(merged.theme.footerHeading).toBe("#FFFFFF")
+  })
 })

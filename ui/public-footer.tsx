@@ -54,7 +54,7 @@ type PublicFooterProps = {
 
 const Column = ({ title, children }: { title: string; children: ReactNode }) => (
   <div className="min-w-0">
-    <h2 className="mb-3 text-sm font-semibold uppercase tracking-[0.16em] text-[var(--color-footer-muted)]">{title}</h2>
+    <h2 className="mb-2 text-sm font-semibold uppercase tracking-[0.14em] text-[var(--color-footer-heading)]">{title}</h2>
     {children}
   </div>
 )
@@ -69,10 +69,10 @@ const SOCIAL_ICONS: Record<SocialIconKind, typeof Globe> = {
 }
 
 const LinkList = ({ links }: { links: FooterLink[] }) => (
-  <ul className="space-y-1 text-sm text-[var(--color-footer-muted)]">
+  <ul className="text-sm text-[var(--color-footer-muted)]">
     {links.map((link) => (
       <li key={`${link.href}-${link.label}`}>
-        <Link href={link.href} className="inline-flex min-h-11 items-center hover:underline">
+        <Link href={link.href} className="inline-flex min-h-9 items-center hover:underline">
           {link.label}
         </Link>
       </li>
@@ -192,7 +192,7 @@ export const PublicFooter = ({
           ) : null}
           {columns.contact ? (
             <Column title="Contact">
-              <ul className="space-y-2 text-sm text-[var(--color-footer-muted)]">
+              <ul className="space-y-1 text-sm text-[var(--color-footer-muted)]">
                 {address ? (
                   <li className="flex gap-2">
                     <MapPin size={16} className="mt-1 shrink-0" aria-hidden="true" />
@@ -201,7 +201,7 @@ export const PublicFooter = ({
                 ) : null}
                 {contactPhone ? (
                   <li>
-                    <a href={telHref(contactPhone)} className="inline-flex min-h-11 items-center gap-2 hover:underline">
+                    <a href={telHref(contactPhone)} className="inline-flex min-h-9 items-center gap-2 hover:underline">
                       <Phone size={16} aria-hidden="true" />
                       {contactPhone}
                     </a>
@@ -209,7 +209,7 @@ export const PublicFooter = ({
                 ) : null}
                 {supportEmail ? (
                   <li>
-                    <a href={`mailto:${supportEmail}`} className="inline-flex min-h-11 items-center gap-2 hover:underline">
+                    <a href={`mailto:${supportEmail}`} className="inline-flex min-h-9 items-center gap-2 hover:underline">
                       <Mail size={16} aria-hidden="true" />
                       {supportEmail}
                     </a>
