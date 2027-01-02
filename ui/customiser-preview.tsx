@@ -1,0 +1,211 @@
+"use client"
+
+import { useState } from "react"
+import type { OverlayDocument } from "@/server/customiser/document"
+import { uploadedLogo } from "@/server/customiser/document"
+import { BrandLogo } from "@/ui/brand-logo"
+
+export type PreviewView = "home" | "login" | "signup" | "dashboard"
+
+export type PreviewJump = {
+  tab: "Identity" | "Theme" | "Home" | "Pages" | "Navigation" | "Auth"
+  fieldId: string
+}
+
+const VIEWS: { id: PreviewView; label: string }[] = [
+  { id: "home", label: "Home" },
+  { id: "login", label: "Login" },
+  { id: "signup", label: "Sign up" },
+  { id: "dashboard", label: "Dashboard" },
+]
+
+export const CustomiserPreview = ({
+  document,
+  publishedName,
+  publishedVersion,
+  unsaved,
+  onJump,
+  onPreviewFullPage,
+}: {
+  document: OverlayDocument
+  publishedName: string
+  publishedVersion: number
+  unsaved: boolean
+  onJump: (jump: PreviewJump) => void
+  onPreviewFullPage: () => void
+}) => {
+  const [view, setView] = useState<PreviewView>("home")
+  const [device, setDevice] = useState<"desktop" | "mobile">("desktop")
+  const [hovered, setHovered] = useState<string | null>(null)
+  const logo = uploadedLogo(document.identity)
+  const slide = document.home.slides[0]
+  const nav = document.nav.slice(0, 4)
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-gray-700">Live preview</p>
+        {unsaved ? (
+          <p className="rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-900">Unsaved changes</p>
+        ) : (
+          <p className="text-xs text-gray-600">All changes saved</p>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Preview page">
+        {VIEWS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={view === item.id}
+            className={`min-h-11 rounded-lg px-3 text-sm font-semibold ${view === item.id ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-800"}`}
+            onClick={() => setView(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={`min-h-11 rounded-lg px-3 text-sm font-semibold ${device === "desktop" ? "bg-gray-900 text-white" : "bg-gray-100"}`} onClick={() => setDevice("desktop")}>
+          Desktop
+        </button>
+        <button type="button" className={`min-h-11 rounded-lg px-3 text-sm font-semibold ${device === "mobile" ? "bg-gray-900 text-white" : "bg-gray-100"}`} onClick={() => setDevice("mobile")}>
+          Mobile
+        </button>
+        <button type="button" className="min-h-11 rounded-lg border border-gray-300 px-3 text-sm font-semibold" onClick={onPreviewFullPage}>
+          Preview full page
+        </button>
+      </div>
+      <div className={`overflow-hidden rounded-xl border border-gray-200 shadow-sm ${device === "mobile" ? "mx-auto w-[min(100%,390px)]" : "w-full"}`} style={{ background: document.theme.background, color: document.theme.text, fontFamily: document.theme.fontFamily }}>
+        {view === "home" ? (
+          <>
+            <button type="button" className="flex w-full items-center justify-between gap-2 px-3 py-3 text-left" style={{ background: document.theme.headerBackground, color: document.theme.headerText }} onClick={() => onJump({ tab: "Theme", fieldId: "headerBackground" })}>
+              <span className="flex min-w-0 items-center gap-2">
+                {logo ? <BrandLogo logo={logo} logoStyle={document.identity.logoStyle} size="sm" /> : <span className="text-xs font-black">{document.identity.shortName}</span>}
+                {document.identity.showCentreName ? (
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-bold">{document.identity.centreName}</span>
+                    <span className="block truncate text-xs opacity-80">{document.identity.schoolName}</span>
+                  </span>
+                ) : null}
+              </span>
+              <span
+                className="rounded px-2 py-1 text-xs font-semibold"
+                style={{ background: document.theme.headerButtonBackground, color: document.theme.headerButtonText }}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onJump({ tab: "Theme", fieldId: "headerButtonBackground" })
+                }}
+              >
+                Login
+              </span>
+            </button>
+            <div className="flex flex-wrap gap-1 px-3 py-2" style={{ background: document.theme.headerBackground }}>
+              {nav.map((item, index) => {
+                const active = index === 0
+                const hover = hovered === item.href
+                return (
+                  <button
+                    key={`${item.href}-${item.label}`}
+                    type="button"
+                    className="rounded px-2 py-1 text-xs font-semibold"
+                    style={{
+                      background: active ? document.theme.headerActiveBackground : hover ? document.theme.headerHoverBackground : "transparent",
+                      color: active ? document.theme.headerActiveText : hover ? document.theme.headerHoverText : document.theme.headerText,
+                    }}
+                    onMouseEnter={() => setHovered(item.href)}
+                    onMouseLeave={() => setHovered(null)}
+                    onClick={() => onJump({ tab: "Navigation", fieldId: "nav-label-0" })}
+                  >
+                    {item.label}
+                  </button>
+                )
+              })}
+            </div>
+            <p className="px-3 pb-2 text-[11px] text-gray-600">The first menu item is active. Hover another item to see the hover colours.</p>
+            <button
+              type="button"
+              className="block w-full bg-cover bg-center px-4 py-8 text-left text-white"
+              style={{
+                backgroundColor: document.theme.bannerBackground,
+                backgroundImage: slide?.image ? `linear-gradient(color-mix(in srgb, ${document.theme.primary} 70%, transparent), color-mix(in srgb, ${document.theme.primary} 70%, transparent)), url('${slide.image}')` : undefined,
+                color: document.theme.bannerText,
+              }}
+              onClick={() => onJump({ tab: "Home", fieldId: "slide-title-0" })}
+            >
+              <span className="block text-xs font-semibold uppercase tracking-wider">{slide?.eyebrow}</span>
+              <span className="mt-1 block text-lg font-bold leading-snug">{slide?.title ?? document.identity.centreName}</span>
+              <span className="mt-1 block text-sm">{slide?.subtitle}</span>
+              <span className="mt-3 inline-block rounded px-3 py-1 text-xs font-semibold" style={{ background: document.theme.primary, color: document.theme.bannerText }}>
+                {slide?.primary.label ?? "Explore"}
+              </span>
+            </button>
+            <button
+              type="button"
+              className="block w-full px-3 py-3 text-left text-xs"
+              style={{ background: document.theme.footer, color: document.theme.footerMuted }}
+              onClick={() => onJump({ tab: "Pages", fieldId: "footerText" })}
+            >
+              <span className="block font-semibold">{document.identity.centreName}</span>
+              <span className="mt-1 block">{document.pages.footerText}</span>
+              <span className="mt-1 block">{document.identity.supportEmail}</span>
+            </button>
+          </>
+        ) : null}
+        {view === "login" || view === "signup" ? (
+          <button
+            type="button"
+            className="block w-full px-4 py-8 text-left"
+            style={{ background: `linear-gradient(135deg, ${document.theme.primary}, ${document.theme.primaryDark})` }}
+            onClick={() => onJump({ tab: "Auth", fieldId: view === "login" ? "loginTitle" : "registerTitle" })}
+          >
+            <span className="mx-auto block max-w-sm rounded-2xl bg-white p-5 text-gray-800 shadow-lg">
+              {logo ? (
+                <span className="mb-3 flex justify-center">
+                  <BrandLogo logo={logo} logoStyle={document.identity.logoStyle} />
+                </span>
+              ) : null}
+              <span className="block text-center text-lg font-bold" style={{ color: document.theme.heading }}>
+                {view === "login" ? document.auth.loginTitle : document.auth.registerTitle}
+              </span>
+              <span className="mt-1 block text-center text-sm text-gray-600">
+                {view === "login" ? document.auth.loginSubtitle : document.auth.registerSubtitle}
+              </span>
+              <span className="mt-4 block h-10 rounded border border-gray-200 bg-gray-50" />
+              <span className="mt-2 block h-10 rounded border border-gray-200 bg-gray-50" />
+              <span className="mt-3 flex min-h-11 items-center justify-center rounded text-sm font-semibold" style={{ background: document.theme.primary, color: document.theme.bannerText }}>
+                {view === "login" ? "Secure Login" : "Create account"}
+              </span>
+            </span>
+          </button>
+        ) : null}
+        {view === "dashboard" ? (
+          <div className="grid min-h-64 grid-cols-[88px_1fr]">
+            <button
+              type="button"
+              className="p-3 text-left text-xs text-white"
+              style={{ background: document.theme.sidebar }}
+              onClick={() => onJump({ tab: "Theme", fieldId: "sidebar" })}
+            >
+              {logo ? <BrandLogo logo={logo} logoStyle={document.identity.logoStyle} size="sm" className="mb-2 max-w-[72px]" /> : null}
+              <span className="block font-semibold">{document.portalTitles.system_admin}</span>
+              <span className="mt-2 block opacity-80">Overview</span>
+              <span className="mt-1 block opacity-70">Customiser</span>
+            </button>
+            <div className="p-4">
+              <p className="text-sm font-bold" style={{ color: document.theme.heading }}>{document.dashboardTitles.system_admin}</p>
+              <p className="mt-2 text-xs">Dashboard colours follow the sidebar and primary settings.</p>
+              <span className="mt-3 inline-flex min-h-11 items-center rounded px-3 text-xs font-semibold" style={{ background: document.theme.primary, color: document.theme.bannerText }}>
+                Save
+              </span>
+            </div>
+          </div>
+        ) : null}
+      </div>
+      <div className="text-xs text-gray-600">
+        <p>Published centre: <span className="font-medium text-gray-900">{publishedName}</span></p>
+        <p>Published version: <span className="font-medium text-gray-900">{publishedVersion}</span></p>
+      </div>
+    </div>
+  )
+}

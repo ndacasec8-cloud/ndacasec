@@ -22,10 +22,10 @@ export type E2eAccountRecord = {
 
 const password = () => `E2e#${randomBytes(9).toString("base64url")}9a`
 
-export const createE2eAccounts = async (runId: string): Promise<E2eAccountRecord[]> => {
+export const createE2eAccounts = async (runId: string, roles: readonly Role[] = ROLES): Promise<E2eAccountRecord[]> => {
   const db = getDb()
   const created: E2eAccountRecord[] = []
-  for (const role of ROLES) {
+  for (const role of roles) {
     const email = e2eEmail(role, runId)
     const secret = password()
     const [existing] = await db.select().from(accounts).where(sql`lower(${accounts.email}) = ${email}`)

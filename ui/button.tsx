@@ -10,7 +10,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const styles = {
   primary:
-    "bg-[var(--color-primary)] text-[var(--color-on-primary)] hover:opacity-95",
+    "bg-[var(--color-primary)] text-[var(--color-on-primary)] hover:bg-[var(--color-button-hover)]",
   secondary:
     "bg-[var(--color-card)] text-[var(--color-foreground)] border border-[var(--color-border)] hover:bg-[var(--color-muted)]",
   danger: "bg-[var(--color-destructive)] text-white hover:opacity-95",

@@ -10,6 +10,37 @@ const required = (name: string): string => {
 
 export const getAppUrl = (): string => process.env.APP_URL ?? "http://localhost:3000"
 
+const originOf = (value: string): string | null => {
+  try {
+    return new URL(value).origin
+  } catch {
+    return null
+  }
+}
+
+export const getTrustedOrigins = (): string[] => {
+  const origins = [originOf(getAppUrl()) ?? getAppUrl().replace(/\/$/, "")]
+  for (const part of (process.env.TRUSTED_ORIGINS ?? "").split(",")) {
+    const trimmed = part.trim()
+    if (!trimmed) continue
+    const origin = originOf(trimmed)
+    if (origin && !origins.includes(origin)) origins.push(origin)
+  }
+  return origins
+}
+
+export const railwayCanonicalRedirect = (host: string, pathname: string, search: string): string | null => {
+  const hostname = host.split(":")[0]?.trim().toLowerCase() ?? ""
+  if (!hostname.endsWith(".up.railway.app")) return null
+  if (pathname === "/api/health") return null
+  const canonical = originOf(getAppUrl())
+  if (!canonical) return null
+  const canonicalHost = new URL(canonical).hostname.toLowerCase()
+  if (canonicalHost === hostname || canonicalHost.endsWith(".up.railway.app")) return null
+  const target = new URL(pathname + search, canonical)
+  return target.toString()
+}
+
 export const getDatabaseUrl = (): string => {
   if (isProductionBuild() && !process.env.DATABASE_URL?.trim()) {
     return "postgresql://build:build@127.0.0.1:5432/build"

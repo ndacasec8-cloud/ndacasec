@@ -2,6 +2,7 @@ import { z } from "zod"
 import { HOME_SECTIONS, SAFE_FONTS, type OverlayDocument } from "@/server/customiser/document"
 
 const hex = z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Use a 6-digit hex colour")
+const faviconBackground = z.union([hex, z.literal("transparent")])
 const text = (max: number) => z.string().trim().min(1).max(max)
 const optionalText = (max: number) => z.string().trim().max(max)
 
@@ -65,6 +66,15 @@ export const contrastWarnings = (document: OverlayDocument): string[] => {
   if (contrastRatio(document.theme.footerMuted, document.theme.footer) < 4.5) {
     warnings.push("Footer text will be hard to read on this footer colour. Try a darker footer or lighter text.")
   }
+  if (contrastRatio(document.theme.headerText, document.theme.headerBackground) < 4.5) {
+    warnings.push("Header text will be hard to read on the header background. Try more contrast.")
+  }
+  if (contrastRatio(document.theme.headerActiveText, document.theme.headerActiveBackground) < 4.5) {
+    warnings.push("The active menu text will be hard to read on its background. Try more contrast.")
+  }
+  if (contrastRatio(document.theme.headerButtonText, document.theme.headerButtonBackground) < 4.5) {
+    warnings.push("The Login button text will be hard to read on its background. Try more contrast.")
+  }
   return warnings
 }
 
@@ -82,7 +92,11 @@ export const overlayDocumentSchema = z.object({
     tagline: optionalText(200),
     logoSrc: optionalText(300),
     logoAlt: optionalText(120),
+    logoStyle: z.enum(["plain", "rounded", "circle"]),
+    showCentreName: z.boolean(),
     faviconSrc: optionalText(300),
+    useLogoAsFavicon: z.boolean(),
+    faviconBackground,
     address: optionalText(200),
     phone: optionalText(40),
     supportEmail: z.string().email(),
@@ -98,6 +112,35 @@ export const overlayDocumentSchema = z.object({
     sidebar: hex,
     footer: hex,
     footerMuted: hex,
+    headerBackground: hex,
+    headerText: hex,
+    headerHoverBackground: hex,
+    headerHoverText: hex,
+    headerActiveBackground: hex,
+    headerActiveText: hex,
+    headerButtonBackground: hex,
+    headerButtonText: hex,
+    buttonHover: hex,
+    focusRing: hex,
+    link: hex,
+    bannerBackground: hex,
+    bannerText: hex,
+    colourAuto: z.object({
+      primaryDark: z.boolean(),
+      headerBackground: z.boolean(),
+      headerText: z.boolean(),
+      headerHoverBackground: z.boolean(),
+      headerHoverText: z.boolean(),
+      headerActiveBackground: z.boolean(),
+      headerActiveText: z.boolean(),
+      headerButtonBackground: z.boolean(),
+      headerButtonText: z.boolean(),
+      buttonHover: z.boolean(),
+      focusRing: z.boolean(),
+      link: z.boolean(),
+      bannerBackground: z.boolean(),
+      bannerText: z.boolean(),
+    }),
     heading: hex,
     fontFamily: z.enum(SAFE_FONTS),
     radius: z.string().regex(/^\d+(\.\d+)?(rem|px)$/),

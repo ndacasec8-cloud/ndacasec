@@ -30,6 +30,7 @@ Recorded defaults for Document 01 open items and survey gaps. These apply until 
 | D-23 | Application withdrawal cut-off | Withdrawal is allowed while `applicationWithdrawalAllowed` is on, until the application is selected, rejected, or already withdrawn. | Document 02 §5.4 |
 | D-24 | Application drafts | Drafts stay off (`applicationDraftsEnabled` false). Applicants submit in one step after reviewing the profile snapshot. | D-11 |
 | D-25 | Counselling notice period | Users may cancel or request reschedule until 24 hours before the slot start. | FR-CNS-09 |
+| D-37 | Automatic dependent colours | Dependent colours (primary dark, header, nav hover and active, Login button, button hover, focus ring, links, page banner) default to Auto and are derived from the base colour in HSL. Hover darkens the base by 8 lightness points, active by 14, and primary dark by 18. Text on those surfaces is white or dark. If neither reaches WCAG AA on the base colour, the Auto surface is darkened, keeping the same hue, until the text does. A published or draft overlay with no `theme.colourAuto` map was saved before this rule, so every dependent colour is treated as Auto even if an older hex was stored. The live header then follows the current primary colour. After this release, turning Auto off stores a manual value and that value is kept. | Owner request, 2 January 2027 |
 
 ## Credentials the owner must supply
 

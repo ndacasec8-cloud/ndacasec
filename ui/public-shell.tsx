@@ -33,6 +33,8 @@ export const PublicShell = async ({
         schoolName={school.schoolName}
         shortName={school.shortName}
         logo={uploadedLogo(document.identity)}
+        logoStyle={document.identity.logoStyle}
+        showCentreName={document.identity.showCentreName}
         nav={nav}
       />
       <main id="main" className={fullWidth ? "flex-1" : "mx-auto w-full max-w-7xl flex-1 px-4 py-10"}>

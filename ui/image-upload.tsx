@@ -8,7 +8,7 @@ const MAX_BYTES = 2_000_000
 const TYPES = ["image/png", "image/jpeg", "image/webp"]
 
 const sendImage = (slot: string, file: File, onProgress: (percent: number) => void) =>
-  new Promise<string>((resolve, reject) => {
+  new Promise<{ src: string; warnings: string[] }>((resolve, reject) => {
     const request = new XMLHttpRequest()
     const form = new FormData()
     form.set("assetId", slot)
@@ -20,8 +20,8 @@ const sendImage = (slot: string, file: File, onProgress: (percent: number) => vo
     }
     request.onerror = () => reject(new Error("The image could not be uploaded. Check your connection and try again."))
     request.onload = () => {
-      const body = request.response as { error?: string; src?: string } | null
-      if (request.status === 200 && body?.src) resolve(body.src)
+      const body = request.response as { error?: string; src?: string; warnings?: string[] } | null
+      if (request.status === 200 && body?.src) resolve({ src: body.src, warnings: body.warnings ?? [] })
       else reject(new Error(body?.error ?? "The image could not be uploaded. Try again."))
     }
     request.send(form)
@@ -71,8 +71,13 @@ export const ImageUpload = ({
     }
     setProgress(0)
     try {
-      onChange(await sendImage(slot, file, setProgress))
-      setDone("Image uploaded. Select Publish to show it on the live site.")
+      const uploaded = await sendImage(slot, file, setProgress)
+      onChange(uploaded.src)
+      setDone(
+        uploaded.warnings.length
+          ? `Image uploaded. ${uploaded.warnings.join(" ")} Select Publish to show it on the live site.`
+          : "Image uploaded. Select Publish to show it on the live site.",
+      )
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The image could not be uploaded. Try again.")
     } finally {
@@ -81,7 +86,7 @@ export const ImageUpload = ({
   }
 
   return (
-    <div role="group" aria-labelledby={labelId} aria-describedby={helpId} className="rounded border border-gray-200 bg-white p-4 md:col-span-2">
+    <div id={slot === "logo" ? "logo" : undefined} role="group" aria-labelledby={labelId} aria-describedby={helpId} className="rounded border border-gray-200 bg-white p-4 md:col-span-2">
       <p id={labelId} className="text-sm font-semibold text-gray-900">{label}</p>
       <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start">
         <div className={`flex h-24 flex-shrink-0 items-center justify-center overflow-hidden rounded border border-gray-200 bg-gray-50 ${wide ? "w-40" : "w-24"}`}>

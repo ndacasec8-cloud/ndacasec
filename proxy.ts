@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
+import { railwayCanonicalRedirect } from "@/server/config/env"
 
 export const SESSION_COOKIE_NAMES = [
   "better-auth.session_token",
@@ -21,6 +22,12 @@ const PROTECTED_PREFIXES = [
 ]
 
 export const proxy = (request: NextRequest) => {
+  const host = request.headers.get("host") ?? request.nextUrl.host
+  const canonical = railwayCanonicalRedirect(host, request.nextUrl.pathname, request.nextUrl.search)
+  if (canonical) {
+    return NextResponse.redirect(canonical, 308)
+  }
+
   const response = NextResponse.next()
   response.headers.set("X-Frame-Options", "DENY")
   response.headers.set("X-Content-Type-Options", "nosniff")
@@ -48,5 +55,5 @@ export const proxy = (request: NextRequest) => {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|brand/).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon-192.png|icon-512.png|apple-touch-icon.png|manifest.webmanifest|brand/).*)"],
 }

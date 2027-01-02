@@ -4,7 +4,7 @@ import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/a
 import { nextCookies } from "better-auth/next-js"
 import { emailOTP } from "better-auth/plugins"
 import { z } from "zod"
-import { getAppUrl, getAuthSecret } from "@/server/config/env"
+import { getAppUrl, getAuthSecret, getTrustedOrigins } from "@/server/config/env"
 import { getDb } from "@/server/db/client"
 import {
   authAccounts,
@@ -61,7 +61,7 @@ const writeUserAudit = async (action: string, userId: string) => {
 export const auth = betterAuth({
   secret: getAuthSecret(),
   baseURL: getAppUrl(),
-  trustedOrigins: [getAppUrl()],
+  trustedOrigins: getTrustedOrigins(),
   // The portal's /api/otp routes add the cooldown, lockout, and audit that these endpoints lack.
   disabledPaths: [
     "/email-otp/send-verification-otp",

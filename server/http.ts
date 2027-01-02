@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { AuthError } from "@/server/auth/session"
-import { getAppUrl } from "@/server/config/env"
+import { getTrustedOrigins } from "@/server/config/env"
 import { log } from "@/server/log"
 
 export const jsonError = (message: string, status: number) =>
@@ -100,14 +100,14 @@ export const handleRouteError = (error: unknown) => {
 export const assertSameOrigin = (request: Request) => {
   const origin = request.headers.get("origin")
   const referer = request.headers.get("referer")
-  const allowed = new URL(getAppUrl()).origin
+  const allowed = getTrustedOrigins()
   if (!origin && !referer) {
     throw new AuthError("Forbidden", 403)
   }
-  if (origin && origin !== allowed) {
+  if (origin && !allowed.includes(origin)) {
     throw new AuthError("Forbidden", 403)
   }
-  if (!origin && referer && !referer.startsWith(allowed)) {
+  if (!origin && referer && !allowed.some((item) => referer === item || referer.startsWith(`${item}/`))) {
     throw new AuthError("Forbidden", 403)
   }
 }
