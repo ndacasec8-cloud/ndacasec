@@ -11,6 +11,11 @@ export const pageParam = (params: SearchParams): number => {
   return Number.isInteger(page) && page > 0 && page < 100_000 ? page : 1
 }
 
+export const pageSizeParam = (params: SearchParams, fallback = 20): number => {
+  const size = Number(textParam(params, "pageSize") ?? String(fallback))
+  return size === 10 || size === 20 || size === 50 ? size : fallback
+}
+
 export const buildHref = (path: string, params: Record<string, string | number | undefined>) => {
   const query = new URLSearchParams()
   for (const [key, value] of Object.entries(params)) {

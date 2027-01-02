@@ -17,11 +17,7 @@ export const SectionNav = ({
           key={item.href}
           href={item.href}
           aria-current={active ? "page" : undefined}
-          className={`inline-flex min-h-11 items-center rounded px-3 text-sm font-medium ${
-            active
-              ? "bg-[var(--color-primary)] text-[var(--color-on-primary)]"
-              : "border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)] hover:bg-[var(--color-muted)]"
-          }`}
+          className={active ? "ui-button ui-button-primary" : "ui-button ui-button-secondary"}
         >
           {item.label}
         </Link>
