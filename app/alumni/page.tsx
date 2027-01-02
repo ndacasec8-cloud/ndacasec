@@ -5,6 +5,7 @@ import { listAnnouncements, listPublicEvents } from "@/server/services/content"
 import { listOwnBookings } from "@/server/services/counselling"
 import { listMentoringRequests, listOwnOutcomeSurveys } from "@/server/services/alumni-campus"
 import { listRecommendations } from "@/server/services/recommendations"
+import { getSetting } from "@/server/services/settings"
 import { AnnouncementsPanel } from "@/ui/announcements-panel"
 import { Button } from "@/ui/button"
 import { EventCard } from "@/ui/event-card"
@@ -24,9 +25,10 @@ export default async function AlumniHomePage() {
       </RoleShell>
     )
   }
+  const alumniCounsellingEnabled = await getSetting("alumniCounsellingEnabled")
   const [applications, bookings, events, recommendations, surveys, mentoring, announcements] = await Promise.all([
     listOwnApplications(session.account),
-    listOwnBookings(session.account).catch(() => []),
+    alumniCounsellingEnabled ? listOwnBookings(session.account).catch(() => []) : Promise.resolve([]),
     listPublicEvents().catch(() => ({ upcoming: [], past: [] })),
     listRecommendations(session.account).catch(() => []),
     listOwnOutcomeSurveys(session.account).catch(() => []),
@@ -50,9 +52,11 @@ export default async function AlumniHomePage() {
             createdAt: item.createdAt.toISOString(),
           }))}
         />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className={`grid grid-cols-1 gap-4 ${alumniCounsellingEnabled ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
           <StatCard label="My Applications" value={applications.length} icon={<Inbox size={20} aria-hidden="true" />} />
-          <StatCard label="My Bookings" value={bookings.length} icon={<Calendar size={20} aria-hidden="true" />} />
+          {alumniCounsellingEnabled ? (
+            <StatCard label="My Bookings" value={bookings.length} icon={<Calendar size={20} aria-hidden="true" />} />
+          ) : null}
           <StatCard label="Open roles" value="Jobs" href="/opportunities" icon={<Briefcase size={20} aria-hidden="true" />} />
         </div>
         {openSurvey ? (
@@ -62,11 +66,19 @@ export default async function AlumniHomePage() {
         ) : (
           <SectionCard title="Outcome survey" href="/outcomes">
             <p className="type-help">No outcome survey is open right now.</p>
+            <Button href="/outcomes" variant="secondary" className="mt-3">
+              View outcome windows
+            </Button>
           </SectionCard>
         )}
         <SectionCard title="Recommendations" href="/recommendations">
           {recommendations.length === 0 ? (
-            <p className="type-help">No recommendations yet. Complete your profile to get matches.</p>
+            <>
+              <p className="type-help">No recommendations yet. Complete your profile to get matches.</p>
+              <Button href="/alumni/profile" variant="secondary" className="mt-3">
+                Complete profile
+              </Button>
+            </>
           ) : (
             <ul className="space-y-2">
               {recommendations.slice(0, 4).map((row) => (
@@ -77,7 +89,12 @@ export default async function AlumniHomePage() {
         </SectionCard>
         <SectionCard title="Upcoming events" href="/events">
           {events.upcoming.length === 0 ? (
-            <p className="type-help">No upcoming events. Check back later.</p>
+            <>
+              <p className="type-help">No upcoming events. Check back later.</p>
+              <Button href="/events" variant="secondary" className="mt-3">
+                Browse events
+              </Button>
+            </>
           ) : (
             <div className="grid gap-3">
               {events.upcoming.slice(0, 3).map((event) => (
@@ -88,7 +105,12 @@ export default async function AlumniHomePage() {
         </SectionCard>
         <SectionCard title="Mentoring requests" href="/directory">
           {mentoring.length === 0 ? (
-            <p className="type-help">No mentoring requests. Open Alumni Connect to offer or review mentoring.</p>
+            <>
+              <p className="type-help">No mentoring requests. Open Alumni Connect to offer or review mentoring.</p>
+              <Button href="/directory" variant="secondary" className="mt-3">
+                Open directory
+              </Button>
+            </>
           ) : (
             <p>{mentoring.length} mentoring request{mentoring.length === 1 ? "" : "s"}.</p>
           )}

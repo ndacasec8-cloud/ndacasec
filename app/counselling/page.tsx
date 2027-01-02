@@ -2,6 +2,7 @@ import { requirePagePermission } from "@/server/auth/page-guards"
 import { listOpenSlots, listOwnBookings } from "@/server/services/counselling"
 import { getSetting } from "@/server/services/settings"
 import { BookSlotForm, StudentBookingActions } from "@/ui/counselling-forms"
+import { Button } from "@/ui/button"
 import { formatDateTime, formatDay, formatTime } from "@/ui/format"
 import { RoleShell } from "@/ui/role-shell"
 import { StatusBadge } from "@/ui/status-badge"
@@ -11,6 +12,19 @@ const canChangeBooking = (startsAt: Date, noticeHours: number) =>
 
 export default async function CounsellingPage() {
   const session = await requirePagePermission("booking.self")
+  const alumniCounsellingEnabled = await getSetting("alumniCounsellingEnabled")
+  if (session.account.role === "alumni" && !alumniCounsellingEnabled) {
+    return (
+      <RoleShell title="Counselling" description="Alumni counselling is not available right now.">
+        <p className="rounded-[var(--radius)] border border-[var(--color-border)] p-6">
+          Alumni counselling is turned off for this school. Contact the centre if you need support.
+        </p>
+        <Button href="/contact" variant="secondary" className="mt-4">
+          Contact the centre
+        </Button>
+      </RoleShell>
+    )
+  }
   const [slots, bookings, noticeHours] = await Promise.all([
     listOpenSlots(),
     listOwnBookings(session.account),
@@ -25,7 +39,11 @@ export default async function CounsellingPage() {
     <RoleShell title="Counselling" description="Book a counselling slot or review your upcoming sessions.">
       {slots.length === 0 ? (
         <p className="rounded-[var(--radius)] border border-[var(--color-border)] p-6">
-          No open slots. Check back or contact the centre.
+          No open slots. Check back or{" "}
+          <a href="/contact" className="underline">
+            contact the centre
+          </a>
+          .
         </p>
       ) : (
         <div className="space-y-6">
@@ -54,23 +72,34 @@ export default async function CounsellingPage() {
       )}
       <h2 className="mt-8 text-2xl font-semibold">Your bookings</h2>
       <div className="mt-4 space-y-3">
-        {bookings.map((booking) => (
-          <article key={booking.id} className="rounded-[var(--radius)] border border-[var(--color-border)] p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-medium">{booking.purpose}</p>
-              <StatusBadge status={booking.status} />
-            </div>
-            <p className="type-help">{formatDateTime(booking.startsAt)}</p>
-            <StudentBookingActions
-              bookingId={booking.id}
-              status={booking.status}
-              startsAt={booking.startsAt.toISOString()}
-              noticeHours={Number(noticeHours)}
-              canChange={canChangeBooking(booking.startsAt, Number(noticeHours))}
-              openSlots={slots.map((slot) => ({ id: slot.id, label: formatDateTime(slot.startsAt) }))}
-            />
-          </article>
-        ))}
+        {bookings.length === 0 ? (
+          <p className="type-help">
+            No bookings yet.{" "}
+            {slots.length > 0 ? "Choose an open slot above." : (
+              <a href="/contact" className="underline">
+                Ask the centre when slots open
+              </a>
+            )}
+          </p>
+        ) : (
+          bookings.map((booking) => (
+            <article key={booking.id} className="rounded-[var(--radius)] border border-[var(--color-border)] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-medium">{booking.purpose}</p>
+                <StatusBadge status={booking.status} />
+              </div>
+              <p className="type-help">{formatDateTime(booking.startsAt)}</p>
+              <StudentBookingActions
+                bookingId={booking.id}
+                status={booking.status}
+                startsAt={booking.startsAt.toISOString()}
+                noticeHours={Number(noticeHours)}
+                canChange={canChangeBooking(booking.startsAt, Number(noticeHours))}
+                openSlots={slots.map((slot) => ({ id: slot.id, label: formatDateTime(slot.startsAt) }))}
+              />
+            </article>
+          ))
+        )}
       </div>
     </RoleShell>
   )
