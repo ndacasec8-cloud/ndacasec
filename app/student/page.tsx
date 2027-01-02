@@ -1,6 +1,7 @@
 import { Briefcase, Calendar, CalendarDays, Inbox } from "lucide-react"
 import { getPortalSession } from "@/server/auth/session"
 import { listOwnApplications } from "@/server/services/applications"
+import { getOwnReadiness } from "@/server/services/alumni-campus"
 import { listAnnouncements, listPublicEvents } from "@/server/services/content"
 import { AnnouncementsPanel } from "@/ui/announcements-panel"
 import { EventCard } from "@/ui/event-card"
@@ -15,6 +16,15 @@ import { RoleShell } from "@/ui/role-shell"
 import { SectionCard } from "@/ui/section-card"
 import { StatCard } from "@/ui/stat-card"
 import { StatusBadge } from "@/ui/status-badge"
+
+const missingActionHref = (action: string) => {
+  if (action.includes("profile")) return "/student/profile"
+  if (action.includes("CV")) return "/cv"
+  if (action.includes("industrial")) return "/siwes"
+  if (action.includes("counselling")) return "/counselling"
+  if (action.includes("opportunity") || action.includes("Apply")) return "/opportunities"
+  return "/student/profile"
+}
 
 export default async function StudentHomePage() {
   const session = await getPortalSession()
@@ -32,12 +42,13 @@ export default async function StudentHomePage() {
     )
   }
 
-  const [applications, bookings, events, opportunities, recommendations] = await Promise.all([
+  const [applications, bookings, events, opportunities, recommendations, readiness] = await Promise.all([
     listOwnApplications(session.account),
     listOwnBookings(session.account),
     listPublicEvents(),
     listPublicOpportunities({ page: 1, pageSize: 1 }),
     listRecommendations(session.account),
+    getOwnReadiness(session.account).catch(() => null),
   ])
   const announcements = await listAnnouncements("student").catch(() => [])
 
@@ -57,6 +68,25 @@ export default async function StudentHomePage() {
             createdAt: item.createdAt.toISOString(),
           }))}
         />
+        {readiness ? (
+          <SectionCard title="Readiness score">
+            <p className="text-3xl font-semibold text-[var(--color-heading)]">{readiness.score}%</p>
+            <p className="type-help mt-1">{readiness.rules}</p>
+            {readiness.missingActions.length > 0 ? (
+              <ul className="mt-4 space-y-2">
+                {readiness.missingActions.map((action) => (
+                  <li key={action}>
+                    <Button href={missingActionHref(action)} variant="secondary">
+                      {action}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 type-help">You have completed the readiness checklist.</p>
+            )}
+          </SectionCard>
+        ) : null}
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
           <div className="space-y-8 lg:col-span-2">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -67,7 +97,12 @@ export default async function StudentHomePage() {
             </div>
             <SectionCard title="Recent Appointments" href="/counselling">
               {bookings.length === 0 ? (
-                <p className="type-help py-6 text-center">You haven&apos;t booked any counselling sessions yet.</p>
+                <>
+                  <p className="type-help py-6 text-center">You haven&apos;t booked any counselling sessions yet.</p>
+                  <div className="flex justify-center">
+                    <Button href="/counselling">Book a session</Button>
+                  </div>
+                </>
               ) : (
                 <div className="space-y-3">
                   {bookings.slice(0, 3).map((booking) => (
@@ -84,7 +119,12 @@ export default async function StudentHomePage() {
             </SectionCard>
             <SectionCard title="Recent Applications" href="/applications">
               {applications.length === 0 ? (
-                <p className="type-help py-6 text-center">You haven&apos;t applied for any jobs yet.</p>
+                <>
+                  <p className="type-help py-6 text-center">You haven&apos;t applied for any jobs yet.</p>
+                  <div className="flex justify-center">
+                    <Button href="/opportunities">Find jobs</Button>
+                  </div>
+                </>
               ) : (
                 <div className="space-y-3">
                   {applications.slice(0, 3).map((application) => (
@@ -101,7 +141,14 @@ export default async function StudentHomePage() {
             </SectionCard>
             <SectionCard title="Recommended Opportunities" href="/recommendations" action="Explore All">
               {recommendations.length === 0 ? (
-                <p className="type-help py-6 text-center">No active opportunities matching your profile right now.</p>
+                <>
+                  <p className="type-help py-6 text-center">No active opportunities matching your profile right now.</p>
+                  <div className="flex justify-center">
+                    <Button href="/student/profile" variant="secondary">
+                      Update profile
+                    </Button>
+                  </div>
+                </>
               ) : (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   {recommendations.slice(0, 4).map((row) => (
@@ -120,7 +167,12 @@ export default async function StudentHomePage() {
           </div>
           <SectionCard title="Upcoming events" href="/events">
             {events.upcoming.length === 0 ? (
-              <p className="type-help">No upcoming events scheduled.</p>
+              <>
+                <p className="type-help">No upcoming events scheduled.</p>
+                <Button href="/events" variant="secondary" className="mt-3">
+                  Browse events
+                </Button>
+              </>
             ) : (
               <ul className="space-y-3">
                 {events.upcoming.slice(0, 4).map((event) => (
