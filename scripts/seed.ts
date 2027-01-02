@@ -12,7 +12,9 @@ const OPPORTUNITY_CATEGORIES = [
   { name: "Employment", slug: "employment" },
   { name: "Internship", slug: "internship" },
   { name: "Graduate programme", slug: "graduate-programme" },
-  { name: "Trainee place", slug: "trainee-place" },
+  { name: "Trainee Placement", slug: "trainee-placement" },
+  { name: "Service Placement", slug: "service-placement" },
+  { name: "Scholarship", slug: "scholarship" },
 ]
 
 const run = async () => {

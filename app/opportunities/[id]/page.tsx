@@ -4,6 +4,7 @@ import { getPortalSession } from "@/server/auth/session"
 import { getPublicOpportunity } from "@/server/services/opportunities"
 import { listOpenSeasons } from "@/server/services/seasons"
 import { ApplyForm } from "@/ui/apply-form"
+import { listingTypeLabel } from "@/ui/listing-types"
 import { formatDate } from "@/ui/format"
 import { PublicShell } from "@/ui/public-shell"
 import { SaveJobButton } from "@/ui/save-job-button"
@@ -30,6 +31,13 @@ export default async function OpportunityDetailPage({
       : null
   return (
     <PublicShell banner={{ title: detail.listing.title, crumb: "Career Opportunities" }}>
+      {detail.listing.imageStatus === "ready" ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={`/api/opportunity-images/${detail.listing.id}/1600`} alt="" className="mb-4 max-h-80 w-full rounded-[var(--radius)] object-cover" />
+      ) : null}
+      <p className="inline-flex rounded-full bg-[var(--color-muted)] px-2 py-1 text-xs font-semibold">
+        {listingTypeLabel(detail.listing.listingType)}
+      </p>
       <p className="text-lg text-[var(--color-muted-foreground)]">
         {detail.organisation?.name ?? "Centre listing"} · {detail.listing.location}
       </p>

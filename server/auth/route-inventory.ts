@@ -22,6 +22,10 @@ const ACCESS: Record<string, RouteAccess> = {
   "api/opportunities": "public",
   "api/opportunities/[id]": "public",
   "api/events": "public",
+  "api/event-images/[id]/[size]": "public",
+  "api/opportunity-images/[id]/[size]": "public",
+  "api/admin/events/[id]/images": ["casec_admin", "system_admin"],
+  "api/opportunities/[id]/image": ["employer", "casec_admin", "system_admin"],
   "api/resources": "public",
   "api/resources/[id]/file": "public",
   "api/enquiries": "public",
@@ -150,7 +154,7 @@ export const buildRouteInventory = async (): Promise<RouteInventoryEntry[]> => {
       path: `/${file
         .replace("[id]", FAKE_ID)
         .replace("[accountId]", FAKE_ID)
-        .replace("[size]", "128")
+        .replace("[size]", "480")
         .replace("[...all]", "session")}`,
       methods: ["GET"],
       access,

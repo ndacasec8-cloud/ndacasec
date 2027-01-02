@@ -26,6 +26,7 @@ export const resetKernelTables = async () => {
       announcements,
       content_pages,
       resources,
+      event_images,
       events,
       readiness_scores,
       outcome_surveys,

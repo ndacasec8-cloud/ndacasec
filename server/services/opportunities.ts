@@ -19,6 +19,7 @@ import { assertEmployerCanPublish } from "@/server/services/employers"
 import type { PortalAccount } from "@/server/services/accounts"
 import { isCentreAdmin } from "@/server/auth/roles"
 import { isUuid } from "@/ui/query"
+import { isListingType } from "@/ui/listing-types"
 
 export type OpportunityInput = {
   categorySlug: string
@@ -87,6 +88,7 @@ export const createOpportunity = async (
   if (!centreOwned) {
     await assertEmployerCanPublish(actor)
   }
+  if (!isListingType(input.categorySlug)) throw new Error("Choose one of the six opportunity types")
   await assertCategory(input.categorySlug)
   const deadline = new Date(input.deadline)
   if (Number.isNaN(deadline.getTime()) || deadline.getTime() <= Date.now()) {
@@ -100,6 +102,7 @@ export const createOpportunity = async (
       createdBy: actor.id,
       centreOwned,
       categorySlug: input.categorySlug,
+      listingType: input.categorySlug,
       title: input.title,
       description: input.description,
       requirements: input.requirements,
@@ -141,6 +144,7 @@ export const updateOpportunity = async (
       throw new Error("Opportunity not found")
     }
   }
+  if (!isListingType(input.categorySlug)) throw new Error("Choose one of the six opportunity types")
   await assertCategory(input.categorySlug)
   const deadline = new Date(input.deadline)
   if (Number.isNaN(deadline.getTime()) || deadline.getTime() <= Date.now()) {
@@ -150,6 +154,7 @@ export const updateOpportunity = async (
     .update(opportunities)
     .set({
       categorySlug: input.categorySlug,
+      listingType: input.categorySlug,
       title: input.title,
       description: input.description,
       requirements: input.requirements,
@@ -331,8 +336,8 @@ export const listPublicOpportunities = async (input: {
   const page = Math.max(1, input.page ?? 1)
   const pageSize = Math.min(50, Math.max(1, input.pageSize ?? 10))
   const filters = [eq(opportunities.status, "approved"), gt(opportunities.deadline, new Date())]
-  if (input.category) filters.push(eq(opportunities.categorySlug, input.category))
-  if (input.type) filters.push(eq(opportunities.categorySlug, input.type))
+  if (input.category) filters.push(eq(opportunities.listingType, input.category))
+  if (input.type) filters.push(eq(opportunities.listingType, input.type))
   if (input.location) filters.push(ilike(opportunities.location, `%${input.location}%`))
   if (input.query) {
     filters.push(
@@ -354,6 +359,13 @@ export const listPublicOpportunities = async (input: {
       title: opportunities.title,
       location: opportunities.location,
       categorySlug: opportunities.categorySlug,
+      listingType: opportunities.listingType,
+      description: opportunities.description,
+      eligibility: opportunities.eligibility,
+      imageStatus: opportunities.imageStatus,
+      imageUpdatedAt: opportunities.imageUpdatedAt,
+      externalApplyUrl: opportunities.externalApplyUrl,
+      status: opportunities.status,
       deadline: opportunities.deadline,
       organisationId: opportunities.organisationId,
       organisationName: organisations.name,
@@ -458,7 +470,7 @@ export const searchAdminOpportunities = async (input: {
   const deadlineTo = input.deadlineTo ? new Date(input.deadlineTo) : null
   const where = and(
     input.status ? eq(opportunities.status, input.status) : undefined,
-    input.category ? eq(opportunities.categorySlug, input.category) : undefined,
+    input.category ? eq(opportunities.listingType, input.category) : undefined,
     input.employer ? ilike(organisations.name, employerTerm) : undefined,
     input.location ? ilike(opportunities.location, locationTerm) : undefined,
     deadlineFrom && !Number.isNaN(deadlineFrom.getTime()) ? sql`${opportunities.deadline} >= ${deadlineFrom}` : undefined,

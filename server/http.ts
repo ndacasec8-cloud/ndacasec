@@ -17,6 +17,10 @@ export const handleRouteError = (error: unknown) => {
     message === "Profile picture must be 5 MB or smaller" ||
     message === "Use a JPEG, PNG, WebP, or HEIC picture" ||
     message === "The picture could not be processed" ||
+    message === "Each image must be 5 MB or smaller" ||
+    message === "Use a JPEG, PNG, WebP, or HEIC image" ||
+    message === "An event can have at most 3 images" ||
+    message === "Event not found" ||
     message === "Profile not found" ||
     message === "Opportunity not found" ||
     message === "Organisation not found" ||

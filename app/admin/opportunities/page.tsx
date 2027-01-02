@@ -1,12 +1,13 @@
 import { Briefcase } from "lucide-react"
 import { requirePagePermission } from "@/server/auth/page-guards"
-import { listActiveOpportunityCategories, searchAdminOpportunities } from "@/server/services/opportunities"
+import { searchAdminOpportunities } from "@/server/services/opportunities"
 import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { Button } from "@/ui/button"
 import { EmptyState } from "@/ui/empty-state"
 import { FilterToolbar } from "@/ui/filter-toolbar"
 import { formatDate } from "@/ui/format"
 import { listingStatusLabel } from "@/ui/labels"
+import { LISTING_TYPES } from "@/ui/listing-types"
 import { Pagination } from "@/ui/pagination"
 import { PersonCell } from "@/ui/person-cell"
 import { buildHref, pageParam, pageSizeParam, textParam, type SearchParams } from "@/ui/query"
@@ -31,9 +32,8 @@ export default async function AdminOpportunitiesPage({ searchParams }: { searchP
     deadlineFrom: textParam(params, "deadlineFrom"),
     deadlineTo: textParam(params, "deadlineTo"),
   }
-  const [school, categories, result] = await Promise.all([
+  const [school, result] = await Promise.all([
     getLiveSchoolConfig(),
-    listActiveOpportunityCategories(),
     searchAdminOpportunities({ ...filters, page: pageParam(params), pageSize }),
   ])
   const filtered = Object.values(filters).some(Boolean)
@@ -70,7 +70,7 @@ export default async function AdminOpportunitiesPage({ searchParams }: { searchP
             label: "Type",
             type: "select",
             emptyLabel: "All",
-            options: categories.map((category) => ({ value: category.slug, label: category.name })),
+            options: LISTING_TYPES.map((item) => ({ value: item.value, label: item.label })),
           },
           { key: "employer", label: "Employer", type: "text", emptyLabel: "Any", placeholder: "Organisation name" },
           { key: "location", label: "Location", type: "text", emptyLabel: "Any", placeholder: "City or remote" },

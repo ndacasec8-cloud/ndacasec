@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation"
 import { getPublicEvent } from "@/server/services/content"
+import { listEventImages } from "@/server/services/media-images"
+import { EventGallery } from "@/ui/event-gallery"
 import { Button } from "@/ui/button"
 import { formatDateTime } from "@/ui/format"
 import { PublicShell } from "@/ui/public-shell"
@@ -11,6 +13,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
   const { id } = await params
   const event = await getPublicEvent(id)
   if (!event) notFound()
+  const images = (await listEventImages(event.id)).filter((row) => row.status === "ready")
   const end = event.endsAt ?? new Date(event.startsAt.getTime() + 60 * 60 * 1000)
   const ics = [
     "BEGIN:VCALENDAR",
@@ -25,6 +28,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
   ].join("\n")
   return (
     <PublicShell banner={{ title: event.title, crumb: "Events" }}>
+      <EventGallery images={images.map((row) => ({ id: row.id, alt: row.alt }))} />
       <StatusBadge status={event.status} />
       <p className="mt-4">{formatDateTime(event.startsAt)}{event.endsAt ? ` – ${formatDateTime(event.endsAt)}` : ""}</p>
       <p className="mt-2">{event.mode === "online" ? "Online" : "In person"} · {event.location}</p>

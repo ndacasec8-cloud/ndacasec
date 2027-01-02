@@ -28,6 +28,16 @@ export const handleJob = async (jobType: string, payload: JobPayload): Promise<v
     }
     return
   }
+  if (jobType === "process_event_image") {
+    const { processEventImage } = await import("@/server/services/media-images")
+    await processEventImage(String(payload.imageId ?? ""))
+    return
+  }
+  if (jobType === "process_opportunity_image") {
+    const { processOpportunityImage } = await import("@/server/services/media-images")
+    await processOpportunityImage(String(payload.opportunityId ?? ""))
+    return
+  }
   if (jobType === "process_avatar") {
     const { processAvatar } = await import("@/server/services/avatars")
     await processAvatar(String(payload.accountId ?? ""))

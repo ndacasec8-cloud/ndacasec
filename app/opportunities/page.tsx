@@ -1,5 +1,8 @@
 import { getLivePages } from "@/server/config/school"
-import { listActiveOpportunityCategories, listPublicOpportunities } from "@/server/services/opportunities"
+import { getPortalSession } from "@/server/auth/session"
+import { listOwnApplications } from "@/server/services/applications"
+import { listPublicOpportunities } from "@/server/services/opportunities"
+import { LISTING_TYPES } from "@/ui/listing-types"
 import { FilterToolbar } from "@/ui/filter-toolbar"
 import { formatDate } from "@/ui/format"
 import { JobCard } from "@/ui/job-card"
@@ -21,17 +24,21 @@ export default async function OpportunitiesPage({
     location: textParam(params, "location"),
     sort: textParam(params, "sort"),
   }
-  const [result, categories] = await Promise.all([
+  const session = await getPortalSession()
+  const [result, applications] = await Promise.all([
     listPublicOpportunities({
       query: filters.query,
-      category: filters.category,
+      category: filters.type || filters.category,
       type: filters.type,
       location: filters.location,
       sort: filters.sort === "newest" ? "newest" : "deadline",
       page: pageParam(params),
     }),
-    listActiveOpportunityCategories().catch(() => []),
+    session && (session.account.role === "student" || session.account.role === "alumni")
+      ? listOwnApplications(session.account).catch(() => [])
+      : Promise.resolve([]),
   ])
+  const applied = new Set(applications.map((row) => row.opportunityId))
   return (
     <PublicShell banner={pages.banners.opportunities}>
       <FilterToolbar
@@ -46,14 +53,7 @@ export default async function OpportunitiesPage({
             label: "Type",
             type: "select",
             emptyLabel: "All types",
-            options: categories.map((category) => ({ value: category.slug, label: category.name })),
-          },
-          {
-            key: "category",
-            label: "Category",
-            type: "select",
-            emptyLabel: "All categories",
-            options: categories.map((category) => ({ value: category.slug, label: category.name })),
+            options: LISTING_TYPES.map((item) => ({ value: item.value, label: item.label })),
           },
           { key: "location", label: "Location", type: "text", emptyLabel: "Any", placeholder: "Location" },
           {
@@ -77,13 +77,19 @@ export default async function OpportunitiesPage({
           result.rows.map((row) => (
             <JobCard
               key={row.id}
+              id={row.id}
               href={`/opportunities/${row.id}`}
               title={row.title}
               organisation={row.organisationName ?? "Centre listing"}
               location={row.location}
               deadline={formatDate(row.deadline)}
-              type={row.categorySlug}
-              salaryText={row.salaryText}
+              type={row.listingType}
+              description={row.description}
+              eligibility={row.eligibility as Record<string, unknown>}
+              imageReady={row.imageStatus === "ready"}
+              signedIn={Boolean(session)}
+              applied={applied.has(row.id)}
+              externalApplyUrl={row.externalApplyUrl}
             />
           ))
         )}

@@ -10,6 +10,7 @@ export const EventCard = ({
   organiser,
   recordingUrl,
   past = false,
+  coverImageId,
 }: {
   id: string
   title: string
@@ -18,8 +19,18 @@ export const EventCard = ({
   organiser?: string
   recordingUrl?: string | null
   past?: boolean
+  coverImageId?: string | null
 }) => (
-  <article className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm">
+  <article className="overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] shadow-sm">
+    {coverImageId ? (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={`/api/event-images/${coverImageId}/480`} alt="" loading="lazy" className="h-40 w-full object-cover" />
+    ) : (
+      <div className="flex h-24 items-center justify-center bg-[var(--color-muted)] text-sm text-[var(--color-muted-foreground)]">
+        Event
+      </div>
+    )}
+    <div className="p-6">
     <h3 className="text-xl font-bold">
       <Link href={`/events/${id}`} className="hover:underline">
         {title}
@@ -41,5 +52,6 @@ export const EventCard = ({
         Watch recording
       </a>
     ) : null}
+    </div>
   </article>
 )

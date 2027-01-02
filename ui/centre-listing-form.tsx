@@ -6,6 +6,7 @@ import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { Field, Input, Select, Textarea } from "@/ui/field"
 import { EligibilityFields } from "@/ui/eligibility-fields"
+import { OpportunityImageField } from "@/ui/opportunity-image-field"
 import type { FacultyConfig } from "@/school/campus"
 
 const QUESTION_TYPES = [
@@ -161,6 +162,7 @@ export const CentreListingForm = ({
     <form className="grid max-w-2xl gap-4" onSubmit={(event) => void submit(event)}>
       {error ? <Alert tone="error">{error}</Alert> : null}
       {saved ? <Alert tone="success">{saved}</Alert> : null}
+      {initial?.id ? <OpportunityImageField opportunityId={initial.id} /> : <p className="type-help">Publish the listing first, then add an image on the opportunity page.</p>}
       <Field id="title" label="Title" required>
         <Input id="title" name="title" required aria-required="true" defaultValue={initial?.title ?? ""} />
       </Field>
@@ -172,9 +174,12 @@ export const CentreListingForm = ({
           required
           aria-required="true"
         >
-          {categories.map((category) => (
-            <option key={category.slug} value={category.slug}>{category.name}</option>
-          ))}
+          <option value="employment">Employment</option>
+          <option value="graduate-programme">Graduate Programme</option>
+          <option value="internship">Internship</option>
+          <option value="trainee-placement">Trainee Placement</option>
+          <option value="service-placement">Service Placement</option>
+          <option value="scholarship">Scholarship</option>
         </Select>
       </Field>
       <Field id="description" label="Description" required>

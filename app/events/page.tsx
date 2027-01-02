@@ -1,5 +1,6 @@
 import { getPortalSession } from "@/server/auth/session"
 import { listAnnouncements, listPublicEvents } from "@/server/services/content"
+import { coverImagesForEvents } from "@/server/services/media-images"
 import { AnnouncementsPanel } from "@/ui/announcements-panel"
 import { EventCard } from "@/ui/event-card"
 import { PublicShell } from "@/ui/public-shell"
@@ -27,6 +28,7 @@ export default async function EventsPage({
   }
   const session = await getPortalSession()
   const announcements = await listAnnouncements(session ? session.account.role : "public")
+  const covers = await coverImagesForEvents([...upcoming, ...past].map((event) => event.id))
   const categories = [...new Set([...upcoming, ...past].map((event) => event.categorySlug).filter(Boolean))] as string[]
   const match = (slug: string | null) => !params.category || slug === params.category
   return (
@@ -80,6 +82,7 @@ export default async function EventsPage({
                   startsAt={event.startsAt}
                   location={event.location}
                   organiser={event.organiser}
+                  coverImageId={covers.get(event.id)}
                 />
               ))
           )}
@@ -104,6 +107,7 @@ export default async function EventsPage({
                   location={event.location}
                   organiser={event.organiser}
                   recordingUrl={event.recordingUrl}
+                  coverImageId={covers.get(event.id)}
                   past
                 />
               ))

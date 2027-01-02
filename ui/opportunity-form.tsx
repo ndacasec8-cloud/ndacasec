@@ -5,6 +5,7 @@ import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { Field, Input, Select, Textarea } from "@/ui/field"
 import { EligibilityFields } from "@/ui/eligibility-fields"
+import { OpportunityImageField } from "@/ui/opportunity-image-field"
 import type { FacultyConfig } from "@/school/campus"
 
 const QUESTION_TYPES = [
@@ -73,6 +74,7 @@ export const OpportunityForm = ({
 }) => {
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
+  const [savedId, setSavedId] = useState(initial?.id ?? "")
   const [questions, setQuestions] = useState<QuestionDraft[]>(
     (initial?.questions ?? []).map((question) => ({
       prompt: question.prompt,
@@ -163,7 +165,8 @@ export const OpportunityForm = ({
       setError(submittedBody.error ?? "Listing could not be submitted")
       return
     }
-    setMessage(`Listing submitted. Status: ${submittedBody.status ?? "pending review"}.`)
+    setSavedId(body.id)
+    setMessage(`Listing submitted. Status: ${submittedBody.status ?? "pending review"}. You can add an image below.`)
   }
 
   if (disabledReason) {
@@ -172,6 +175,7 @@ export const OpportunityForm = ({
 
   return (
     <form className="mt-6 grid max-w-2xl gap-4" onSubmit={(event) => void submit(event)}>
+      {savedId ? <OpportunityImageField opportunityId={savedId} /> : <p className="type-help">Save the listing first, then add an image.</p>}
       {message ? <Alert tone="success">{message}</Alert> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
       <Field id="title" label="Title" required>
@@ -186,9 +190,11 @@ export const OpportunityForm = ({
           aria-required="true"
         >
           <option value="employment">Employment</option>
+          <option value="graduate-programme">Graduate Programme</option>
           <option value="internship">Internship</option>
-          <option value="graduate-programme">Graduate programme</option>
-          <option value="trainee-place">Trainee place</option>
+          <option value="trainee-placement">Trainee Placement</option>
+          <option value="service-placement">Service Placement</option>
+          <option value="scholarship">Scholarship</option>
         </Select>
       </Field>
       <Field id="description" label="Description" required>

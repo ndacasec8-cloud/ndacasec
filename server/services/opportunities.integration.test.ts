@@ -255,15 +255,15 @@ describe("P4 employers and opportunities", () => {
       fullName: "Admin",
       role: "casec_admin",
     })
-    const created = await manageCategories.add("Internship", "internship", admin)
+    const created = await manageCategories.add("Campus internship", "campus-internship", admin)
     const renamed = await manageCategories.update({ id: created.id, name: "Student internship", actor: admin })
     expect(renamed.name).toBe("Student internship")
     await manageCategories.update({ id: created.id, active: false, actor: admin })
     const active = await listActiveOpportunityCategories()
-    expect(active.find((row) => row.slug === "internship")).toBeUndefined()
+    expect(active.find((row) => row.slug === "campus-internship")).toBeUndefined()
     const { account } = await makeEmployer("cat-emp@example.edu", true)
-    await expect(createOpportunity(account, { ...listingInput, categorySlug: "internship" })).rejects.toThrow(
-      "Category is not in the school list",
+    await expect(createOpportunity(account, { ...listingInput, categorySlug: "campus-internship" })).rejects.toThrow(
+      "Choose one of the six opportunity types",
     )
   })
 })

@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { Field, Input, Select, Textarea } from "@/ui/field"
+import { EventImageManager } from "@/ui/event-image-manager"
 import { FileUpload } from "@/ui/file-upload"
 import { StatusBadge } from "@/ui/status-badge"
 import { Table } from "@/ui/table"
@@ -212,9 +213,9 @@ export const AdminContentManager = ({
     setEvents((current) =>
       evId ? current.map((item) => (item.id === body.id ? { ...item, ...body } : item)) : [body, ...current],
     )
-    resetEventForm()
+    setEvId(body.id)
     setFieldErrors({})
-    setMessage(evId ? "Event saved." : "Event published.")
+    setMessage(evId ? "Event saved. You can add images below." : "Event published. You can add images below.")
   }
 
   const updateEventStatus = async (row: EventRow, status: "published" | "cancelled" | "archived") => {
@@ -552,6 +553,7 @@ export const AdminContentManager = ({
             <Field id="ev-desc" label="Description" required error={fieldErrors.evDesc}>
               <Textarea id="ev-desc" value={evDesc} required onChange={(e) => setEvDesc(e.target.value)} />
             </Field>
+            {evId ? <EventImageManager eventId={evId} /> : <p className="type-help">Save the event first, then add up to 3 images.</p>}
             <div className="flex flex-wrap gap-2">
               <Button type="button" onClick={() => void saveEvent()}>
                 {evId ? "Save event" : "Publish event"}

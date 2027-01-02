@@ -460,6 +460,10 @@ export const opportunities = pgTable(
       .references(() => accounts.id),
     centreOwned: boolean("centre_owned").notNull().default(false),
     categorySlug: text("category_slug").notNull(),
+    listingType: text("listing_type").notNull().default("employment"),
+    imageStatus: text("image_status").notNull().default("none"),
+    imageUpdatedAt: timestamp("image_updated_at", { withTimezone: true }),
+    externalApplyUrl: text("external_apply_url"),
     title: text("title").notNull(),
     description: text("description").notNull(),
     requirements: text("requirements").notNull(),
@@ -1050,6 +1054,21 @@ export const resources = pgTable(
   (table) => [index("resources_status_idx").on(table.status, table.createdAt)],
 )
 
+export const eventImages = pgTable(
+  "event_images",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    position: integer("position").notNull().default(0),
+    alt: text("alt"),
+    status: text("status").notNull().default("processing"),
+    ...timestamps,
+  },
+  (table) => [index("event_images_event_idx").on(table.eventId, table.position)],
+)
+
 export const contentPages = pgTable("content_pages", {
   id: uuid("id").primaryKey().defaultRandom(),
   slug: text("slug").notNull().unique(),
@@ -1313,6 +1332,7 @@ export const schema = {
   outcomeSurveys,
   readinessScores,
   events,
+  eventImages,
   resources,
   contentPages,
   announcements,

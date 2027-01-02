@@ -1,7 +1,7 @@
 "use client"
 
 import { useId, useState, type DragEvent } from "react"
-import { FileUp, Upload } from "lucide-react"
+import { FileUp, Image as ImageIcon, Upload } from "lucide-react"
 import { Button } from "@/ui/button"
 
 const defaultMaxBytes = (accept: string) => {
@@ -34,6 +34,7 @@ export const FileUpload = ({
   onRemove,
   onFileChange,
   showEmptyHint = true,
+  icon = "file",
 }: {
   id: string
   name?: string
@@ -46,6 +47,7 @@ export const FileUpload = ({
   onRemove?: () => void
   onFileChange?: (file: File | null) => void
   showEmptyHint?: boolean
+  icon?: "file" | "image"
 }) => {
   const hintId = useId()
   const [fileName, setFileName] = useState("")
@@ -81,7 +83,11 @@ export const FileUpload = ({
           dragging ? "border-[var(--color-primary)] bg-[var(--color-muted)]" : "border-[var(--color-border)] bg-[var(--color-background)]"
         }`}
       >
-        <FileUp size={20} className="text-[var(--color-primary)]" aria-hidden="true" />
+        {icon === "image" ? (
+          <ImageIcon size={20} className="text-[var(--color-primary)]" aria-hidden="true" />
+        ) : (
+          <FileUp size={20} className="text-[var(--color-primary)]" aria-hidden="true" />
+        )}
         <span className="text-sm font-medium text-[var(--color-heading)]">Drop a file here, or choose a file</span>
         <span id={hintId} className="type-help">
           {guidanceFor(accept, limit)}
