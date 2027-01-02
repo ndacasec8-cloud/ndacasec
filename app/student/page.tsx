@@ -155,6 +155,9 @@ export default async function StudentHomePage() {
                   {recommendations.slice(0, 4).map((row) => (
                     <JobCard
                       key={row.opportunityId}
+                      id={row.opportunityId}
+                      signedIn
+                      applied={applications.some((a) => a.opportunityId === row.opportunityId)}
                       href={`/opportunities/${row.opportunityId}`}
                       title={row.title}
                       organisation="Recommended"

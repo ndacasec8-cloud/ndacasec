@@ -1,6 +1,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { BookOpen, Briefcase, CalendarDays, CheckCircle, FileText, MessageSquare, Monitor, Users } from "lucide-react"
+import { getPortalSession } from "@/server/auth/session"
 import { getLiveHomeContent } from "@/server/config/school"
 import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { listAnnouncements, listPublicEvents } from "@/server/services/content"
@@ -25,6 +26,7 @@ const featureIcons = {
 } as const
 
 export default async function HomePage() {
+  const session = await getPortalSession().catch(() => null)
   const school = await getLiveSchoolConfig()
   const home = await getLiveHomeContent()
   const hidden = new Set(home.hiddenSections)
@@ -156,11 +158,18 @@ export default async function HomePage() {
               opportunities.rows.map((row) => (
                 <JobCard
                   key={row.id}
+                  id={row.id}
                   href={`/opportunities/${row.id}`}
                   title={row.title}
                   organisation={row.organisationName ?? "Centre listing"}
                   location={row.location}
                   deadline={formatDate(row.deadline)}
+                  type={row.listingType}
+                  description={row.description}
+                  eligibility={row.eligibility as Record<string, unknown>}
+                  imageReady={row.imageStatus === "ready"}
+                  signedIn={Boolean(session)}
+                  externalApplyUrl={row.externalApplyUrl}
                 />
               ))
             )}
