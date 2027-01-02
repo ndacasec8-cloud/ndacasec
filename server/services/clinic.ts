@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm"
+import { and, desc, eq, ilike, or } from "drizzle-orm"
 import { getDb } from "@/server/db/client"
 import { accounts, cvClinicCases, cvClinicEvents, cvs, documents } from "@/server/db/schema"
 import { writeAudit } from "@/server/services/audit"
@@ -93,10 +93,14 @@ export const listOwnClinicCases = async (account: PortalAccount) => {
     .orderBy(desc(cvClinicCases.createdAt))
 }
 
-export const listClinicQueue = async (actor: PortalAccount) => {
+export const listClinicQueue = async (
+  actor: PortalAccount,
+  input: { query?: string; status?: string } = {},
+) => {
   await requireModule("cvClinic")
   assertReviewer(actor)
   const db = getDb()
+  const term = input.query?.trim() ? `%${input.query.trim()}%` : null
   const rows = await db
     .select({
       id: cvClinicCases.id,
@@ -111,6 +115,12 @@ export const listClinicQueue = async (actor: PortalAccount) => {
     .from(cvClinicCases)
     .innerJoin(accounts, eq(accounts.id, cvClinicCases.accountId))
     .leftJoin(cvs, eq(cvs.id, cvClinicCases.cvId))
+    .where(
+      and(
+        input.status ? eq(cvClinicCases.status, input.status) : undefined,
+        term ? or(ilike(accounts.fullName, term), ilike(accounts.email, term), ilike(cvClinicCases.note, term)) : undefined,
+      ),
+    )
     .orderBy(desc(cvClinicCases.createdAt))
   return rows.map((row) => ({
     ...row,

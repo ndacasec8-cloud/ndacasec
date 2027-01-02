@@ -1,12 +1,21 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { listAdminSeasons, listApprovedSeasonEmployers } from "@/server/services/seasons"
 import { AdminSeasonsManager } from "@/ui/admin-seasons-manager"
+import { FilterToolbar } from "@/ui/filter-toolbar"
+import { textParam, type SearchParams } from "@/ui/query"
 import { RoleShell } from "@/ui/role-shell"
 
-export default async function AdminSeasonsPage() {
+const PATH = "/admin/seasons"
+
+export default async function AdminSeasonsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const session = await requirePagePermission("opportunities.manage")
+  const params = await searchParams
+  const filters = {
+    query: textParam(params, "query"),
+    status: textParam(params, "status"),
+  }
   const [rows, employers] = await Promise.all([
-    listAdminSeasons(session.account),
+    listAdminSeasons(session.account, filters),
     listApprovedSeasonEmployers(session.account),
   ])
   return (
@@ -14,6 +23,26 @@ export default async function AdminSeasonsPage() {
       title="Graduate-trainee seasons"
       description="Graduate-trainee seasons and the employers and opportunities attached to each one."
     >
+      <FilterToolbar
+        path={PATH}
+        searchPlaceholder="Search seasons..."
+        values={filters}
+        resultCount={rows.length}
+        resultLabel="seasons"
+        fields={[
+          {
+            key: "status",
+            label: "Status",
+            type: "select",
+            emptyLabel: "All statuses",
+            options: [
+              { value: "draft", label: "Draft" },
+              { value: "open", label: "Open" },
+              { value: "closed", label: "Closed" },
+            ],
+          },
+        ]}
+      />
       <AdminSeasonsManager
         employers={employers}
         initialRows={rows.map((row) => ({

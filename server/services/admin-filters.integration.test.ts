@@ -157,6 +157,28 @@ describe("admin filtered queries", () => {
     expect(apps.total).toBe(0)
   })
 
+  it("filters mentoring reports, seasons, clinic queue and bookings", async () => {
+    const admin = await createPortalUser({
+      email: "filter-more-admin@example.edu",
+      password: PASSWORD,
+      fullName: "Admin",
+      role: "casec_admin",
+      emailVerified: true,
+    })
+    const { listMentoringReports } = await import("@/server/services/alumni-campus")
+    const { listAdminSeasons } = await import("@/server/services/seasons")
+    const { listClinicQueue } = await import("@/server/services/clinic")
+    const { listStaffBookings } = await import("@/server/services/counselling")
+    const reports = await listMentoringReports(admin, { status: "open", query: "none" })
+    expect(Array.isArray(reports)).toBe(true)
+    const seasons = await listAdminSeasons(admin, { status: "open", query: "none" })
+    expect(Array.isArray(seasons)).toBe(true)
+    const clinic = await listClinicQueue(admin, { status: "submitted", query: "none" })
+    expect(Array.isArray(clinic)).toBe(true)
+    const bookings = await listStaffBookings(admin, { status: "pending", query: "none" })
+    expect(Array.isArray(bookings)).toBe(true)
+  })
+
   it("filters student profiles and SIWES by department", async () => {
     const student = await createPortalUser({
       email: "filter-siwes-student@example.edu",

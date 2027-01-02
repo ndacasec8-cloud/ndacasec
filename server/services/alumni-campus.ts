@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm"
+import { and, desc, eq, ilike, or } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { getDb } from "@/server/db/client"
 import {
@@ -200,11 +200,15 @@ export const listDirectoryForStaff = async (actor: PortalAccount) => {
     .orderBy(accounts.fullName)
 }
 
-export const listMentoringReports = async (actor: PortalAccount) => {
+export const listMentoringReports = async (
+  actor: PortalAccount,
+  input: { query?: string; status?: string } = {},
+) => {
   await requireModule("alumni")
   if (!isCentreAdmin(actor.role)) throw new Error("Mentoring report not found")
   const db = getDb()
   const reported = alias(accounts, "reported_account")
+  const term = input.query?.trim() ? `%${input.query.trim()}%` : null
   return db
     .select({
       id: mentoringReports.id,
@@ -220,6 +224,19 @@ export const listMentoringReports = async (actor: PortalAccount) => {
     .from(mentoringReports)
     .innerJoin(accounts, eq(accounts.id, mentoringReports.reporterAccountId))
     .leftJoin(reported, eq(reported.id, mentoringReports.directoryAccountId))
+    .where(
+      and(
+        input.status ? eq(mentoringReports.status, input.status) : undefined,
+        term
+          ? or(
+              ilike(mentoringReports.reason, term),
+              ilike(accounts.fullName, term),
+              ilike(accounts.email, term),
+              ilike(reported.fullName, term),
+            )
+          : undefined,
+      ),
+    )
     .orderBy(desc(mentoringReports.createdAt))
 }
 

@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm"
+import { and, desc, eq, ilike } from "drizzle-orm"
 import { getDb } from "@/server/db/client"
 import {
   applications,
@@ -130,11 +130,24 @@ export const listOpenSeasons = async (account: PortalAccount) => {
   })
 }
 
-export const listAdminSeasons = async (account: PortalAccount) => {
+export const listAdminSeasons = async (
+  account: PortalAccount,
+  input: { query?: string; status?: string } = {},
+) => {
   await requireModule("traineeSeasons")
   if (!isCentreAdmin(account.role)) throw new Error("Season not found")
   const db = getDb()
-  return db.select().from(traineeSeasons).orderBy(desc(traineeSeasons.createdAt))
+  const term = input.query?.trim() ? `%${input.query.trim()}%` : null
+  return db
+    .select()
+    .from(traineeSeasons)
+    .where(
+      and(
+        input.status ? eq(traineeSeasons.status, input.status) : undefined,
+        term ? ilike(traineeSeasons.name, term) : undefined,
+      ),
+    )
+    .orderBy(desc(traineeSeasons.createdAt))
 }
 
 export const listApprovedSeasonEmployers = async (account: PortalAccount) => {
