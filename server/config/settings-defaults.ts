@@ -1,6 +1,6 @@
 import { schoolConfig } from "@/school/school.config"
 
-export type SettingValue = string | number | boolean | string[] | Record<string, boolean>
+export type SettingValue = string | number | boolean | string[] | Record<string, boolean> | Record<string, string>
 
 export const SETTING_KEYS = [
   "studentVerificationRequired",
@@ -35,6 +35,8 @@ export const SETTING_KEYS = [
   "outcomeSurveyWindowDays",
   "studentDocumentPack",
   "graduateDocumentPack",
+  "retentionDays",
+  "applicationStatusLabels",
 ] as const
 
 export type SettingKey = (typeof SETTING_KEYS)[number]
@@ -72,6 +74,8 @@ export const DEFAULT_SETTINGS: Record<SettingKey, SettingValue> = {
   outcomeSurveyWindowDays: 60,
   studentDocumentPack: ["passport_photo", "cv", "student_id"],
   graduateDocumentPack: ["passport_photo", "cv", "graduation_proof"],
+  retentionDays: 1825,
+  applicationStatusLabels: {},
 }
 
 export const MODULE_SETTING_KEYS = {

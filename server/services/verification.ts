@@ -271,8 +271,20 @@ export const attachEvidence = async (account: PortalAccount, documentId: string)
 export const listPendingCases = async () => {
   const db = getDb()
   return db
-    .select()
+    .select({
+      id: verificationCases.id,
+      accountId: verificationCases.accountId,
+      kind: verificationCases.kind,
+      status: verificationCases.status,
+      evidenceDocumentId: verificationCases.evidenceDocumentId,
+      reason: verificationCases.reason,
+      createdAt: verificationCases.createdAt,
+      fullName: accounts.fullName,
+      email: accounts.email,
+      matricNumber: accounts.matricNumber,
+    })
     .from(verificationCases)
+    .leftJoin(accounts, eq(verificationCases.accountId, accounts.id))
     .where(eq(verificationCases.status, "pending"))
     .orderBy(desc(verificationCases.createdAt))
 }
@@ -444,5 +456,17 @@ export const canUseGatedFunctions = (account: PortalAccount): boolean =>
 
 export const listImportHistory = async () => {
   const db = getDb()
-  return db.select().from(importJobs).orderBy(desc(importJobs.createdAt)).limit(50)
+  return db
+    .select({
+      id: importJobs.id,
+      kind: importJobs.kind,
+      acceptedCount: importJobs.acceptedCount,
+      rejectedCount: importJobs.rejectedCount,
+      createdAt: importJobs.createdAt,
+      importedBy: accounts.fullName,
+    })
+    .from(importJobs)
+    .leftJoin(accounts, eq(importJobs.actorAccountId, accounts.id))
+    .orderBy(desc(importJobs.createdAt))
+    .limit(50)
 }

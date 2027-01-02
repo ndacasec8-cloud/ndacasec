@@ -1,6 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import Link from "next/link"
+import { useState, type ReactNode } from "react"
+import { Briefcase, Clock, Layers, ShieldCheck, Users } from "lucide-react"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { Field, Input, Select } from "@/ui/field"
@@ -10,29 +12,129 @@ type SettingsFormProps = {
   settings: Record<string, unknown>
 }
 
-const BOOLEAN_SETTINGS = [
-  ["studentVerificationRequired", "Student verification required"],
-  ["publicEmployerSelfRegistration", "Public employer self-registration"],
-  ["profileRequiredBeforeApply", "Profile required before apply"],
-  ["applicationWithdrawalAllowed", "Application withdrawal allowed"],
-  ["deadlineExceptionEnabled", "Deadline exception enabled"],
-  ["alumniDirectoryOptIn", "Alumni directory opt-in"],
-  ["mentoringEnabled", "Mentoring enabled"],
-  ["siwesModule", "Industrial training module"],
-  ["traineeSeasonsModule", "Trainee seasons module"],
-  ["cvClinicModule", "CV clinic module"],
-  ["outcomesModule", "Outcomes module"],
-  ["readinessScores", "Readiness scores"],
-  ["counsellingModule", "Counselling module"],
-  ["eventsModule", "Events module"],
-  ["resourcesModule", "Resources module"],
-  ["alumniModule", "Alumni module"],
-  ["alumniCounsellingEnabled", "Alumni counselling"],
-  ["employerTeamsEnabled", "Employer organisation teams"],
-  ["guestCounsellingEnabled", "Guest counselling booking"],
-  ["applicationDraftsEnabled", "Application drafts"],
-  ["bookingAutoConfirm", "Booking auto-confirm"],
-] as const
+type SettingItem = {
+  key: string
+  label: string
+  description: string
+}
+
+const SETTING_GROUPS: {
+  title: string
+  icon: ReactNode
+  note?: ReactNode
+  items: SettingItem[]
+}[] = [
+  {
+    title: "Verification & Onboarding",
+    icon: <ShieldCheck size={18} className="text-[var(--color-primary)]" aria-hidden="true" />,
+    items: [
+      {
+        key: "studentVerificationRequired",
+        label: "Student verification required",
+        description: "Match registering students against the imported matric list; unmatched accounts wait for staff review.",
+      },
+      {
+        key: "publicEmployerSelfRegistration",
+        label: "Public employer self-registration",
+        description: "Allow employers to start registration from the public site before submitting CAC documents.",
+      },
+      {
+        key: "profileRequiredBeforeApply",
+        label: "Profile required before applying",
+        description: "Block job applications until required student or alumni profile fields are complete.",
+      },
+    ],
+  },
+  {
+    title: "Opportunities & Applications",
+    icon: <Briefcase size={18} className="text-[var(--color-primary)]" aria-hidden="true" />,
+    items: [
+      {
+        key: "applicationWithdrawalAllowed",
+        label: "Allow application withdrawal",
+        description: "Let applicants withdraw active applications before final selection.",
+      },
+      {
+        key: "deadlineExceptionEnabled",
+        label: "Allow deadline exceptions",
+        description: "Permit centre administrators to grant named deadline extensions on closed listings.",
+      },
+      {
+        key: "applicationDraftsEnabled",
+        label: "Save application drafts",
+        description: "Allow applicants to save incomplete applications before submitting.",
+      },
+    ],
+  },
+  {
+    title: "Counselling, Alumni & Teams",
+    icon: <Users size={18} className="text-[var(--color-primary)]" aria-hidden="true" />,
+    items: [
+      {
+        key: "bookingAutoConfirm",
+        label: "Auto-confirm counselling bookings",
+        description: "Automatically confirm open slot bookings without waiting for counsellor approval.",
+      },
+      {
+        key: "alumniCounsellingEnabled",
+        label: "Alumni counselling",
+        description: "Allow alumni accounts to book career counselling appointments.",
+      },
+      {
+        key: "guestCounsellingEnabled",
+        label: "Guest counselling booking",
+        description: "Allow unauthenticated visitors to request an initial counselling slot.",
+      },
+      {
+        key: "alumniDirectoryOptIn",
+        label: "Alumni directory opt-in",
+        description: "Let graduates choose whether their profile appears in Alumni Connect.",
+      },
+      {
+        key: "mentoringEnabled",
+        label: "Alumni mentoring",
+        description: "Allow approved alumni to offer mentoring slots to current students.",
+      },
+      {
+        key: "employerTeamsEnabled",
+        label: "Employer organisation teams",
+        description: "Allow approved employers to add extra recruiter accounts under their organisation.",
+      },
+    ],
+  },
+  {
+    title: "Active Modules",
+    icon: <Layers size={18} className="text-[var(--color-primary)]" aria-hidden="true" />,
+    note: (
+      <p className="mb-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900">
+        Both these switches and{" "}
+        <Link href="/system/customiser" className="font-semibold underline">
+          School Customiser → Campus
+        </Link>{" "}
+        must be enabled for a module to appear in navigation and dashboards.
+      </p>
+    ),
+    items: [
+      { key: "eventsModule", label: "Events", description: "Publish career fairs, workshops, and seminars." },
+      { key: "resourcesModule", label: "Career resources", description: "Share guides, handouts, and career videos." },
+      { key: "counsellingModule", label: "Counselling", description: "Appointments, case notes, and at-risk tracking." },
+      { key: "alumniModule", label: "Alumni network", description: "Alumni directory, mentoring, and graduate outcomes." },
+      { key: "siwesModule", label: "Industrial training (SIWES)", description: "Placement requests, logbooks, mid-point checks, and evaluations." },
+      { key: "traineeSeasonsModule", label: "Graduate-trainee seasons", description: "Time-bounded seasonal recruitment windows." },
+      { key: "cvClinicModule", label: "CV clinic", description: "Staff CV review and revision workflow." },
+      { key: "outcomesModule", label: "Graduate outcomes", description: "6-month and 12-month graduate destination surveys." },
+      { key: "readinessScores", label: "Readiness scores", description: "Department and student employability readiness indicators." },
+    ],
+  },
+]
+
+const LABEL_MAP: Record<string, string> = {
+  opportunityApprovalMode: "Opportunity approval mode",
+  sessionIdleMinutes: "Session idle timeout (minutes)",
+  sessionAbsoluteHours: "Session maximum lifetime (hours)",
+  retentionDays: "Data retention period (days)",
+  ...Object.fromEntries(SETTING_GROUPS.flatMap((g) => g.items.map((i) => [i.key, i.label]))),
+}
 
 export const SettingsForm = ({ settings }: SettingsFormProps) => {
   const [values, setValues] = useState(settings)
@@ -56,49 +158,97 @@ export const SettingsForm = ({ settings }: SettingsFormProps) => {
       return
     }
     setValues((current) => ({ ...current, [key]: body.value }))
-    setMessage(`Saved ${key}.`)
+    const friendly = LABEL_MAP[key] ?? key
+    const displayValue =
+      typeof body.value === "boolean" ? (body.value ? "turned on" : "turned off") : String(body.value)
+    setMessage(`Saved "${friendly}" (${displayValue}).`)
   }
 
   return (
     <div className="space-y-6">
       {message ? <Alert tone="success">{message}</Alert> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
-      <Field id="opportunityApprovalMode" label="Opportunity approval mode">
-        <Select
+
+      <section className="rounded-xl border border-gray-200 bg-white p-5">
+        <div className="mb-3 flex items-center gap-2">
+          <Briefcase size={18} className="text-[var(--color-primary)]" aria-hidden="true" />
+          <h2 className="text-base font-semibold text-gray-900">Listing Approval Workflow</h2>
+        </div>
+        <Field
           id="opportunityApprovalMode"
-          value={String(values.opportunityApprovalMode ?? "school_review")}
-          onChange={(event) => save("opportunityApprovalMode", event.target.value)}
+          label="Opportunity approval mode"
+          hint="Choose whether verified employers publish immediately or wait for centre review."
         >
-          <option value="school_review">School review</option>
-          <option value="auto_approve">Auto approve</option>
-        </Select>
-      </Field>
-      {BOOLEAN_SETTINGS.map(([key, label]) => (
-        <label key={key} className="flex min-h-11 items-center gap-3">
-          <input
-            type="checkbox"
-            checked={Boolean(values[key])}
-            onChange={(event) => save(key, event.target.checked)}
-          />
-          <span>{label}</span>
-        </label>
+          <Select
+            id="opportunityApprovalMode"
+            value={String(values.opportunityApprovalMode ?? "school_review")}
+            onChange={(event) => void save("opportunityApprovalMode", event.target.value)}
+          >
+            <option value="school_review">School review (Centre approves before publishing)</option>
+            <option value="auto_approve">Auto approve (verified employers publish immediately)</option>
+          </Select>
+        </Field>
+      </section>
+
+      {SETTING_GROUPS.map((group) => (
+        <section key={group.title} className="rounded-xl border border-gray-200 bg-white p-5">
+          <div className="mb-3 flex items-center gap-2">
+            {group.icon}
+            <h2 className="text-base font-semibold text-gray-900">{group.title}</h2>
+          </div>
+          {group.note}
+          <div className="divide-y divide-gray-100">
+            {group.items.map((item) => (
+              <label key={item.key} className="flex cursor-pointer items-start gap-3 py-3">
+                <input
+                  type="checkbox"
+                  className="mt-1 h-4 w-4"
+                  checked={Boolean(values[item.key])}
+                  onChange={(event) => void save(item.key, event.target.checked)}
+                />
+                <span>
+                  <span className="block text-sm font-medium text-gray-900">{item.label}</span>
+                  <span className="block text-xs text-gray-500">{item.description}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </section>
       ))}
-      <Field id="sessionIdleMinutes" label="Session idle minutes">
-        <Input
-          id="sessionIdleMinutes"
-          type="number"
-          defaultValue={Number(values.sessionIdleMinutes ?? 30)}
-          onBlur={(event) => save("sessionIdleMinutes", Number(event.target.value))}
-        />
-      </Field>
-      <Field id="sessionAbsoluteHours" label="Session absolute hours">
-        <Input
-          id="sessionAbsoluteHours"
-          type="number"
-          defaultValue={Number(values.sessionAbsoluteHours ?? 12)}
-          onBlur={(event) => save("sessionAbsoluteHours", Number(event.target.value))}
-        />
-      </Field>
+
+      <section className="rounded-xl border border-gray-200 bg-white p-5">
+        <div className="mb-3 flex items-center gap-2">
+          <Clock size={18} className="text-[var(--color-primary)]" aria-hidden="true" />
+          <h2 className="text-base font-semibold text-gray-900">Sessions &amp; Data Retention</h2>
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          <Field id="sessionIdleMinutes" label="Session idle timeout (minutes)">
+            <Input
+              id="sessionIdleMinutes"
+              type="number"
+              defaultValue={Number(values.sessionIdleMinutes ?? 30)}
+              onBlur={(event) => void save("sessionIdleMinutes", Number(event.target.value))}
+            />
+          </Field>
+          <Field id="sessionAbsoluteHours" label="Session maximum lifetime (hours)">
+            <Input
+              id="sessionAbsoluteHours"
+              type="number"
+              defaultValue={Number(values.sessionAbsoluteHours ?? 12)}
+              onBlur={(event) => void save("sessionAbsoluteHours", Number(event.target.value))}
+            />
+          </Field>
+          <Field id="retentionDays" label="Data retention period (days)" hint="Configured retention window before disposal.">
+            <Input
+              id="retentionDays"
+              type="number"
+              defaultValue={Number(values.retentionDays ?? 1825)}
+              onBlur={(event) => void save("retentionDays", Number(event.target.value))}
+            />
+          </Field>
+        </div>
+      </section>
+
       <Button type="button" variant="secondary" onClick={() => window.location.reload()}>
         Reload settings
       </Button>

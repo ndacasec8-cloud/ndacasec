@@ -1,0 +1,132 @@
+"use client"
+
+import { useState } from "react"
+import { Alert } from "@/ui/alert"
+import { Button } from "@/ui/button"
+import { Field, Input } from "@/ui/field"
+import { StatusBadge } from "@/ui/status-badge"
+import { Table } from "@/ui/table"
+
+export type SeasonRow = {
+  id: string
+  name: string
+  status: string
+  startsAt: string
+  endsAt: string
+}
+
+export const AdminSeasonsManager = ({ initialRows }: { initialRows: SeasonRow[] }) => {
+  const [rows, setRows] = useState(initialRows)
+  const [name, setName] = useState("")
+  const [startsAt, setStartsAt] = useState("")
+  const [endsAt, setEndsAt] = useState("")
+  const [departments, setDepartments] = useState("")
+  const [minCgpa, setMinCgpa] = useState("")
+  const [message, setMessage] = useState("")
+  const [error, setError] = useState("")
+
+  const create = async () => {
+    setError("")
+    setMessage("")
+    const response = await fetch("/api/seasons", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name,
+        startsAt: startsAt ? new Date(startsAt).toISOString() : new Date().toISOString(),
+        endsAt: endsAt ? new Date(endsAt).toISOString() : new Date(Date.now() + 30 * 86400000).toISOString(),
+        eligibility: {
+          ...(departments.trim() ? { departments: departments.split(",").map((s) => s.trim()).filter(Boolean) } : {}),
+          ...(minCgpa ? { minCgpa: Number(minCgpa) } : {}),
+        },
+      }),
+    })
+    const body = (await response.json()) as SeasonRow & { error?: string }
+    if (!response.ok) {
+      setError(body.error ?? "Could not create trainee season")
+      return
+    }
+    setRows((current) => [body, ...current])
+    setName("")
+    setMessage("Trainee season created.")
+  }
+
+  const closeSeason = async (id: string) => {
+    setError("")
+    setMessage("")
+    const response = await fetch(`/api/seasons/${id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ status: "closed" }),
+    })
+    const body = (await response.json()) as { error?: string }
+    if (!response.ok) {
+      setError(body.error ?? "Could not close season")
+      return
+    }
+    setRows((current) => current.map((row) => (row.id === id ? { ...row, status: "closed" } : row)))
+    setMessage("Trainee season closed.")
+  }
+
+  return (
+    <div className="space-y-6">
+      {message ? <Alert tone="success">{message}</Alert> : null}
+      {error ? <Alert tone="error">{error}</Alert> : null}
+
+      <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-5">
+        <h2 className="text-lg font-semibold text-gray-900">Create graduate-trainee season</h2>
+        <div className="grid gap-4 md:grid-cols-3">
+          <Field id="season-name" label="Season name">
+            <Input id="season-name" placeholder="e.g. 2027 Bank & Telco Trainee" value={name} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field id="season-start" label="Opens on">
+            <Input id="season-start" type="date" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
+          </Field>
+          <Field id="season-end" label="Closes on">
+            <Input id="season-end" type="date" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />
+          </Field>
+          <Field id="season-depts" label="Eligible departments (comma-separated)">
+            <Input id="season-depts" placeholder="Optional" value={departments} onChange={(e) => setDepartments(e.target.value)} />
+          </Field>
+          <Field id="season-cgpa" label="Minimum CGPA">
+            <Input id="season-cgpa" type="number" step="0.1" placeholder="Optional" value={minCgpa} onChange={(e) => setMinCgpa(e.target.value)} />
+          </Field>
+        </div>
+        <Button type="button" onClick={() => void create()}>
+          Create season
+        </Button>
+      </section>
+
+      <Table headers={["Season", "Window", "Status", "Action"]}>
+        {rows.length === 0 ? (
+          <tr>
+            <td colSpan={4} className="px-3 py-6 text-center text-sm text-gray-500">
+              No trainee seasons found.
+            </td>
+          </tr>
+        ) : (
+          rows.map((row) => (
+            <tr key={row.id} className="border-t border-[var(--color-border)]">
+              <td className="px-3 py-3 font-medium text-gray-900">{row.name}</td>
+              <td className="px-3 py-3 text-xs text-gray-600">
+                {String(row.startsAt).slice(0, 10)} → {String(row.endsAt).slice(0, 10)}
+              </td>
+              <td className="px-3 py-3">
+                <StatusBadge status={row.status} />
+              </td>
+              <td className="px-3 py-3">
+                {row.status !== "closed" ? (
+                  <Button type="button" variant="secondary" onClick={() => void closeSeason(row.id)}>
+                    Close season
+                  </Button>
+                ) : (
+                  "—"
+                )}
+              </td>
+            </tr>
+          ))
+        )}
+      </Table>
+    </div>
+  )
+}

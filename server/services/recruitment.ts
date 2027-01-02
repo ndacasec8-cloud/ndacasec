@@ -72,6 +72,7 @@ export const listOpportunityApplications = async (input: {
   const rows = await db
     .select({
       id: applications.id,
+      opportunityId: applications.opportunityId,
       status: applications.status,
       submittedAt: applications.submittedAt,
       snapshot: applications.snapshot,
@@ -136,6 +137,7 @@ export const exportOpportunityApplicationsCsv = async (
   const rows = await db
     .select({
       id: applications.id,
+      opportunityId: applications.opportunityId,
       status: applications.status,
       submittedAt: applications.submittedAt,
       snapshot: applications.snapshot,
@@ -480,6 +482,7 @@ export const listAdminApplications = async (input: {
   const rows = await db
     .select({
       id: applications.id,
+      opportunityId: applications.opportunityId,
       status: applications.status,
       submittedAt: applications.submittedAt,
       title: opportunities.title,

@@ -2,7 +2,8 @@ import { BadgeCheck } from "lucide-react"
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { getSetting } from "@/server/services/settings"
 import { getLiveSchoolConfig } from "@/server/services/overlay"
-import { searchVerificationCases } from "@/server/services/verification"
+import { listImportHistory, searchVerificationCases } from "@/server/services/verification"
+import { VerificationImport } from "@/ui/verification-import"
 import { Alert } from "@/ui/alert"
 import { EmptyState } from "@/ui/empty-state"
 import { Field, Input, Select } from "@/ui/field"
@@ -25,7 +26,7 @@ export default async function AdminVerificationPage({ searchParams }: { searchPa
   const params = await searchParams
   const status = textParam(params, "status") ?? "pending"
   const filters = { query: textParam(params, "query"), kind: textParam(params, "kind") }
-  const [{ roleLabels }, required, result] = await Promise.all([
+  const [{ roleLabels }, required, result, imports] = await Promise.all([
     getLiveSchoolConfig(),
     getSetting("studentVerificationRequired"),
     searchVerificationCases({
@@ -34,6 +35,7 @@ export default async function AdminVerificationPage({ searchParams }: { searchPa
       page: pageParam(params),
       pageSize: 20,
     }),
+    listImportHistory(),
   ])
   const filtered = Boolean(filters.query || filters.kind || status !== "pending")
 
@@ -100,6 +102,18 @@ export default async function AdminVerificationPage({ searchParams }: { searchPa
         noun={{ one: "person", many: "people" }}
         hrefFor={(page) => buildHref(PATH, { ...filters, status, page })}
       />
+      <div className="mt-8">
+        <VerificationImport
+          initialImports={imports.map((job) => ({
+            id: job.id,
+            kind: job.kind,
+            acceptedRows: job.acceptedCount,
+            rejectedRows: job.rejectedCount,
+            createdAt: job.createdAt.toISOString(),
+            importedBy: job.importedBy,
+          }))}
+        />
+      </div>
     </RoleShell>
   )
 }

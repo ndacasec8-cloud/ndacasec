@@ -1,0 +1,123 @@
+"use client"
+
+import { useState } from "react"
+import { Alert } from "@/ui/alert"
+import { Button } from "@/ui/button"
+import { Field, Input } from "@/ui/field"
+import { Table } from "@/ui/table"
+
+const CORE_STATUSES = [
+  ["submitted", "Submitted"],
+  ["under_review", "Under review"],
+  ["shortlisted", "Shortlisted"],
+  ["interview_scheduled", "Interview scheduled"],
+  ["selected", "Selected"],
+  ["rejected", "Rejected"],
+  ["withdrawn", "Withdrawn"],
+] as const
+
+export const AdminCategoriesManager = ({
+  initialCategories,
+  initialStatusLabels,
+}: {
+  initialCategories: { id: string; name: string; slug: string }[]
+  initialStatusLabels: Record<string, string>
+}) => {
+  const [categories, setCategories] = useState(initialCategories)
+  const [name, setName] = useState("")
+  const [slug, setSlug] = useState("")
+  const [labels, setLabels] = useState<Record<string, string>>(() => ({
+    ...Object.fromEntries(CORE_STATUSES),
+    ...initialStatusLabels,
+  }))
+  const [message, setMessage] = useState("")
+  const [error, setError] = useState("")
+
+  const addCategory = async () => {
+    setError("")
+    setMessage("")
+    const cleanSlug = (slug || name).trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
+    const response = await fetch("/api/admin/categories", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: name.trim(), slug: cleanSlug }),
+    })
+    const body = (await response.json()) as { error?: string }
+    if (!response.ok) {
+      setError(body.error ?? "Could not add category")
+      return
+    }
+    setCategories((current) => [...current, { id: cleanSlug, name: name.trim(), slug: cleanSlug }])
+    setName("")
+    setSlug("")
+    setMessage("Opportunity category added.")
+  }
+
+  const saveLabels = async () => {
+    setError("")
+    setMessage("")
+    const response = await fetch("/api/admin/categories", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ statusLabels: labels }),
+    })
+    const body = (await response.json()) as { error?: string }
+    if (!response.ok) {
+      setError(body.error ?? "Could not save status labels")
+      return
+    }
+    setMessage("Application status labels saved.")
+  }
+
+  return (
+    <div className="space-y-8">
+      {message ? <Alert tone="success">{message}</Alert> : null}
+      {error ? <Alert tone="error">{error}</Alert> : null}
+
+      <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-5">
+        <h2 className="text-lg font-semibold text-gray-900">Opportunity categories</h2>
+        <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
+          <Field id="cat-name" label="Category name">
+            <Input id="cat-name" placeholder="e.g. Graduate Trainee" value={name} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field id="cat-slug" label="Slug (optional)">
+            <Input id="cat-slug" placeholder="graduate-trainee" value={slug} onChange={(e) => setSlug(e.target.value)} />
+          </Field>
+          <Button type="button" onClick={() => void addCategory()}>
+            Add category
+          </Button>
+        </div>
+
+        <Table headers={["Name", "Slug"]}>
+          {categories.map((cat) => (
+            <tr key={cat.slug} className="border-t border-[var(--color-border)]">
+              <td className="px-3 py-2 font-medium text-gray-900">{cat.name}</td>
+              <td className="px-3 py-2 font-mono text-xs text-gray-600">{cat.slug}</td>
+            </tr>
+          ))}
+        </Table>
+      </section>
+
+      <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-5">
+        <div>
+          <h2 className="text-lg font-semibold text-gray-900">Application status labels</h2>
+          <p className="text-sm text-gray-500">Customise campus display labels while keeping core workflow states intact.</p>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          {CORE_STATUSES.map(([key]) => (
+            <Field key={key} id={`status-${key}`} label={`Core state: ${key}`}>
+              <Input
+                id={`status-${key}`}
+                value={labels[key] ?? ""}
+                onChange={(e) => setLabels((current) => ({ ...current, [key]: e.target.value }))}
+              />
+            </Field>
+          ))}
+        </div>
+        <Button type="button" onClick={() => void saveLabels()}>
+          Save status labels
+        </Button>
+      </section>
+    </div>
+  )
+}

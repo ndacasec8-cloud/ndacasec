@@ -1,0 +1,130 @@
+"use client"
+
+import { useState } from "react"
+import { Button } from "@/ui/button"
+import { Field, Input, Select } from "@/ui/field"
+import { SiwesStaffActions } from "@/ui/siwes-forms"
+import { StatusBadge } from "@/ui/status-badge"
+
+export type SiwesRow = {
+  id: string
+  fullName: string
+  organisationName: string
+  department: string | null
+  sessionLabel: string | null
+  status: string
+}
+
+const SIWES_STATUSES = [
+  "requested",
+  "approved",
+  "rejected",
+  "placed",
+  "midpoint_checked",
+  "final_submitted",
+  "evaluated",
+  "completed",
+] as const
+
+export const AdminSiwesManager = ({
+  initialRows,
+  departments,
+}: {
+  initialRows: SiwesRow[]
+  departments: string[]
+}) => {
+  const [rows, setRows] = useState(initialRows)
+  const [department, setDepartment] = useState("")
+  const [status, setStatus] = useState("")
+  const [session, setSession] = useState("")
+  const [busy, setBusy] = useState(false)
+
+  const filter = async (nextDept = department, nextStatus = status) => {
+    setBusy(true)
+    const params = new URLSearchParams()
+    if (nextDept) params.set("department", nextDept)
+    if (nextStatus) params.set("status", nextStatus)
+    if (session.trim()) params.set("session", session.trim())
+    const response = await fetch(`/api/siwes?${params.toString()}`)
+    const body = (await response.json()) as { rows?: SiwesRow[] }
+    setBusy(false)
+    if (response.ok) setRows(body.rows ?? [])
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-3 rounded-xl border border-gray-200 bg-white p-4 md:grid-cols-[1fr_1fr_1fr_auto] md:items-end">
+        <Field id="siwes-dept" label="Department">
+          <Select
+            id="siwes-dept"
+            value={department}
+            onChange={(event) => {
+              const next = event.target.value
+              setDepartment(next)
+              void filter(next, status)
+            }}
+          >
+            <option value="">All departments</option>
+            {departments.map((dept) => (
+              <option key={dept} value={dept}>
+                {dept}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field id="siwes-status" label="Status">
+          <Select
+            id="siwes-status"
+            value={status}
+            onChange={(event) => {
+              const next = event.target.value
+              setStatus(next)
+              void filter(department, next)
+            }}
+          >
+            <option value="">All statuses</option>
+            {SIWES_STATUSES.map((item) => (
+              <option key={item} value={item}>
+                {item.replaceAll("_", " ")}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field id="siwes-session" label="Session">
+          <Input
+            id="siwes-session"
+            placeholder="e.g. 2026/2027"
+            value={session}
+            onChange={(event) => setSession(event.target.value)}
+          />
+        </Field>
+        <Button type="button" onClick={() => void filter()} disabled={busy}>
+          {busy ? "Filtering..." : "Filter"}
+        </Button>
+      </div>
+
+      {rows.length === 0 ? (
+        <p className="rounded-xl border border-gray-200 bg-white p-6 text-center text-sm text-gray-500">
+          No industrial training records match your filter.
+        </p>
+      ) : (
+        <ul className="space-y-4">
+          {rows.map((row) => (
+            <li key={row.id} className="rounded-xl border border-[var(--color-border)] bg-white p-4">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <p className="font-medium text-gray-900">
+                  {row.fullName} · {row.organisationName}
+                </p>
+                <StatusBadge status={row.status} />
+              </div>
+              <p className="mb-3 text-xs text-gray-500">
+                {row.department ?? "No department"} {row.sessionLabel ? `· Session ${row.sessionLabel}` : ""}
+              </p>
+              <SiwesStaffActions placementId={row.id} status={row.status} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}

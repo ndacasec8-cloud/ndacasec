@@ -78,7 +78,7 @@ export const DashboardFrame = ({
         />
       ) : null}
       <aside
-        className={`fixed top-0 left-0 z-40 flex h-full w-64 flex-col bg-[var(--color-navy)] text-white transition-transform duration-200 ease-in-out lg:static lg:z-auto lg:translate-x-0 ${
+        className={`fixed top-0 left-0 z-40 flex h-full w-64 flex-col bg-[var(--color-sidebar,var(--color-navy))] text-white transition-transform duration-200 ease-in-out lg:static lg:z-auto lg:translate-x-0 ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >

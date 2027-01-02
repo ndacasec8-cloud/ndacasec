@@ -2,11 +2,13 @@ import { NextResponse } from "next/server"
 import { requirePermission } from "@/server/auth/session"
 import { assertSameOrigin, handleRouteError } from "@/server/http"
 import { manageCategories } from "@/server/services/opportunities"
+import { getSetting, updateSetting } from "@/server/services/settings"
 
 export const GET = async (request: Request) => {
   try {
     await requirePermission("categories.manage", request.headers)
-    return NextResponse.json({ rows: await manageCategories.list() })
+    const statusLabels = await getSetting("applicationStatusLabels")
+    return NextResponse.json({ rows: await manageCategories.list(), statusLabels })
   } catch (error) {
     return handleRouteError(error)
   }
@@ -22,6 +24,26 @@ export const POST = async (request: Request) => {
     }
     await manageCategories.add(body.name, body.slug, session.account)
     return NextResponse.json({ ok: true }, { status: 201 })
+  } catch (error) {
+    return handleRouteError(error)
+  }
+}
+
+export const PATCH = async (request: Request) => {
+  try {
+    assertSameOrigin(request)
+    const session = await requirePermission("categories.manage", request.headers)
+    const body = (await request.json()) as { statusLabels?: Record<string, string> }
+    if (!body.statusLabels || typeof body.statusLabels !== "object") {
+      return NextResponse.json({ error: "Status labels are required" }, { status: 400 })
+    }
+    await updateSetting({
+      key: "applicationStatusLabels",
+      value: body.statusLabels,
+      actorAccountId: session.account.id,
+      actorUserId: session.userId,
+    })
+    return NextResponse.json({ ok: true, statusLabels: body.statusLabels })
   } catch (error) {
     return handleRouteError(error)
   }
