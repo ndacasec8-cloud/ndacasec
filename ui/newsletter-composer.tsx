@@ -37,6 +37,10 @@ export const NewsletterComposer = ({
   const run = async (action: "save" | "test" | "send") => {
     setError("")
     setMessage("")
+    if (!subject.trim() || !body.trim()) {
+      setError("Enter a subject and a body before saving or sending.")
+      return
+    }
     try {
       const savedId = action === "save" ? await save() : id ?? (await save())
       if (action === "save") {
@@ -61,11 +65,11 @@ export const NewsletterComposer = ({
       <div className="space-y-3">
         {error ? <Alert tone="error">{error}</Alert> : null}
         {message ? <Alert tone="success">{message}</Alert> : null}
-        <Field id="nl-subject" label="Subject">
-          <Input id="nl-subject" value={subject} onChange={(event) => setSubject(event.target.value)} />
+        <Field id="nl-subject" label="Subject" required>
+          <Input id="nl-subject" value={subject} required onChange={(event) => setSubject(event.target.value)} />
         </Field>
-        <Field id="nl-body" label="Body (markdown)">
-          <Textarea id="nl-body" value={body} onChange={(event) => setBody(event.target.value)} />
+        <Field id="nl-body" label="Body (markdown)" required hint="Use markdown for headings, lists, and links. The preview shows the formatted message.">
+          <Textarea id="nl-body" value={body} required onChange={(event) => setBody(event.target.value)} />
         </Field>
         <div className="flex flex-wrap gap-2">
           <Button type="button" onClick={() => void run("save")}>

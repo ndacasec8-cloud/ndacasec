@@ -77,6 +77,10 @@ export const AdminNotifications = ({
   const saveTemplate = async () => {
     setError("")
     setMessage("")
+    if (!subject.trim() || !body.trim()) {
+      setError("Subject and body are required")
+      return
+    }
     const response = await fetch("/api/admin/notifications", {
       method: "PATCH",
       headers: { "content-type": "application/json" },
@@ -189,11 +193,11 @@ export const AdminNotifications = ({
             <p className="type-help">
               Allowed placeholders: {current.placeholders.map((item) => `{{${item}}}`).join(", ")}
             </p>
-            <Field id="template-subject" label="Subject">
-              <Input id="template-subject" value={subject} onChange={(event) => setSubject(event.target.value)} />
+            <Field id="template-subject" label="Subject" required>
+              <Input id="template-subject" value={subject} required onChange={(event) => setSubject(event.target.value)} />
             </Field>
-            <Field id="template-body" label="Body">
-              <Textarea id="template-body" rows={6} value={body} onChange={(event) => setBody(event.target.value)} />
+            <Field id="template-body" label="Body" required>
+              <Textarea id="template-body" rows={6} value={body} required onChange={(event) => setBody(event.target.value)} />
             </Field>
             <div className="flex flex-wrap gap-2">
               <Button type="button" onClick={() => void saveTemplate()}>

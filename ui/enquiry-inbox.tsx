@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
+import { Field, Textarea } from "@/ui/field"
 import { StatusBadge } from "@/ui/status-badge"
 import { Table } from "@/ui/table"
 
@@ -82,7 +83,14 @@ export const EnquiryInbox = ({ initialRows }: { initialRows: EnquiryRow[] }) => 
                       void reply(row.id, String(form.get("reply") ?? ""))
                     }}
                   >
-                    <textarea name="reply" required className="min-h-20 w-full rounded border border-[var(--color-border)] p-2 text-sm" />
+                    <Field
+                      id={`reply-mobile-${row.id}`}
+                      label="Reply"
+                      required
+                      hint="The person who wrote in will see this reply in their enquiry list."
+                    >
+                      <Textarea id={`reply-mobile-${row.id}`} name="reply" required />
+                    </Field>
                     <div className="flex flex-wrap gap-2">
                       <Button type="submit">Send reply</Button>
                       <Button type="button" variant="secondary" onClick={() => void close(row.id)}>
@@ -120,7 +128,14 @@ export const EnquiryInbox = ({ initialRows }: { initialRows: EnquiryRow[] }) => 
                           void reply(row.id, String(form.get("reply") ?? ""))
                         }}
                       >
-                        <textarea name="reply" required className="min-h-20 w-full rounded border border-[var(--color-border)] p-2 text-sm" />
+                        <Field
+                          id={`reply-desktop-${row.id}`}
+                          label="Reply"
+                          required
+                          hint="The person who wrote in will see this reply in their enquiry list."
+                        >
+                          <Textarea id={`reply-desktop-${row.id}`} name="reply" required />
+                        </Field>
                         <div className="flex flex-wrap gap-2">
                           <Button type="submit">Send reply</Button>
                           <Button type="button" variant="secondary" onClick={() => void close(row.id)}>
