@@ -52,28 +52,28 @@ export const CustomiserPreview = ({
           <p className="text-xs text-[var(--color-muted-foreground)]">All changes saved</p>
         )}
       </div>
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Preview page">
+      <div className="ui-tabs" role="tablist" aria-label="Preview page">
         {VIEWS.map((item) => (
           <button
             key={item.id}
             type="button"
             role="tab"
             aria-selected={view === item.id}
-            className={`min-h-11 rounded-lg px-3 text-sm font-semibold ${view === item.id ? "bg-gray-900 text-white" : "bg-gray-100 text-[var(--color-foreground)]"}`}
+            className="ui-tab"
             onClick={() => setView(item.id)}
           >
             {item.label}
           </button>
         ))}
       </div>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className={`min-h-11 rounded-lg px-3 text-sm font-semibold ${device === "desktop" ? "bg-gray-900 text-white" : "bg-gray-100"}`} onClick={() => setDevice("desktop")}>
+      <div className="ui-tabs">
+        <button type="button" role="tab" aria-selected={device === "desktop"} className="ui-tab" onClick={() => setDevice("desktop")}>
           Desktop
         </button>
-        <button type="button" className={`min-h-11 rounded-lg px-3 text-sm font-semibold ${device === "mobile" ? "bg-gray-900 text-white" : "bg-gray-100"}`} onClick={() => setDevice("mobile")}>
+        <button type="button" role="tab" aria-selected={device === "mobile"} className="ui-tab" onClick={() => setDevice("mobile")}>
           Mobile
         </button>
-        <button type="button" className="min-h-11 rounded-lg border border-[var(--color-border)] px-3 text-sm font-semibold" onClick={onPreviewFullPage}>
+        <button type="button" className="ui-tab" onClick={onPreviewFullPage}>
           Preview full page
         </button>
       </div>
@@ -109,10 +109,21 @@ export const CustomiserPreview = ({
                   <button
                     key={`${item.href}-${item.label}`}
                     type="button"
-                    className="rounded px-2 py-1 text-xs font-semibold"
+                    className="px-2 py-1 text-xs font-semibold"
                     style={{
-                      background: active ? document.theme.headerActiveBackground : hover ? document.theme.headerHoverBackground : "transparent",
-                      color: active ? document.theme.headerActiveText : hover ? document.theme.headerHoverText : document.theme.headerText,
+                      background: "transparent",
+                      color: active
+                        ? document.theme.headerActiveText
+                        : hover
+                          ? document.theme.headerHoverText
+                          : document.theme.headerText,
+                      borderBottom: `3px solid ${
+                        active
+                          ? document.theme.headerActiveBackground
+                          : hover
+                            ? document.theme.headerHoverBackground
+                            : "transparent"
+                      }`,
                     }}
                     onMouseEnter={() => setHovered(item.href)}
                     onMouseLeave={() => setHovered(null)}

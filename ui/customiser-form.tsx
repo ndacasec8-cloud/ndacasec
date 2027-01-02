@@ -219,16 +219,14 @@ export const CustomiserForm = ({
             <CustomiserPreview document={resolved} publishedName={publishedName} publishedVersion={publishedVersion} unsaved={unsaved} onJump={jumpTo} onPreviewFullPage={() => void previewFullPage()} />
           </div>
         ) : null}
-        <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Customiser sections">
+        <div className="ui-tabs mb-4" role="tablist" aria-label="Customiser sections">
           {TABS.map((item) => (
             <button
               key={item}
               type="button"
               role="tab"
               aria-selected={tab === item}
-              className={`min-h-11 rounded-lg px-4 text-sm font-bold ${
-                tab === item ? "bg-[var(--color-primary)] text-white" : "bg-[var(--color-card)] text-[var(--color-foreground)]"
-              }`}
+              className="ui-tab"
               onClick={() => setTab(item)}
             >
               {item}
@@ -243,8 +241,8 @@ export const CustomiserForm = ({
         {contrastRatio(document.theme.headerText, document.theme.headerBackground) < 4.5 ? (
           <Alert tone="error">Header text will be hard to read on the header background.</Alert>
         ) : null}
-        {contrastRatio(document.theme.headerActiveText, document.theme.headerActiveBackground) < 4.5 ? (
-          <Alert tone="error">The active menu text will be hard to read on its background.</Alert>
+        {contrastRatio(document.theme.headerActiveText, document.theme.headerBackground) < 4.5 ? (
+          <Alert tone="error">The active menu text will be hard to read on the header background.</Alert>
         ) : null}
         {contrastRatio(document.theme.headerButtonText, document.theme.headerButtonBackground) < 4.5 ? (
           <Alert tone="error">The Login button text will be hard to read on its background.</Alert>
@@ -526,9 +524,9 @@ export const CustomiserForm = ({
                   ["primaryDark", "Primary dark"],
                   ["headerBackground", "Header background"],
                   ["headerText", "Header text"],
-                  ["headerHoverBackground", "Menu hover background"],
+                  ["headerHoverBackground", "Menu hover underline"],
                   ["headerHoverText", "Menu hover text"],
-                  ["headerActiveBackground", "Menu active background"],
+                  ["headerActiveBackground", "Menu active underline"],
                   ["headerActiveText", "Menu active text"],
                   ["headerButtonBackground", "Login button background"],
                   ["headerButtonText", "Login button text"],

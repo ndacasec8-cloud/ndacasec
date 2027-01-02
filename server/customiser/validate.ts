@@ -72,8 +72,8 @@ export const contrastWarnings = (document: OverlayDocument): string[] => {
   if (contrastRatio(document.theme.headerText, document.theme.headerBackground) < 4.5) {
     warnings.push("Header text will be hard to read on the header background. Try more contrast.")
   }
-  if (contrastRatio(document.theme.headerActiveText, document.theme.headerActiveBackground) < 4.5) {
-    warnings.push("The active menu text will be hard to read on its background. Try more contrast.")
+  if (contrastRatio(document.theme.headerActiveText, document.theme.headerBackground) < 4.5) {
+    warnings.push("The active menu text will be hard to read on the header background. Try more contrast.")
   }
   if (contrastRatio(document.theme.headerButtonText, document.theme.headerButtonBackground) < 4.5) {
     warnings.push("The Login button text will be hard to read on its background. Try more contrast.")

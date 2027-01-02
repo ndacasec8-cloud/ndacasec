@@ -240,14 +240,14 @@ export const AdminContentManager = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap gap-2">
+      <div className="ui-tabs" role="tablist" aria-label="Content sections">
         {TABS.map((item) => (
           <button
             key={item}
             type="button"
-            className={`min-h-10 rounded-lg px-4 text-sm font-semibold ${
-              tab === item ? "bg-[var(--color-primary)] text-white" : "bg-[var(--color-card)] text-[var(--color-foreground)] border border-[var(--color-border)]"
-            }`}
+            role="tab"
+            aria-selected={tab === item}
+            className="ui-tab"
             onClick={() => setTab(item)}
           >
             {item}

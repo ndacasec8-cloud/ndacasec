@@ -159,18 +159,18 @@ export const resolveAutoColours = (document: OverlayDocument, raw?: unknown): Ov
     theme.headerText = readableText(theme.headerBackground)
   }
   if (auto.headerHoverBackground) {
-    const surface = surfaceForText(darkenHex(theme.headerBackground, 8))
-    theme.headerHoverBackground = surface.background
-    if (auto.headerHoverText) theme.headerHoverText = surface.text
+    // Underline token for hover (no fill on menu items).
+    theme.headerHoverBackground = darkenHex(theme.headerBackground, 18)
+    if (auto.headerHoverText) theme.headerHoverText = readableText(theme.headerBackground)
   } else if (auto.headerHoverText) {
-    theme.headerHoverText = readableText(theme.headerHoverBackground)
+    theme.headerHoverText = readableText(theme.headerBackground)
   }
   if (auto.headerActiveBackground) {
-    const surface = surfaceForText(darkenHex(theme.headerBackground, 14))
-    theme.headerActiveBackground = surface.background
-    if (auto.headerActiveText) theme.headerActiveText = surface.text
+    // Underline token for the active menu item (no fill).
+    theme.headerActiveBackground = theme.primary
+    if (auto.headerActiveText) theme.headerActiveText = readableText(theme.headerBackground)
   } else if (auto.headerActiveText) {
-    theme.headerActiveText = readableText(theme.headerActiveBackground)
+    theme.headerActiveText = readableText(theme.headerBackground)
   }
   if (auto.headerButtonBackground) {
     const surface = surfaceForText(theme.primaryDark)

@@ -59,18 +59,15 @@ export const PublicHeader = ({
           >
             {isOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
           </button>
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
+          <nav className="ui-tabs hidden items-center md:flex" aria-label="Primary">
             {nav.map((item) => {
               const active = pathname === item.href
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`inline-flex min-h-11 items-center rounded-lg px-3 text-base font-bold ${
-                    active
-                      ? "bg-[var(--color-header-active)] text-[var(--color-header-active-text)]"
-                      : "text-[var(--color-header-text)] hover:bg-[var(--color-header-hover)] hover:text-[var(--color-header-hover-text)]"
-                  }`}
+                  aria-current={active ? "page" : undefined}
+                  className="ui-tab ui-tab-header"
                 >
                   {item.label}
                 </Link>
@@ -86,23 +83,27 @@ export const PublicHeader = ({
         </div>
       </div>
       {isOpen ? (
-        <nav id="mobile-nav" className="border-t border-[var(--color-header-text)]/10 bg-[var(--color-header-active)] px-4 py-3 md:hidden" aria-label="Mobile">
-          <ul className="flex flex-col gap-1">
-            {nav.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  className="flex min-h-11 items-center rounded px-3 text-[var(--color-header-active-text)]"
-                  onClick={() => setIsOpen(false)}
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
+        <nav id="mobile-nav" className="border-t border-[var(--color-header-text)]/10 bg-[var(--color-header)] px-4 py-3 md:hidden" aria-label="Mobile">
+          <ul className="ui-tabs flex flex-col items-stretch gap-0">
+            {nav.map((item) => {
+              const active = pathname === item.href
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className="ui-tab ui-tab-header w-full justify-start"
+                    onClick={() => setIsOpen(false)}
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              )
+            })}
             <li>
               <Link
                 href="/login"
-                className="flex min-h-11 items-center px-3 text-[var(--color-header-button-text)]"
+                className="mt-2 inline-flex min-h-11 items-center rounded-md bg-[var(--color-header-button)] px-4 text-sm font-bold text-[var(--color-header-button-text)]"
                 onClick={() => setIsOpen(false)}
               >
                 Login

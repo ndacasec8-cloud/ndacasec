@@ -76,3 +76,12 @@ Speed-mode pushes skip these until a later pass. Each entry names the commit ste
 - Screenshots
 - Continuous integration wait
 - Lint
+
+## Underline-only active tabs
+
+- Full test suite
+- End-to-end tests
+- Accessibility scan
+- Screenshots
+- Continuous integration wait
+- Lint

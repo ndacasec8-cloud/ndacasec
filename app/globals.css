@@ -98,6 +98,64 @@ h3:not(.text-white) {
   color: var(--color-heading);
 }
 
+.ui-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.35rem;
+}
+
+.ui-tab {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  padding: 0.35rem 0.7rem;
+  color: var(--color-foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+
+.ui-tab:hover {
+  background: transparent;
+  color: var(--color-primary);
+  border-bottom-color: color-mix(in srgb, var(--color-primary) 45%, transparent);
+}
+
+.ui-tab[aria-current="page"],
+.ui-tab[aria-selected="true"],
+.ui-tab-active {
+  background: transparent;
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
+}
+
+.ui-tab-header {
+  color: var(--color-header-text);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.ui-tab-header:hover {
+  background: transparent;
+  color: var(--color-header-hover-text);
+  border-bottom-color: var(--color-header-hover);
+}
+
+.ui-tab-header[aria-current="page"],
+.ui-tab-header.ui-tab-active {
+  background: transparent;
+  color: var(--color-header-active-text);
+  border-bottom-color: var(--color-header-active);
+}
+
 .ui-button {
   display: inline-flex;
   min-height: 2.75rem;

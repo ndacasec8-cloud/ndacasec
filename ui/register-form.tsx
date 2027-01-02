@@ -56,7 +56,7 @@ export const RegisterForm = ({ employerSignup }: RegisterFormProps) => {
   return (
     <form className="space-y-4" onSubmit={handleSubmit}>
       {error ? <Alert tone="error">{error}</Alert> : null}
-      <div className="flex rounded-xl bg-gray-100 p-1" role="tablist" aria-label="Account type">
+      <div className="ui-tabs" role="tablist" aria-label="Account type">
         {roles.map((item) => {
           const Icon = item.icon
           const selected = role === item.id
@@ -66,9 +66,7 @@ export const RegisterForm = ({ employerSignup }: RegisterFormProps) => {
               type="button"
               role="tab"
               aria-selected={selected}
-              className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg text-sm font-bold ${
-                selected ? "bg-[var(--color-card)] text-[var(--color-primary)] shadow-sm" : "text-[var(--color-muted-foreground)]"
-              }`}
+              className="ui-tab flex-1"
               onClick={() => setRole(item.id)}
             >
               <Icon className="h-4 w-4" aria-hidden="true" />

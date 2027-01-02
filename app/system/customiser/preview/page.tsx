@@ -42,11 +42,11 @@ export default async function CustomiserPreviewPage({
               </div>
               <span className="rounded-md bg-[var(--color-header-button)] px-4 py-2 text-sm font-bold text-[var(--color-header-button-text)]">Login</span>
             </div>
-            <nav className="mx-auto mt-3 flex max-w-5xl flex-wrap gap-1" aria-label="Preview">
+            <nav className="ui-tabs mx-auto mt-3 max-w-5xl" aria-label="Preview">
               {document.nav.map((item, index) => (
                 <span
                   key={`${item.href}-${item.label}`}
-                  className={`rounded-lg px-3 py-2 text-sm font-bold ${index === 0 ? "bg-[var(--color-header-active)] text-[var(--color-header-active-text)]" : "hover:bg-[var(--color-header-hover)] hover:text-[var(--color-header-hover-text)]"}`}
+                  className={`ui-tab ui-tab-header ${index === 0 ? "ui-tab-active" : ""}`}
                 >
                   {item.label}
                 </span>

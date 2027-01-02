@@ -168,16 +168,14 @@ export const AdminNotifications = ({
           Every email still uses the school brand, sender name {senderName}, and support address {supportEmail}. Use
           placeholders such as {"{{code}}"}, {"{{url}}"}, {"{{title}}"}, and {"{{body}}"}.
         </p>
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="ui-tabs mt-4" role="tablist" aria-label="Email templates">
           {templates.map((row) => (
             <button
               key={row.id}
               type="button"
-              className={`min-h-10 rounded-lg px-4 text-sm font-semibold ${
-                selected === row.id
-                  ? "bg-[var(--color-primary)] text-white"
-                  : "border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)]"
-              }`}
+              role="tab"
+              aria-selected={selected === row.id}
+              className="ui-tab"
               onClick={() => selectTemplate(row.id)}
             >
               {row.name}
