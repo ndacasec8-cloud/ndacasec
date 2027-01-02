@@ -3,7 +3,7 @@
 import { useMemo, useState, type FormEvent } from "react"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
-import { Field, Input, Textarea } from "@/ui/field"
+import { Field, Input, Select, Textarea } from "@/ui/field"
 import { FileUpload } from "@/ui/file-upload"
 import { uploadPortalFile } from "@/ui/upload-file"
 
@@ -134,41 +134,77 @@ export const ApplyForm = ({ opportunityId }: { opportunityId: string }) => {
           Open existing application
         </Button>
       ) : null}
-      {preview.questions.map((question) => (
-        <Field key={question.id} id={question.id} label={question.prompt}>
-          {question.questionType === "long_text" ? (
-            <Textarea
-              id={question.id}
-              required={question.required}
-              value={answers[question.id] ?? ""}
-              onChange={(event) =>
-                setAnswers((current) => ({ ...current, [question.id]: event.target.value }))
-              }
-            />
-          ) : question.questionType === "file" ? (
-            <FileUpload
-              id={question.id}
-              accept=".pdf,.doc,.docx,application/pdf"
-              required={question.required}
-              showEmptyHint={false}
-              onFileChange={(file) => {
-                if (file) void uploadFile(question.id, file).catch((uploadError: unknown) => {
-                  setError(uploadError instanceof Error ? uploadError.message : "Upload failed")
-                })
-              }}
-            />
-          ) : (
-            <Input
-              id={question.id}
-              required={question.required}
-              value={answers[question.id] ?? ""}
-              onChange={(event) =>
-                setAnswers((current) => ({ ...current, [question.id]: event.target.value }))
-              }
-            />
-          )}
-        </Field>
-      ))}
+      {preview.questions.map((question) => {
+        const options = Array.isArray(question.options)
+          ? question.options.map((option) => String(option))
+          : typeof question.options === "string"
+            ? question.options.split(",").map((option) => option.trim()).filter(Boolean)
+            : []
+        return (
+          <Field key={question.id} id={question.id} label={question.prompt}>
+            {question.questionType === "long_text" ? (
+              <Textarea
+                id={question.id}
+                required={question.required}
+                value={answers[question.id] ?? ""}
+                onChange={(event) =>
+                  setAnswers((current) => ({ ...current, [question.id]: event.target.value }))
+                }
+              />
+            ) : question.questionType === "file" ? (
+              <FileUpload
+                id={question.id}
+                accept=".pdf,.doc,.docx,application/pdf"
+                required={question.required}
+                showEmptyHint={false}
+                onFileChange={(file) => {
+                  if (file) void uploadFile(question.id, file).catch((uploadError: unknown) => {
+                    setError(uploadError instanceof Error ? uploadError.message : "Upload failed")
+                  })
+                }}
+              />
+            ) : question.questionType === "yes_no" ? (
+              <Select
+                id={question.id}
+                required={question.required}
+                value={answers[question.id] ?? ""}
+                onChange={(event) =>
+                  setAnswers((current) => ({ ...current, [question.id]: event.target.value }))
+                }
+              >
+                <option value="">Select an answer</option>
+                <option value="yes">Yes</option>
+                <option value="no">No</option>
+              </Select>
+            ) : question.questionType === "dropdown" || question.questionType === "multiple_choice" ? (
+              <Select
+                id={question.id}
+                required={question.required}
+                value={answers[question.id] ?? ""}
+                onChange={(event) =>
+                  setAnswers((current) => ({ ...current, [question.id]: event.target.value }))
+                }
+              >
+                <option value="">Select an answer</option>
+                {options.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </Select>
+            ) : (
+              <Input
+                id={question.id}
+                required={question.required}
+                value={answers[question.id] ?? ""}
+                onChange={(event) =>
+                  setAnswers((current) => ({ ...current, [question.id]: event.target.value }))
+                }
+              />
+            )}
+          </Field>
+        )
+      })}
       <Button type="submit" disabled={Boolean(blocked) || Boolean(message)}>
         Submit application
       </Button>

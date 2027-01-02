@@ -97,7 +97,9 @@ export const handleRouteError = (error: unknown) => {
     message.includes("locked") ||
     message.includes("Wait 60") ||
     message.includes("classified") ||
-    message.includes("Alumni")
+    message.includes("Alumni") ||
+    message.includes("Only approved") ||
+    message.includes("publish opportunities")
   ) {
     return jsonError(message, 400)
   }
