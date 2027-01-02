@@ -73,7 +73,7 @@ export const DashboardFrame = ({
   const [open, setOpen] = useState(false)
 
   return (
-    <div data-dashboard-shell className="flex min-h-dvh bg-[var(--color-background)]">
+    <div data-dashboard-shell className="flex h-dvh overflow-hidden bg-[var(--color-background)]">
       {open ? (
         <button
           type="button"
@@ -84,11 +84,11 @@ export const DashboardFrame = ({
       ) : null}
       <aside
         data-dashboard-sidebar
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-[var(--color-sidebar,var(--color-navy))] text-[var(--color-sidebar-text)] transition-transform duration-200 ease-in-out lg:sticky lg:top-0 lg:z-auto lg:h-dvh lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex h-dvh w-64 flex-col overflow-hidden bg-[var(--color-sidebar,var(--color-navy))] text-[var(--color-sidebar-text)] transition-transform duration-200 ease-in-out lg:sticky lg:top-0 lg:z-auto lg:h-dvh lg:min-h-dvh lg:translate-x-0 ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="flex items-center justify-between border-b border-[color-mix(in_srgb,var(--color-sidebar-text)_18%,transparent)] px-5 py-4">
+        <div className="flex flex-shrink-0 items-center justify-between border-b border-[color-mix(in_srgb,var(--color-sidebar-text)_18%,transparent)] px-5 py-4">
           <div className="flex items-center gap-2.5">
             {logo ? (
               <BrandLogo logo={logo} logoStyle={logoStyle} size="sm" className="max-w-[120px] flex-shrink-0" />
@@ -106,8 +106,8 @@ export const DashboardFrame = ({
             <X size={18} aria-hidden="true" />
           </button>
         </div>
-        <p className="border-b border-[color-mix(in_srgb,var(--color-sidebar-text)_18%,transparent)] px-5 py-3 text-xs text-[var(--color-sidebar-text)] opacity-80">{accountLabel}</p>
-        <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Dashboard">
+        <p className="flex-shrink-0 border-b border-[color-mix(in_srgb,var(--color-sidebar-text)_18%,transparent)] px-5 py-3 text-xs text-[var(--color-sidebar-text)] opacity-80">{accountLabel}</p>
+        <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-4" aria-label="Dashboard">
           {sections.map((group) => (
             <div key={group.heading || "menu"} className="mb-4">
               {group.heading ? (
@@ -139,13 +139,13 @@ export const DashboardFrame = ({
             </div>
           ))}
         </nav>
-        <div className="border-t border-[color-mix(in_srgb,var(--color-sidebar-text)_18%,transparent)] px-5 py-4">
+        <div className="flex-shrink-0 border-t border-[color-mix(in_srgb,var(--color-sidebar-text)_18%,transparent)] px-5 py-4">
           <Link href="/" className="text-sm text-[var(--color-sidebar-text)] opacity-80 hover:opacity-100">
             Back to portal
           </Link>
         </div>
       </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div data-dashboard-scroll className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
         <header data-dashboard-header className="sticky top-0 z-20 flex flex-shrink-0 items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-card)] px-4 py-3 lg:px-6">
           <div className="flex items-center gap-3">
             <button

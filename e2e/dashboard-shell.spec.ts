@@ -110,7 +110,13 @@ const assertShell = async (page: Page, path: string) => {
   }
 
   if ((page.viewportSize()?.width ?? 0) >= 1024) {
-    await expect(page.locator("[data-dashboard-sidebar]")).toBeVisible()
+    const sidebar = page.locator("[data-dashboard-sidebar]")
+    await expect(sidebar).toBeVisible()
+    const sidebarBox = await sidebar.boundingBox()
+    expect(sidebarBox).not.toBeNull()
+    expect(sidebarBox!.height).toBeGreaterThanOrEqual((page.viewportSize()?.height ?? 0) - 1)
+    expect(sidebarBox!.y).toBeLessThanOrEqual(1)
+    expect(sidebarBox!.y + sidebarBox!.height).toBeGreaterThanOrEqual((page.viewportSize()?.height ?? 0) - 1)
   } else {
     await page.getByRole("button", { name: "Open menu" }).click()
     await expect(page.getByRole("link", { name: "Back to portal" })).toBeVisible()
