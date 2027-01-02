@@ -218,6 +218,9 @@ export const SiwesStaffActions = ({
 }) => {
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
+  const [remarks, setRemarks] = useState("")
+  const [comments, setComments] = useState("")
+  const [score, setScore] = useState("")
 
   const patch = async (payload: Record<string, string | number>) => {
     setError("")
@@ -238,25 +241,37 @@ export const SiwesStaffActions = ({
   return (
     <div className="mt-3 space-y-3">
       {status === "requested" || status === "placement_submitted" ? (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            onClick={() =>
-              void patch({
-                action: "review",
-                decision: "request_approved",
-              })
-            }
-          >
-            {status === "requested" ? "Approve request" : "Confirm placement"}
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => void patch({ action: "review", decision: "rejected", remarks: "Rejected" })}
-          >
-            Reject
-          </Button>
+        <div className="space-y-3">
+          <Field id={`remarks-${placementId}`} label="Remarks" hint="Required when you reject. The student sees this.">
+            <Input id={`remarks-${placementId}`} value={remarks} onChange={(event) => setRemarks(event.target.value)} />
+          </Field>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              onClick={() =>
+                void patch({
+                  action: "review",
+                  decision: "request_approved",
+                  ...(remarks.trim() ? { remarks: remarks.trim() } : {}),
+                })
+              }
+            >
+              {status === "requested" ? "Approve request" : "Confirm placement"}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                if (!remarks.trim()) {
+                  setError("Enter the reason before you reject this placement.")
+                  return
+                }
+                void patch({ action: "review", decision: "rejected", remarks: remarks.trim() })
+              }}
+            >
+              Reject
+            </Button>
+          </div>
         </div>
       ) : null}
       {status === "in_progress" || status === "placement_confirmed" ? (
@@ -265,12 +280,26 @@ export const SiwesStaffActions = ({
         </Button>
       ) : null}
       {status === "final_submitted" ? (
-        <Button
-          type="button"
-          onClick={() => void patch({ action: "evaluate", comments: "Centre evaluation recorded", score: 80 })}
-        >
-          Record evaluation
-        </Button>
+        <div className="space-y-3">
+          <Field id={`comments-${placementId}`} label="Evaluation comments">
+            <Input id={`comments-${placementId}`} value={comments} onChange={(event) => setComments(event.target.value)} />
+          </Field>
+          <Field id={`score-${placementId}`} label="Score">
+            <Input id={`score-${placementId}`} type="number" min={0} max={100} value={score} onChange={(event) => setScore(event.target.value)} />
+          </Field>
+          <Button
+            type="button"
+            onClick={() => {
+              if (!comments.trim() || score.trim() === "") {
+                setError("Enter the evaluation comments and a score.")
+                return
+              }
+              void patch({ action: "evaluate", comments: comments.trim(), score: Number(score) })
+            }}
+          >
+            Record evaluation
+          </Button>
+        </div>
       ) : null}
       {status === "evaluated" ? (
         <Button type="button" onClick={() => void patch({ action: "complete", status: "completed" })}>

@@ -16,11 +16,13 @@ const CORE_STATUSES = [
   ["withdrawn", "Withdrawn"],
 ] as const
 
+type CategoryRow = { id: string; name: string; slug: string; active: boolean }
+
 export const AdminCategoriesManager = ({
   initialCategories,
   initialStatusLabels,
 }: {
-  initialCategories: { id: string; name: string; slug: string }[]
+  initialCategories: CategoryRow[]
   initialStatusLabels: Record<string, string>
 }) => {
   const [categories, setCategories] = useState(initialCategories)
@@ -42,15 +44,32 @@ export const AdminCategoriesManager = ({
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ name: name.trim(), slug: cleanSlug }),
     })
-    const body = (await response.json()) as { error?: string }
+    const body = (await response.json()) as CategoryRow & { error?: string }
     if (!response.ok) {
       setError(body.error ?? "Could not add category")
       return
     }
-    setCategories((current) => [...current, { id: cleanSlug, name: name.trim(), slug: cleanSlug }])
+    setCategories((current) => [...current, { id: body.id, name: body.name, slug: body.slug, active: body.active }])
     setName("")
     setSlug("")
     setMessage("Opportunity category added.")
+  }
+
+  const updateCategory = async (category: CategoryRow, next: { name?: string; active?: boolean }) => {
+    setError("")
+    setMessage("")
+    const response = await fetch("/api/admin/categories", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id: category.id, ...next }),
+    })
+    const body = (await response.json()) as CategoryRow & { error?: string }
+    if (!response.ok) {
+      setError(body.error ?? "Could not update category")
+      return
+    }
+    setCategories((current) => current.map((row) => (row.id === category.id ? { ...row, name: body.name, active: body.active } : row)))
+    setMessage(next.active === false ? "Category retired." : "Category updated.")
   }
 
   const saveLabels = async () => {
@@ -88,11 +107,30 @@ export const AdminCategoriesManager = ({
           </Button>
         </div>
 
-        <Table headers={["Name", "Slug"]}>
+        <Table headers={["Name", "Slug", "Status", "Actions"]}>
           {categories.map((cat) => (
-            <tr key={cat.slug} className="border-t border-[var(--color-border)]">
-              <td className="px-3 py-2 font-medium text-gray-900">{cat.name}</td>
+            <tr key={cat.id} className="border-t border-[var(--color-border)]">
+              <td className="px-3 py-2">
+                <Input
+                  aria-label={`Name for ${cat.slug}`}
+                  defaultValue={cat.name}
+                  onBlur={(event) => {
+                    const next = event.target.value.trim()
+                    if (next && next !== cat.name) void updateCategory(cat, { name: next })
+                  }}
+                />
+              </td>
               <td className="px-3 py-2 font-mono text-xs text-gray-600">{cat.slug}</td>
+              <td className="px-3 py-2 text-sm text-gray-800">{cat.active ? "In use" : "Retired"}</td>
+              <td className="px-3 py-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => void updateCategory(cat, { active: !cat.active })}
+                >
+                  {cat.active ? "Retire" : "Restore"}
+                </Button>
+              </td>
             </tr>
           ))}
         </Table>

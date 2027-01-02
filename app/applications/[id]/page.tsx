@@ -21,7 +21,7 @@ export default async function ApplicationDetailPage({
   const isApplicant = session.account.id === detail.application.applicantAccountId
   const canRecruit =
     session.account.role === "employer" ||
-    (session.account.role === "casec_admin" && detail.listing.centreOwned)
+    ((session.account.role === "casec_admin" || session.account.role === "system_admin") && detail.listing.centreOwned)
   return (
     <RoleShell title={detail.listing.title}>
       <p>Status: {detail.application.status.replaceAll("_", " ")}</p>

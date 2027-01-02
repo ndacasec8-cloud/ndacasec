@@ -22,8 +22,8 @@ export const POST = async (request: Request) => {
     if (!body.name || !body.slug) {
       return NextResponse.json({ error: "Name and slug are required" }, { status: 400 })
     }
-    await manageCategories.add(body.name, body.slug, session.account)
-    return NextResponse.json({ ok: true }, { status: 201 })
+    const created = await manageCategories.add(body.name, body.slug, session.account)
+    return NextResponse.json(created, { status: 201 })
   } catch (error) {
     return handleRouteError(error)
   }
@@ -33,7 +33,21 @@ export const PATCH = async (request: Request) => {
   try {
     assertSameOrigin(request)
     const session = await requirePermission("categories.manage", request.headers)
-    const body = (await request.json()) as { statusLabels?: Record<string, string> }
+    const body = (await request.json()) as {
+      statusLabels?: Record<string, string>
+      id?: string
+      name?: string
+      active?: boolean
+    }
+    if (body.id) {
+      const updated = await manageCategories.update({
+        id: body.id,
+        name: body.name,
+        active: body.active,
+        actor: session.account,
+      })
+      return NextResponse.json(updated)
+    }
     if (!body.statusLabels || typeof body.statusLabels !== "object") {
       return NextResponse.json({ error: "Status labels are required" }, { status: 400 })
     }

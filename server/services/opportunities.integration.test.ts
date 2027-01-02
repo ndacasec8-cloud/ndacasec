@@ -12,7 +12,9 @@ import {
 import {
   createOpportunity,
   expireOpportunities,
+  listActiveOpportunityCategories,
   listPublicOpportunities,
+  manageCategories,
   reviewOpportunity,
   submitOpportunity,
 } from "@/server/services/opportunities"
@@ -244,5 +246,24 @@ describe("P4 employers and opportunities", () => {
       .from(organisations)
       .where(eq(organisations.id, organisation.id))
     expect(approved?.status).toBe("approved")
+  })
+
+  it("renames a category and retires it from the school list", async () => {
+    const admin = await createPortalUser({
+      email: "cat-admin@example.edu",
+      password: PASSWORD,
+      fullName: "Admin",
+      role: "casec_admin",
+    })
+    const created = await manageCategories.add("Internship", "internship", admin)
+    const renamed = await manageCategories.update({ id: created.id, name: "Student internship", actor: admin })
+    expect(renamed.name).toBe("Student internship")
+    await manageCategories.update({ id: created.id, active: false, actor: admin })
+    const active = await listActiveOpportunityCategories()
+    expect(active.find((row) => row.slug === "internship")).toBeUndefined()
+    const { account } = await makeEmployer("cat-emp@example.edu", true)
+    await expect(createOpportunity(account, { ...listingInput, categorySlug: "internship" })).rejects.toThrow(
+      "Category is not in the school list",
+    )
   })
 })

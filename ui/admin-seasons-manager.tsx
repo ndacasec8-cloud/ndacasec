@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useState } from "react"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
@@ -15,13 +16,29 @@ export type SeasonRow = {
   endsAt: string
 }
 
-export const AdminSeasonsManager = ({ initialRows }: { initialRows: SeasonRow[] }) => {
+const splitList = (value: string) =>
+  value
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean)
+
+export const AdminSeasonsManager = ({
+  initialRows,
+  employers,
+}: {
+  initialRows: SeasonRow[]
+  employers: { id: string; name: string }[]
+}) => {
   const [rows, setRows] = useState(initialRows)
   const [name, setName] = useState("")
   const [startsAt, setStartsAt] = useState("")
   const [endsAt, setEndsAt] = useState("")
   const [departments, setDepartments] = useState("")
+  const [levels, setLevels] = useState("")
   const [minCgpa, setMinCgpa] = useState("")
+  const [graduationYear, setGraduationYear] = useState("")
+  const [roles, setRoles] = useState<string[]>(["student"])
+  const [organisationIds, setOrganisationIds] = useState<string[]>([])
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
 
@@ -35,9 +52,13 @@ export const AdminSeasonsManager = ({ initialRows }: { initialRows: SeasonRow[] 
         name,
         startsAt: startsAt ? new Date(startsAt).toISOString() : new Date().toISOString(),
         endsAt: endsAt ? new Date(endsAt).toISOString() : new Date(Date.now() + 30 * 86400000).toISOString(),
+        organisationIds,
         eligibility: {
-          ...(departments.trim() ? { departments: departments.split(",").map((s) => s.trim()).filter(Boolean) } : {}),
+          ...(splitList(departments).length ? { departments: splitList(departments) } : {}),
+          ...(splitList(levels).length ? { levels: splitList(levels) } : {}),
           ...(minCgpa ? { minCgpa: Number(minCgpa) } : {}),
+          ...(graduationYear ? { graduationYear: Number(graduationYear) } : {}),
+          ...(roles.length ? { roles } : {}),
         },
       }),
     })
@@ -57,7 +78,7 @@ export const AdminSeasonsManager = ({ initialRows }: { initialRows: SeasonRow[] 
     const response = await fetch(`/api/seasons/${id}`, {
       method: "PATCH",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ status: "closed" }),
+      body: JSON.stringify({ action: "close" }),
     })
     const body = (await response.json()) as { error?: string }
     if (!response.ok) {
@@ -88,10 +109,52 @@ export const AdminSeasonsManager = ({ initialRows }: { initialRows: SeasonRow[] 
           <Field id="season-depts" label="Eligible departments (comma-separated)">
             <Input id="season-depts" placeholder="Optional" value={departments} onChange={(e) => setDepartments(e.target.value)} />
           </Field>
+          <Field id="season-levels" label="Eligible levels (comma-separated)">
+            <Input id="season-levels" placeholder="Optional" value={levels} onChange={(e) => setLevels(e.target.value)} />
+          </Field>
           <Field id="season-cgpa" label="Minimum CGPA">
             <Input id="season-cgpa" type="number" step="0.1" placeholder="Optional" value={minCgpa} onChange={(e) => setMinCgpa(e.target.value)} />
           </Field>
+          <Field id="season-year" label="Graduation year">
+            <Input id="season-year" type="number" placeholder="Optional" value={graduationYear} onChange={(e) => setGraduationYear(e.target.value)} />
+          </Field>
         </div>
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium text-gray-900">Who can apply</legend>
+          {(["student", "alumni"] as const).map((role) => (
+            <label key={role} className="flex min-h-11 items-center gap-2 text-sm text-gray-800">
+              <input
+                type="checkbox"
+                checked={roles.includes(role)}
+                onChange={(event) =>
+                  setRoles((current) => (event.target.checked ? [...current, role] : current.filter((item) => item !== role)))
+                }
+              />
+              {role === "student" ? "Students" : "Graduates"}
+            </label>
+          ))}
+        </fieldset>
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium text-gray-900">Participating employers</legend>
+          {employers.length === 0 ? (
+            <p className="text-sm text-gray-700">No approved employer is available yet.</p>
+          ) : (
+            employers.map((employer) => (
+              <label key={employer.id} className="flex min-h-11 items-center gap-2 text-sm text-gray-800">
+                <input
+                  type="checkbox"
+                  checked={organisationIds.includes(employer.id)}
+                  onChange={(event) =>
+                    setOrganisationIds((current) =>
+                      event.target.checked ? [...current, employer.id] : current.filter((id) => id !== employer.id),
+                    )
+                  }
+                />
+                {employer.name}
+              </label>
+            ))
+          )}
+        </fieldset>
         <Button type="button" onClick={() => void create()}>
           Create season
         </Button>
@@ -107,7 +170,9 @@ export const AdminSeasonsManager = ({ initialRows }: { initialRows: SeasonRow[] 
         ) : (
           rows.map((row) => (
             <tr key={row.id} className="border-t border-[var(--color-border)]">
-              <td className="px-3 py-3 font-medium text-gray-900">{row.name}</td>
+              <td className="px-3 py-3 font-medium text-gray-900">
+                <Link href={`/admin/seasons/${row.id}`} className="text-[var(--color-primary)] underline">{row.name}</Link>
+              </td>
               <td className="px-3 py-3 text-xs text-gray-600">
                 {String(row.startsAt).slice(0, 10)} → {String(row.endsAt).slice(0, 10)}
               </td>

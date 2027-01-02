@@ -8,6 +8,7 @@ import {
   opportunities,
   opportunityQuestions,
   organisations,
+  traineeSeasons,
 } from "@/server/db/schema"
 import { sendableReason } from "@/server/review/reason"
 import { assertDecision, opportunityDecisions, type OpportunityDecision } from "@/server/review/transitions"
@@ -427,7 +428,10 @@ export const getOpportunityForReview = async (opportunityId: string) => {
       .from(applications)
       .where(eq(applications.opportunityId, row.listing.id)),
   ])
-  return { ...row, questions, applications: Number(count) }
+  const [season] = row.listing.seasonId
+    ? await db.select({ id: traineeSeasons.id, name: traineeSeasons.name }).from(traineeSeasons).where(eq(traineeSeasons.id, row.listing.seasonId))
+    : []
+  return { ...row, questions, applications: Number(count), season: season ?? null }
 }
 
 export const listOwnOpportunities = async (account: PortalAccount) => {
@@ -442,14 +446,23 @@ export const listOwnOpportunities = async (account: PortalAccount) => {
     .orderBy(desc(opportunities.createdAt))
 }
 
+export const listActiveOpportunityCategories = async () => {
+  const db = getDb()
+  return db
+    .select()
+    .from(categories)
+    .where(and(eq(categories.kind, "opportunity"), eq(categories.active, true)))
+    .orderBy(asc(categories.name))
+}
+
 export const manageCategories = {
   list: async () => {
     const db = getDb()
-    return db.select().from(categories).where(eq(categories.kind, "opportunity"))
+    return db.select().from(categories).where(eq(categories.kind, "opportunity")).orderBy(asc(categories.name))
   },
   add: async (name: string, slug: string, actor: PortalAccount) => {
     const db = getDb()
-    await db.insert(categories).values({ kind: "opportunity", name, slug })
+    const [created] = await db.insert(categories).values({ kind: "opportunity", name, slug }).returning()
     await writeAudit({
       actorAccountId: actor.id,
       actorUserId: actor.userId,
@@ -457,5 +470,35 @@ export const manageCategories = {
       entityType: "category",
       entityId: slug,
     })
+    return created
+  },
+  update: async (input: { id: string; name?: string; active?: boolean; actor: PortalAccount }) => {
+    const db = getDb()
+    const [current] = await db
+      .select()
+      .from(categories)
+      .where(and(eq(categories.id, input.id), eq(categories.kind, "opportunity")))
+    if (!current) throw new Error("Category not found")
+    const name = input.name?.trim()
+    if (input.name !== undefined && !name) throw new Error("Category name is required")
+    const [updated] = await db
+      .update(categories)
+      .set({
+        ...(name ? { name } : {}),
+        ...(input.active === undefined ? {} : { active: input.active }),
+        updatedAt: new Date(),
+      })
+      .where(eq(categories.id, current.id))
+      .returning()
+    await writeAudit({
+      actorAccountId: input.actor.id,
+      actorUserId: input.actor.userId,
+      action: input.active === false ? "category.retired" : "category.updated",
+      entityType: "category",
+      entityId: current.slug,
+      previousValue: { name: current.name, active: current.active },
+      newValue: { name: updated.name, active: updated.active },
+    })
+    return updated
   },
 }

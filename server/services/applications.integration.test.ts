@@ -7,6 +7,8 @@ import { createPortalUser } from "@/server/services/accounts"
 import {
   getApplicationForViewer,
   grantDeadlineException,
+  listApplicationDocuments,
+  listDeadlineExceptions,
   submitApplication,
   withdrawApplication,
 } from "@/server/services/applications"
@@ -764,5 +766,74 @@ describe("P5 applications and recruitment", () => {
       status: "selected",
     })
     expect(selected.status).toBe("selected")
+  })
+
+  it("lists applications for one opportunity and lets a system administrator recruit a centre listing", async () => {
+    const admin = await createPortalUser({
+      email: "centre-admin@example.edu",
+      password: PASSWORD,
+      fullName: "Admin",
+      role: "casec_admin",
+    })
+    const system = await createPortalUser({
+      email: "centre-system@example.edu",
+      password: PASSWORD,
+      fullName: "System",
+      role: "system_admin",
+    })
+    const { account: student } = await makeStudent("centre-student@example.edu")
+    const draft = await createOpportunity(
+      admin,
+      listingInput({ title: "Centre analyst" }),
+      true,
+    )
+    const listing = await submitOpportunity(admin, draft.id)
+    const created = await submitApplication({
+      account: student,
+      opportunityId: listing.id,
+      answers: [],
+    })
+    const filtered = await listAdminApplications({ opportunityId: listing.id })
+    expect(filtered.total).toBe(1)
+    expect(filtered.rows[0]?.id).toBe(created.id)
+    const updated = await updateApplicationStatus({
+      actor: system,
+      applicationId: created.id,
+      status: "under_review",
+    })
+    expect(updated.status).toBe("under_review")
+    const view = await getApplicationForViewer(created.id, admin)
+    const files = await listApplicationDocuments(
+      ((view.application.snapshot as { documentIds?: string[] }).documentIds ?? []),
+    )
+    expect(files.length).toBeGreaterThan(0)
+  })
+
+  it("grants a late-application exception to one applicant and lists it", async () => {
+    const admin = await createPortalUser({
+      email: "except-admin@example.edu",
+      password: PASSWORD,
+      fullName: "Admin",
+      role: "casec_admin",
+    })
+    const { account: employer } = await makeEmployer("except-emp@example.edu")
+    const { account: student } = await makeStudent("except-student@example.edu")
+    const listing = await publishListing(employer, admin)
+    await updateSetting({
+      key: "deadlineExceptionEnabled",
+      value: true,
+      actorAccountId: admin.id,
+      actorUserId: admin.userId,
+    })
+    await grantDeadlineException({
+      actor: admin,
+      opportunityId: listing.id,
+      applicantEmail: student.email,
+      expiresAt: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
+      reason: "Missed the deadline while travelling",
+    })
+    const rows = await listDeadlineExceptions(listing.id)
+    expect(rows).toHaveLength(1)
+    expect(rows[0]?.applicantEmail).toBe(student.email)
   })
 })

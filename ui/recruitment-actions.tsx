@@ -5,12 +5,26 @@ import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { Field, Input, Select, Textarea } from "@/ui/field"
 
+const localDateTime = (value: string) => {
+  const date = new Date(value)
+  const pad = (part: number) => String(part).padStart(2, "0")
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
 export const RecruitmentActions = ({
   applicationId,
   status,
+  interviews = [],
 }: {
   applicationId: string
   status: string
+  interviews?: {
+    id: string
+    status: string
+    scheduledAt: string
+    locationOrLink: string | null
+    instructions: string | null
+  }[]
 }) => {
   const [error, setError] = useState("")
   const [message, setMessage] = useState("")
@@ -62,6 +76,32 @@ export const RecruitmentActions = ({
     setMessage("Interview scheduled.")
   }
 
+  const changeInterview = async (interviewId: string, action: "reschedule" | "cancel", form?: HTMLFormElement) => {
+    setError("")
+    setMessage("")
+    const data = form ? new FormData(form) : null
+    const response = await fetch(`/api/interviews/${interviewId}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(
+        action === "cancel"
+          ? { action }
+          : {
+              action,
+              scheduledAt: String(data?.get("scheduledAt") ?? ""),
+              locationOrLink: String(data?.get("locationOrLink") ?? ""),
+              instructions: String(data?.get("instructions") ?? ""),
+            },
+      ),
+    })
+    const body = (await response.json()) as { error?: string }
+    if (!response.ok) {
+      setError(body.error ?? "Interview could not be updated")
+      return
+    }
+    setMessage(action === "cancel" ? "Interview cancelled." : "Interview rescheduled.")
+  }
+
   return (
     <div className="mt-8 space-y-6">
       {error ? <Alert tone="error">{error}</Alert> : null}
@@ -105,6 +145,41 @@ export const RecruitmentActions = ({
           <Button type="submit">Schedule interview</Button>
         </form>
       ) : null}
+      {interviews
+        .filter((interview) => interview.status !== "cancelled")
+        .map((interview) => (
+          <form
+            key={interview.id}
+            className="space-y-3 rounded border border-gray-200 p-4"
+            onSubmit={(event) => {
+              event.preventDefault()
+              void changeInterview(interview.id, "reschedule", event.currentTarget)
+            }}
+          >
+            <p className="text-sm font-semibold text-gray-900">Change this interview</p>
+            <Field id={`scheduledAt-${interview.id}`} label="Interview time">
+              <Input
+                id={`scheduledAt-${interview.id}`}
+                name="scheduledAt"
+                type="datetime-local"
+                defaultValue={localDateTime(interview.scheduledAt)}
+                required
+              />
+            </Field>
+            <Field id={`location-${interview.id}`} label="Location or meeting link">
+              <Input id={`location-${interview.id}`} name="locationOrLink" defaultValue={interview.locationOrLink ?? ""} />
+            </Field>
+            <Field id={`instructions-${interview.id}`} label="Instructions">
+              <Textarea id={`instructions-${interview.id}`} name="instructions" defaultValue={interview.instructions ?? ""} />
+            </Field>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit">Reschedule interview</Button>
+              <Button type="button" variant="secondary" onClick={() => void changeInterview(interview.id, "cancel")}>
+                Cancel interview
+              </Button>
+            </div>
+          </form>
+        ))}
     </div>
   )
 }

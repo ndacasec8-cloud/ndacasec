@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 import { CircleCheck, CircleX, EyeOff, Pause } from "lucide-react"
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { opportunityDecisions, type OpportunityDecision } from "@/server/review/transitions"
+import { listDeadlineExceptions } from "@/server/services/applications"
 import { getOpportunityForReview } from "@/server/services/opportunities"
 import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { getSetting } from "@/server/services/settings"
@@ -79,15 +80,28 @@ const decisionAction = (decision: OpportunityDecision, id: string, current: stri
 export default async function AdminOpportunityPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await requirePagePermission("opportunities.manage")
   const { id } = await params
-  const [detail, school, exceptionsOn] = await Promise.all([
+  const [detail, school, exceptionsOn, exceptions] = await Promise.all([
     getOpportunityForReview(id).catch((error: unknown) => {
       if (error instanceof Error && error.message === "Opportunity not found") notFound()
       throw error
     }),
     getLiveSchoolConfig(),
     getSetting("deadlineExceptionEnabled"),
+    listDeadlineExceptions(id),
   ])
   const { listing, organisation, questions } = detail
+  const eligibility = (listing.eligibility ?? {}) as {
+    departments?: string[]
+    levels?: string[]
+    minCgpa?: number
+    graduationYear?: number
+  }
+  const eligibilityText = [
+    eligibility.departments?.length ? `Departments: ${eligibility.departments.join(", ")}` : "",
+    eligibility.levels?.length ? `Levels: ${eligibility.levels.join(", ")}` : "",
+    eligibility.minCgpa != null ? `Minimum CGPA: ${eligibility.minCgpa}` : "",
+    eligibility.graduationYear != null ? `Graduation year: ${eligibility.graduationYear}` : "",
+  ].filter(Boolean).join(". ") || "Open to every eligible applicant"
   const passed = listing.deadline.getTime() <= new Date().getTime()
   const actions = opportunityDecisions(listing.status)
     .filter((decision) => !(decision === "approved" && passed))
@@ -123,7 +137,21 @@ export default async function AdminOpportunityPage({ params }: { params: Promise
               { label: "Location", value: listing.location },
               { label: "Pay", value: listing.salaryText },
               { label: "Deadline", value: formatDateTime(listing.deadline) },
-              { label: "Applications", value: String(detail.applications) },
+              {
+                label: "Applications",
+                value: (
+                  <Link href={`/admin/applications?opportunityId=${listing.id}`} className="text-[var(--color-primary)] underline">
+                    {detail.applications} {detail.applications === 1 ? "application" : "applications"}
+                  </Link>
+                ),
+              },
+              { label: "Who can apply", value: eligibilityText },
+              {
+                label: "Trainee season",
+                value: detail.season ? (
+                  <Link href={`/admin/seasons/${detail.season.id}`} className="text-[var(--color-primary)] underline">{detail.season.name}</Link>
+                ) : "Not attached to a season",
+              },
               { label: "Added by", value: detail.createdBy },
               { label: "Added on", value: formatDate(listing.createdAt) },
             ]}
@@ -147,7 +175,13 @@ export default async function AdminOpportunityPage({ params }: { params: Promise
                 <h3 className="text-sm font-semibold text-gray-900">Questions for applicants</h3>
                 <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-gray-800">
                   {questions.map((question) => (
-                    <li key={question.id}>{question.prompt}{question.required ? " (required)" : ""}</li>
+                    <li key={question.id}>
+                      {question.prompt}{question.required ? " (required)" : ""}
+                      {` · ${question.questionType.replaceAll("_", " ")}`}
+                      {Array.isArray(question.options) && question.options.length > 0
+                        ? ` · ${(question.options as string[]).join(", ")}`
+                        : ""}
+                    </li>
                   ))}
                 </ul>
               </div>
@@ -156,6 +190,23 @@ export default async function AdminOpportunityPage({ params }: { params: Promise
         </SectionCard>
         {session.permissions.includes("applications.oversee") ? (
           <SectionCard title="Late applications">
+            {exceptions.length > 0 ? (
+              <ul className="mb-4 divide-y divide-gray-100">
+                {exceptions.map((exception) => (
+                  <li key={exception.id} className="py-3 text-sm text-gray-800">
+                    <p className="font-medium">
+                      {exception.applicantName
+                        ? `${exception.applicantName} (${exception.applicantEmail})`
+                        : "Everyone who can apply"}
+                    </p>
+                    <p>Until {formatDateTime(exception.expiresAt)}</p>
+                    <p className="text-gray-600">{exception.reason}</p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mb-4 text-sm text-gray-700">No late-application exception has been granted.</p>
+            )}
             {exceptionsOn ? (
               <DeadlineExceptionForm opportunityId={listing.id} />
             ) : (

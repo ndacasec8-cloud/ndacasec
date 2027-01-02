@@ -26,6 +26,9 @@ import {
   attachOpportunityToSeason,
   closeSeason,
   createSeason,
+  getAdminSeason,
+  listAdminSeasons,
+  listOpenSeasons,
   seasonReport,
 } from "@/server/services/seasons"
 import {
@@ -288,6 +291,12 @@ describe("P8 campus processes", () => {
     ).rejects.toThrow("season is closed")
     const report = await seasonReport(admin, season.id)
     expect(report.applications).toBe(1)
+    const adminRows = await listAdminSeasons(admin)
+    expect(adminRows.find((row) => row.id === season.id)?.status).toBe("closed")
+    await expect(listOpenSeasons(admin)).resolves.toEqual([])
+    const detail = await getAdminSeason(admin, season.id)
+    expect(detail.listings.map((row) => row.id)).toContain(listing.id)
+    expect(detail.employers.map((row) => row.id)).toContain(organisation.id)
   })
 
   it("Document 02 scenario 6: convert, report outcome, opt in, accept mentoring", async () => {
