@@ -3,7 +3,6 @@ import { listEnquiries } from "@/server/services/enquiries"
 import { EnquiryInbox } from "@/ui/enquiry-inbox"
 import { Field, Select } from "@/ui/field"
 import { FilterBar } from "@/ui/filter-bar"
-import { PageIntro } from "@/ui/page-intro"
 import { Pagination } from "@/ui/pagination"
 import { buildHref, pageParam, textParam, type SearchParams } from "@/ui/query"
 import { RoleShell } from "@/ui/role-shell"
@@ -20,10 +19,10 @@ export default async function AdminEnquiriesPage({ searchParams }: { searchParam
     page: pageParam(params),
   })
   return (
-    <RoleShell title="Support and enquiries">
-      <PageIntro>
-        Messages sent from the contact page. Closing an enquiry does not send a reply.
-      </PageIntro>
+    <RoleShell
+      title="Support and enquiries"
+      description="Messages from the public contact form and from people who need support. Reply or close each one."
+    >
       <FilterBar path={PATH} filtered={Boolean(status)}>
         <Field id="status" label="Status">
           <Select id="status" name="status" defaultValue={status ?? ""}>

@@ -4,7 +4,7 @@ import { listWaitingInvitations } from "@/server/services/invitations"
 import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { formatDate } from "@/ui/format"
 import { roleLabel } from "@/ui/labels"
-import { BackLink, PageIntro } from "@/ui/page-intro"
+import { BackLink } from "@/ui/page-intro"
 import { RoleShell } from "@/ui/role-shell"
 import { StaffInvitations } from "@/ui/staff-invitations"
 
@@ -14,11 +14,11 @@ export default async function InviteStaffPage() {
   const roles = invitableRoles(session.account)
 
   return (
-    <RoleShell title="Invite staff">
+    <RoleShell
+      title="Invite staff"
+      description="Staff cannot sign up by themselves. Send an invitation, and they receive an email with a link to choose a password. The link works for 7 days."
+    >
       <BackLink href="/admin/users">All users</BackLink>
-      <PageIntro>
-        Staff cannot sign up by themselves. Send an invitation, and they receive an email with a link to choose a password. The link works for 7 days.
-      </PageIntro>
       <StaffInvitations
         roles={roles.map((role) => ({ value: role, label: roleLabel(role, roleLabels) }))}
         invitations={invitations.map((invitation) => ({

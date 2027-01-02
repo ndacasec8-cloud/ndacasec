@@ -5,17 +5,17 @@ import { searchAccounts } from "@/server/services/account-admin"
 import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { Button } from "@/ui/button"
 import { EmptyState } from "@/ui/empty-state"
-import { Field, Input, Select } from "@/ui/field"
+import { Field, Select } from "@/ui/field"
 import { FilterBar } from "@/ui/filter-bar"
 import { formatDate } from "@/ui/format"
 import { roleLabel, statusLabel } from "@/ui/labels"
-import { LinkedCell } from "@/ui/linked-cell"
-import { PageIntro } from "@/ui/page-intro"
 import { Pagination } from "@/ui/pagination"
-import { buildHref, pageParam, textParam, type SearchParams } from "@/ui/query"
+import { PersonCell } from "@/ui/person-cell"
+import { buildHref, pageParam, pageSizeParam, textParam, type SearchParams } from "@/ui/query"
+import { RecordsTable } from "@/ui/records-table"
 import { RoleShell } from "@/ui/role-shell"
+import { SearchField } from "@/ui/search-field"
 import { StatusBadge } from "@/ui/status-badge"
-import { Table } from "@/ui/table"
 
 const PATH = "/admin/users"
 const WIDE = "hidden md:table-cell"
@@ -24,6 +24,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
   const session = await requirePagePermission("users.manage")
   const mayChangeRoles = session.permissions.includes("roles.manage")
   const params = await searchParams
+  const pageSize = pageSizeParam(params)
   const filters = {
     query: textParam(params, "query"),
     role: textParam(params, "role"),
@@ -31,26 +32,24 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
   }
   const [{ roleLabels }, result] = await Promise.all([
     getLiveSchoolConfig(),
-    searchAccounts({ ...filters, page: pageParam(params), pageSize: 20 }),
+    searchAccounts({ ...filters, page: pageParam(params), pageSize }),
   ])
   const filtered = Object.values(filters).some(Boolean)
+  const queryParams = { ...filters, pageSize }
 
   return (
-    <RoleShell title="Users">
-      <PageIntro
-        action={
-          <Button href="/admin/users/invite" className="gap-2 text-sm">
-            <UserPlus size={18} aria-hidden="true" />
-            Invite staff
-          </Button>
-        }
-      >
-        Everyone with an account. Open a person to see their details and to stop or restore their access{mayChangeRoles ? ", or to change their role" : ""}.
-      </PageIntro>
+    <RoleShell
+      title="Users"
+      description={`Everyone with an account. Open a person to see their details and to stop or restore their access${mayChangeRoles ? ", or to change their role" : ""}.`}
+      actions={
+        <Button href="/admin/users/invite" className="gap-2">
+          <UserPlus size={16} aria-hidden="true" />
+          Invite staff
+        </Button>
+      }
+    >
       <FilterBar path={PATH} filtered={filtered}>
-        <Field id="query" label="Find a person">
-          <Input id="query" name="query" type="search" placeholder="Name, email or matric number" defaultValue={filters.query} />
-        </Field>
+        <SearchField label="Find a person" placeholder="Name, email or matric number" defaultValue={filters.query} />
         <Field id="role" label="Role">
           <Select id="role" name="role" defaultValue={filters.role ?? ""}>
             <option value="">All roles</option>
@@ -67,29 +66,47 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
             ))}
           </Select>
         </Field>
+        <input type="hidden" name="pageSize" value={String(pageSize)} />
       </FilterBar>
       {result.rows.length === 0 ? (
-        <EmptyState icon={<Users size={28} aria-hidden="true" />} title="No people found">
+        <EmptyState
+          icon={<Users size={28} aria-hidden="true" />}
+          title="No people found"
+          action={filtered ? <Button href={PATH} variant="secondary">Reset filters</Button> : <Button href="/admin/users/invite">Invite staff</Button>}
+        >
           {filtered ? "Check the spelling, or clear the filters to see everyone." : "People appear here after they sign up or accept an invitation."}
         </EmptyState>
       ) : (
-        <Table headers={["Person", { label: "Role", className: WIDE }, "Status", { label: "Joined", className: WIDE }]}>
-          {result.rows.map((row) => (
-            <tr key={row.id} className="border-t border-gray-200">
-              <LinkedCell href={`${PATH}/${row.id}`} title={row.fullName} detail={row.email} />
-              <td className={`px-4 py-3 ${WIDE}`}>{roleLabel(row.role, roleLabels)}</td>
-              <td className="px-4 py-3"><StatusBadge status={row.status} /></td>
-              <td className={`whitespace-nowrap px-4 py-3 ${WIDE}`}>{formatDate(row.createdAt)}</td>
-            </tr>
-          ))}
-        </Table>
+        <RecordsTable
+          exportFilename="users-selected.csv"
+          exportHeaders={["Name", "Email", "Role", "Status", "Joined"]}
+          headers={["Person", { label: "Role", className: WIDE }, "Status", { label: "Joined", className: WIDE }]}
+          rows={result.rows.map((row) => ({
+            id: row.id,
+            exportValues: [row.fullName, row.email, roleLabel(row.role, roleLabels), row.status, formatDate(row.createdAt)],
+            cells: [
+              <PersonCell key="person" href={`${PATH}/${row.id}`} name={row.fullName} detail={row.email} />,
+              <span key="role" className={WIDE}>{roleLabel(row.role, roleLabels)}</span>,
+              <StatusBadge key="status" status={row.status} />,
+              <span key="joined" className={`whitespace-nowrap ${WIDE}`}>{formatDate(row.createdAt)}</span>,
+            ],
+            actions: [
+              { label: "View profile", href: `${PATH}/${row.id}` },
+              { label: "Edit record", href: `${PATH}/${row.id}` },
+              { label: "Contact", href: `mailto:${row.email}` },
+              { label: "Suspend access", href: `${PATH}/${row.id}`, tone: "danger" },
+            ],
+          }))}
+        />
       )}
       <Pagination
         page={result.page}
         pageSize={result.pageSize}
         total={result.total}
         noun={{ one: "person", many: "people" }}
-        hrefFor={(page) => buildHref(PATH, { ...filters, page })}
+        hrefFor={(page) => buildHref(PATH, { ...queryParams, page })}
+        path={PATH}
+        params={queryParams}
       />
     </RoleShell>
   )

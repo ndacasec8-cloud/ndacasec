@@ -5,6 +5,9 @@ import { FileUp, Upload } from "lucide-react"
 import { Button } from "@/ui/button"
 
 const guidanceFor = (accept: string) => {
+  if (accept.includes("csv") || accept.includes("text/csv")) {
+    return "CSV file, within the upload size limit."
+  }
   if (accept.includes("image") || accept.includes(".png") || accept.includes(".jpg")) {
     return "JPG, PNG, or WebP, within the image size limit."
   }
@@ -20,15 +23,19 @@ export const FileUpload = ({
   busy = false,
   current,
   onRemove,
+  onFileChange,
+  showEmptyHint = true,
 }: {
   id: string
-  name: string
+  name?: string
   accept: string
   required?: boolean
   disabled?: boolean
   busy?: boolean
   current?: { id: string; filename: string } | null
   onRemove?: () => void
+  onFileChange?: (file: File | null) => void
+  showEmptyHint?: boolean
 }) => {
   const hintId = useId()
   const [fileName, setFileName] = useState("")
@@ -40,6 +47,7 @@ export const FileUpload = ({
     transfer.items.add(file)
     input.files = transfer.files
     setFileName(file.name)
+    onFileChange?.(file)
   }
 
   const onDrop = (event: DragEvent<HTMLDivElement>) => {
@@ -76,7 +84,11 @@ export const FileUpload = ({
           disabled={disabled || busy}
           aria-describedby={hintId}
           className="sr-only"
-          onChange={(event) => setFileName(event.currentTarget.files?.[0]?.name ?? "")}
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0] ?? null
+            setFileName(file?.name ?? "")
+            onFileChange?.(file)
+          }}
         />
         <button
           type="button"
@@ -108,9 +120,9 @@ export const FileUpload = ({
             </Button>
           ) : null}
         </div>
-      ) : (
+      ) : showEmptyHint ? (
         <p className="type-help">No file uploaded yet.</p>
-      )}
+      ) : null}
     </div>
   )
 }

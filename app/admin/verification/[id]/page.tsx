@@ -66,14 +66,17 @@ export default async function AdminVerificationCasePage({ params }: { params: Pr
     : []
 
   return (
-    <RoleShell title={account.fullName}>
+    <RoleShell
+      title={account.fullName}
+      description="Check this person against the school list, then approve or reject them."
+    >
       <BackLink href="/admin/verification">All verifications</BackLink>
       <div className="space-y-6">
         <SectionCard title="Decision">
           <div className="space-y-4">
             <StatusBadge status={verification.status} />
             {verification.reason ? (
-              <p className="break-words text-sm text-gray-800">Reason given: {verification.reason}</p>
+              <p className="break-words text-sm text-[var(--color-foreground)]">Reason given: {verification.reason}</p>
             ) : null}
             {reviewable ? null : (
               <Alert>
@@ -108,7 +111,7 @@ export default async function AdminVerificationCasePage({ params }: { params: Pr
           </SectionCard>
           <SectionCard title="Evidence">
             {evidence.length === 0 ? (
-              <p className="text-sm text-gray-700">This person has not uploaded anything yet.</p>
+              <p className="type-help">This person has not uploaded anything yet.</p>
             ) : (
               <DocumentLinks files={evidence} labels={overlay.profile.labels} />
             )}

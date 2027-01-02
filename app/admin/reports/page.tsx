@@ -3,7 +3,6 @@ import { manageCategories } from "@/server/services/opportunities"
 import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { buildReport, REPORT_TITLES } from "@/server/services/reports"
 import { AdminReportsViewer } from "@/ui/admin-reports-viewer"
-import { PageIntro } from "@/ui/page-intro"
 import { RoleShell } from "@/ui/role-shell"
 
 export default async function AdminReportsPage() {
@@ -14,10 +13,10 @@ export default async function AdminReportsPage() {
     manageCategories.list(),
   ])
   return (
-    <RoleShell title="Reports">
-      <PageIntro>
-        Choose a report, narrow it by date, department, type, or graduation year, then download every matching row.
-      </PageIntro>
+    <RoleShell
+      title="Reports"
+      description="Choose a report, narrow it by date, department, type, or graduation year, then download every matching row."
+    >
       <AdminReportsViewer
         titles={REPORT_TITLES}
         initialKey="applications"

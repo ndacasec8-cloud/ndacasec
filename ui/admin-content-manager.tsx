@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { Field, Input, Select, Textarea } from "@/ui/field"
+import { FileUpload } from "@/ui/file-upload"
 import { StatusBadge } from "@/ui/status-badge"
 import { Table } from "@/ui/table"
 import { uploadPortalFile } from "@/ui/upload-file"
@@ -334,11 +335,12 @@ export const AdminContentManager = ({
                 <Input id="res-url" placeholder="https://..." value={resUrl} onChange={(e) => setResUrl(e.target.value)} />
               </Field>
               <Field id="res-file" label="File" hint={resDocumentId && !resFile ? "A file is already attached. Choose a new file to replace it." : "PDF or Word document."}>
-                <Input
+                <FileUpload
                   id="res-file"
-                  type="file"
                   accept=".pdf,.docx,application/pdf"
-                  onChange={(e) => setResFile(e.target.files?.[0] ?? null)}
+                  showEmptyHint={false}
+                  current={resDocumentId && !resFile ? { id: resDocumentId, filename: "Attached file" } : null}
+                  onFileChange={(file) => setResFile(file)}
                 />
               </Field>
               <Field id="res-status" label="Status">

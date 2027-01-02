@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from "react"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
-import { Field, Input } from "@/ui/field"
+import { Field } from "@/ui/field"
+import { FileUpload } from "@/ui/file-upload"
 import { uploadPortalFile } from "@/ui/upload-file"
 
 export const PendingVerification = () => {
@@ -53,7 +54,7 @@ export const PendingVerification = () => {
       {error ? <Alert tone="error">{error}</Alert> : null}
       <form className="max-w-md space-y-4" onSubmit={handleSubmit}>
         <Field id="evidence" label="Identity evidence" hint="PDF or DOCX.">
-          <Input id="evidence" name="evidence" type="file" accept=".pdf,.docx,application/pdf" required />
+          <FileUpload id="evidence" name="evidence" accept=".pdf,.docx,application/pdf" required showEmptyHint={false} />
         </Field>
         <Button type="submit" disabled={pending}>
           {pending ? "Uploading…" : "Upload evidence"}

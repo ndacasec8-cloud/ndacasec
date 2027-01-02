@@ -11,7 +11,10 @@ export default async function AdminSiwesPage() {
     getLiveSchoolConfig(),
   ])
   return (
-    <RoleShell title="Industrial training queue">
+    <RoleShell
+      title="Industrial training queue"
+      description="Industrial training requests and placements waiting for a centre decision."
+    >
       <AdminSiwesManager
         initialRows={rows.map((row) => ({
           id: row.id,

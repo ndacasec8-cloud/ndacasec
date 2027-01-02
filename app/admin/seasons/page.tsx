@@ -10,7 +10,10 @@ export default async function AdminSeasonsPage() {
     listApprovedSeasonEmployers(session.account),
   ])
   return (
-    <RoleShell title="Graduate-trainee seasons">
+    <RoleShell
+      title="Graduate-trainee seasons"
+      description="Graduate-trainee seasons and the employers and opportunities attached to each one."
+    >
       <AdminSeasonsManager
         employers={employers}
         initialRows={rows.map((row) => ({

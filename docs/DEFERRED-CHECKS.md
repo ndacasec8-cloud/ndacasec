@@ -57,3 +57,13 @@ Speed-mode pushes skip these until a later pass. Each entry names the commit ste
 - Screenshots
 - Continuous integration wait
 - Lint
+
+## Remaining admin pages, verification queue, and upload points
+
+- Full test suite
+- End-to-end tests
+- Accessibility scan
+- Screenshots
+- Continuous integration wait
+- Lint
+- Per-page restyle of student, employer, counsellor, and public screens beyond shared shells

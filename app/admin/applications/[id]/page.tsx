@@ -43,7 +43,10 @@ export default async function AdminApplicationPage({ params }: { params: Promise
   const profile = snapshot.profile
 
   return (
-    <RoleShell title={profile?.fullName ?? "Application"}>
+    <RoleShell
+      title={profile?.fullName ?? "Application"}
+      description="Application answers, documents, interviews, and centre notes."
+    >
       <BackLink href="/admin/applications">All applications</BackLink>
       <div className="space-y-6">
         <SectionCard title="Application">
@@ -62,13 +65,13 @@ export default async function AdminApplicationPage({ params }: { params: Promise
         </SectionCard>
         <SectionCard title="Answers">
           {detail.answers.length === 0 ? (
-            <p className="text-sm text-gray-700">This opportunity did not ask extra questions.</p>
+            <p className="type-help">This opportunity did not ask extra questions.</p>
           ) : (
             <ul className="space-y-3">
               {detail.answers.map((answer) => (
                 <li key={answer.id}>
-                  <p className="text-sm font-semibold text-gray-900">{answer.prompt}</p>
-                  <p className="mt-1 whitespace-pre-line text-sm text-gray-800">{answer.answerText || (answer.documentId ? "File attached" : "No answer")}</p>
+                  <p className="text-sm font-semibold text-[var(--color-heading)]">{answer.prompt}</p>
+                  <p className="mt-1 whitespace-pre-line text-sm text-[var(--color-foreground)]">{answer.answerText || (answer.documentId ? "File attached" : "No answer")}</p>
                 </li>
               ))}
             </ul>
@@ -76,18 +79,18 @@ export default async function AdminApplicationPage({ params }: { params: Promise
         </SectionCard>
         <SectionCard title="Documents">
           {files.length === 0 ? (
-            <p className="text-sm text-gray-700">No files were submitted with this application.</p>
+            <p className="type-help">No files were submitted with this application.</p>
           ) : (
             <DocumentLinks files={files} labels={overlay.profile.labels} />
           )}
         </SectionCard>
         <SectionCard title="Interviews">
           {detail.interviews.length === 0 ? (
-            <p className="text-sm text-gray-700">No interview has been scheduled.</p>
+            <p className="type-help">No interview has been scheduled.</p>
           ) : (
             <ul className="divide-y divide-gray-100">
               {detail.interviews.map((interview) => (
-                <li key={interview.id} className="py-3 text-sm text-gray-800">
+                <li key={interview.id} className="py-3 text-sm text-[var(--color-foreground)]">
                   {interview.status} · {formatDateTime(interview.scheduledAt)} · {interview.mode} · {interview.locationOrLink}
                   {interview.instructions ? <p className="mt-1">{interview.instructions}</p> : null}
                 </li>
@@ -98,7 +101,7 @@ export default async function AdminApplicationPage({ params }: { params: Promise
         <SectionCard title="History">
           <ul className="divide-y divide-gray-100">
             {detail.events.map((event) => (
-              <li key={event.id} className="py-3 text-sm text-gray-800">
+              <li key={event.id} className="py-3 text-sm text-[var(--color-foreground)]">
                 {applicationStatusLabel(event.toStatus, labels)} · {formatDateTime(event.createdAt)}
                 {event.note ? <p className="mt-1 text-gray-600">{event.note}</p> : null}
               </li>
@@ -127,13 +130,13 @@ export default async function AdminApplicationPage({ params }: { params: Promise
             />
           </SectionCard>
         ) : (
-          <p className="text-sm text-gray-700">
+          <p className="type-help">
             The employer runs recruitment for this listing. The centre can pause the listing and record a note.
           </p>
         )}
         {detail.application.internalNote ? (
           <SectionCard title="Employer note">
-            <p className="whitespace-pre-line text-sm text-gray-800">{detail.application.internalNote}</p>
+            <p className="whitespace-pre-line text-sm text-[var(--color-foreground)]">{detail.application.internalNote}</p>
           </SectionCard>
         ) : null}
       </div>

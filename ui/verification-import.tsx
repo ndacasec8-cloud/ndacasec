@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { Field, Select, Textarea } from "@/ui/field"
+import { FileUpload } from "@/ui/file-upload"
 import { formatDateTime } from "@/ui/format"
 import { Table } from "@/ui/table"
 
@@ -99,13 +100,11 @@ export const VerificationImport = ({ initialImports }: { initialImports: ImportH
           </Select>
         </Field>
         <Field id="csv-file" label="CSV file" hint="The first row must be the column names.">
-          <input
+          <FileUpload
             id="csv-file"
-            type="file"
             accept=".csv,text/csv"
-            className="block min-h-11 w-full text-sm text-gray-700"
-            onChange={(event) => {
-              const file = event.target.files?.[0]
+            showEmptyHint={false}
+            onFileChange={(file) => {
               if (!file) return
               void file.text().then((text) => setCsv(text))
             }}

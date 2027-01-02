@@ -7,7 +7,6 @@ import { AuditList } from "@/ui/audit-list"
 import { EmptyState } from "@/ui/empty-state"
 import { Field, Input, Select } from "@/ui/field"
 import { FilterBar } from "@/ui/filter-bar"
-import { PageIntro } from "@/ui/page-intro"
 import { Pagination } from "@/ui/pagination"
 import { buildHref, pageParam, textParam, type SearchParams } from "@/ui/query"
 import { RoleShell } from "@/ui/role-shell"
@@ -34,10 +33,10 @@ export default async function AdminAuditPage({ searchParams }: { searchParams: P
   const filtered = Object.values(filters).some(Boolean)
 
   return (
-    <RoleShell title="Audit trail">
-      <PageIntro>
-        A permanent record of who did what, and when. Nobody can change or delete these records.
-      </PageIntro>
+    <RoleShell
+      title="Audit trail"
+      description="Every important action on the portal, newest first. Narrow by who did it, what they did, or a date range."
+    >
       <FilterBar path={PATH} filtered={filtered}>
         <Field id="person" label="Person who did it">
           <Input id="person" name="person" type="search" placeholder="Name or email" defaultValue={filters.person} />

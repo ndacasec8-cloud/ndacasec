@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent } from "react"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { Field, Input, Textarea } from "@/ui/field"
+import { FileUpload } from "@/ui/file-upload"
 import { uploadPortalFile } from "@/ui/upload-file"
 
 type Question = {
@@ -135,12 +136,12 @@ export const ApplyForm = ({ opportunityId }: { opportunityId: string }) => {
               }
             />
           ) : question.questionType === "file" ? (
-            <Input
+            <FileUpload
               id={question.id}
-              type="file"
+              accept=".pdf,.doc,.docx,application/pdf"
               required={question.required}
-              onChange={(event) => {
-                const file = event.target.files?.[0]
+              showEmptyHint={false}
+              onFileChange={(file) => {
                 if (file) void uploadFile(question.id, file).catch((uploadError: unknown) => {
                   setError(uploadError instanceof Error ? uploadError.message : "Upload failed")
                 })

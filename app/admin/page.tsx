@@ -17,14 +17,13 @@ import { ROLE_HOME } from "@/server/auth/roles"
 import { getAdminDashboard } from "@/server/services/dashboard"
 import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { AuditList } from "@/ui/audit-list"
-import { PageIntro } from "@/ui/page-intro"
 import { RoleShell } from "@/ui/role-shell"
 import { SectionCard } from "@/ui/section-card"
 import { StatCard } from "@/ui/stat-card"
 
 const Group = ({ title, children }: { title: string; children: ReactNode }) => (
   <section>
-    <h2 className="mb-3 text-lg font-semibold text-gray-900">{title}</h2>
+    <h2 className="mb-3 text-base font-semibold text-[var(--color-heading)]">{title}</h2>
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{children}</div>
   </section>
 )
@@ -41,8 +40,10 @@ export default async function AdminHomePage() {
   const { available } = figures
 
   return (
-    <RoleShell title="Overview">
-      <PageIntro>What needs your attention today, and how many people use the portal. Select a card with an arrow to open it.</PageIntro>
+    <RoleShell
+      title="Overview"
+      description="What needs your attention today, and how many people use the portal. Select a card with an arrow to open it."
+    >
       <div className="space-y-8">
         <Group title="Waiting for you">
           <StatCard label="Employers to review" value={figures.pendingEmployers} href="/admin/employers?status=pending_review" icon={<Building2 size={20} aria-hidden="true" />} />
@@ -76,7 +77,7 @@ export default async function AdminHomePage() {
         {session.permissions.includes("audit.read") ? (
           <SectionCard title="Recent activity" href="/admin/audit" action="Open audit trail">
             {figures.recent.length === 0 ? (
-              <p className="text-sm text-gray-700">Nothing has happened yet.</p>
+              <p className="type-help">Nothing has happened yet.</p>
             ) : (
               <AuditList entries={figures.recent} roleLabels={roleLabels} />
             )}

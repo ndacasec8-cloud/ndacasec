@@ -111,14 +111,17 @@ export default async function AdminOpportunityPage({ params }: { params: Promise
   ) : organisation?.name ?? school.shortName
 
   return (
-    <RoleShell title={listing.title}>
+    <RoleShell
+      title={listing.title}
+      description="Listing details, applicants, and centre actions for this opportunity."
+    >
       <BackLink href="/admin/opportunities">All opportunities</BackLink>
       <div className="space-y-6">
         <SectionCard title="Decision">
           <div className="space-y-4">
             <StatusBadge status={listing.status} label={listingStatusLabel(listing.status)} />
             {listing.rejectionReason ? (
-              <p className="break-words text-sm text-gray-800">Reason given: {listing.rejectionReason}</p>
+              <p className="break-words text-sm text-[var(--color-foreground)]">Reason given: {listing.rejectionReason}</p>
             ) : null}
             {passed && (listing.status === "pending_review" || listing.status === "paused") ? (
               <Alert>The deadline has passed, so this opportunity cannot be published.</Alert>
@@ -166,14 +169,14 @@ export default async function AdminOpportunityPage({ params }: { params: Promise
               ["How to apply", listing.applicationInstructions],
             ].map(([label, text]) => (
               <div key={label}>
-                <h3 className="text-sm font-semibold text-gray-900">{label}</h3>
-                <p className="mt-1 max-w-3xl whitespace-pre-line break-words text-sm text-gray-800">{text}</p>
+                <h3 className="text-sm font-semibold text-[var(--color-heading)]">{label}</h3>
+                <p className="mt-1 max-w-3xl whitespace-pre-line break-words text-sm text-[var(--color-foreground)]">{text}</p>
               </div>
             ))}
             {questions.length > 0 ? (
               <div>
-                <h3 className="text-sm font-semibold text-gray-900">Questions for applicants</h3>
-                <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-gray-800">
+                <h3 className="text-sm font-semibold text-[var(--color-heading)]">Questions for applicants</h3>
+                <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-[var(--color-foreground)]">
                   {questions.map((question) => (
                     <li key={question.id}>
                       {question.prompt}{question.required ? " (required)" : ""}
@@ -193,7 +196,7 @@ export default async function AdminOpportunityPage({ params }: { params: Promise
             {exceptions.length > 0 ? (
               <ul className="mb-4 divide-y divide-gray-100">
                 {exceptions.map((exception) => (
-                  <li key={exception.id} className="py-3 text-sm text-gray-800">
+                  <li key={exception.id} className="py-3 text-sm text-[var(--color-foreground)]">
                     <p className="font-medium">
                       {exception.applicantName
                         ? `${exception.applicantName} (${exception.applicantEmail})`
@@ -205,12 +208,12 @@ export default async function AdminOpportunityPage({ params }: { params: Promise
                 ))}
               </ul>
             ) : (
-              <p className="mb-4 text-sm text-gray-700">No late-application exception has been granted.</p>
+              <p className="mb-4 type-help">No late-application exception has been granted.</p>
             )}
             {exceptionsOn ? (
               <DeadlineExceptionForm opportunityId={listing.id} />
             ) : (
-              <p className="text-sm text-gray-700">Deadline exceptions are turned off in the portal settings.</p>
+              <p className="type-help">Deadline exceptions are turned off in the portal settings.</p>
             )}
           </SectionCard>
         ) : null}

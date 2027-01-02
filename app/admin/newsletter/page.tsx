@@ -1,6 +1,5 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { listNewsletterSubscribers } from "@/server/services/newsletter"
-import { PageIntro } from "@/ui/page-intro"
 import { RoleShell } from "@/ui/role-shell"
 import { StatusBadge } from "@/ui/status-badge"
 import { Table } from "@/ui/table"
@@ -9,20 +8,14 @@ export default async function AdminNewsletterPage() {
   await requirePagePermission("content.manage")
   const rows = await listNewsletterSubscribers()
   return (
-    <RoleShell title="Newsletter">
-      <PageIntro
-        action={
-          <a href="/api/admin/newsletter?format=csv" className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--color-primary)] underline">
-            Download the list
-          </a>
-        }
-      >
-        People who asked for career updates. A subscription counts only after they confirm the email.
-      </PageIntro>
+    <RoleShell
+      title="Newsletter"
+      description="Compose and send newsletters to students, graduates, or employers."
+    >
       <Table headers={["Email", "Status", "Confirmed"]}>
         {rows.length === 0 ? (
           <tr>
-            <td colSpan={3} className="px-4 py-6 text-center text-sm text-gray-500">No subscribers yet.</td>
+            <td colSpan={3} className="px-4 py-6 text-center type-help">No subscribers yet.</td>
           </tr>
         ) : (
           rows.map((row) => (

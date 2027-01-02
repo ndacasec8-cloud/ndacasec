@@ -22,7 +22,10 @@ export default async function AdminSiwesRecordPage({ params }: { params: Promise
   const placement = detail.placement
 
   return (
-    <RoleShell title={detail.student.fullName}>
+    <RoleShell
+      title={detail.student.fullName}
+      description="Placement documents, logbook, midpoint check, and evaluation."
+    >
       <BackLink href="/admin/siwes">Industrial training queue</BackLink>
       <div className="space-y-6">
         <SectionCard title="Placement">
@@ -45,7 +48,7 @@ export default async function AdminSiwesRecordPage({ params }: { params: Promise
         </SectionCard>
         <SectionCard title="Files">
           {detail.files.length === 0 ? (
-            <p className="text-sm text-gray-700">No placement files uploaded yet.</p>
+            <p className="type-help">No placement files uploaded yet.</p>
           ) : (
             <DocumentLinks
               files={detail.files}
@@ -60,11 +63,11 @@ export default async function AdminSiwesRecordPage({ params }: { params: Promise
         </SectionCard>
         <SectionCard title="Logbook">
           {detail.logs.length === 0 ? (
-            <p className="text-sm text-gray-700">No logbook entries yet.</p>
+            <p className="type-help">No logbook entries yet.</p>
           ) : (
             <ul className="divide-y divide-gray-100">
               {detail.logs.map((entry) => (
-                <li key={entry.id} className="py-3 text-sm text-gray-800">
+                <li key={entry.id} className="py-3 text-sm text-[var(--color-foreground)]">
                   <p className="font-medium">{formatDate(new Date(entry.entryDate))}</p>
                   <p className="mt-1 whitespace-pre-line">{entry.activity}</p>
                 </li>
@@ -83,7 +86,7 @@ export default async function AdminSiwesRecordPage({ params }: { params: Promise
               ]}
             />
           ) : (
-            <p className="text-sm text-gray-700">The mid-point check has not been recorded.</p>
+            <p className="type-help">The mid-point check has not been recorded.</p>
           )}
         </SectionCard>
         <SectionCard title="Evaluation">
@@ -96,7 +99,7 @@ export default async function AdminSiwesRecordPage({ params }: { params: Promise
               ]}
             />
           ) : (
-            <p className="text-sm text-gray-700">No evaluation has been recorded.</p>
+            <p className="type-help">No evaluation has been recorded.</p>
           )}
         </SectionCard>
         <SectionCard title="Actions">

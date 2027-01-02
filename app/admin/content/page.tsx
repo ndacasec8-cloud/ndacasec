@@ -12,7 +12,10 @@ export default async function AdminContentPage() {
     listAdminAnnouncements(session.account),
   ])
   return (
-    <RoleShell title="Announcements">
+    <RoleShell
+      title="Announcements"
+      description="Announcements shown on dashboards and public pages."
+    >
       <AnnouncementAdminNav current="/admin/content" />
       <AdminContentManager
         initialTab="Announcements"

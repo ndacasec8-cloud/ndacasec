@@ -1,15 +1,16 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { listMentoringReports } from "@/server/services/alumni-campus"
 import { MentoringReports } from "@/ui/mentoring-reports"
-import { PageIntro } from "@/ui/page-intro"
 import { RoleShell } from "@/ui/role-shell"
 
 export default async function AdminMentoringPage() {
   const session = await requirePagePermission("users.manage")
   const rows = await listMentoringReports(session.account).catch(() => [])
   return (
-    <RoleShell title="Mentoring reports">
-      <PageIntro>People report mentoring that felt unsafe or abusive. Close a report after you have dealt with it. The reason is kept in the audit trail.</PageIntro>
+    <RoleShell
+      title="Mentoring reports"
+      description="People report mentoring that felt unsafe or abusive. Close a report after you have dealt with it."
+    >
       <MentoringReports
         initialRows={rows.map((row) => ({
           id: row.id,

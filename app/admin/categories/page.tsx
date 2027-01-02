@@ -12,7 +12,10 @@ export default async function AdminCategoriesPage() {
     getSetting("applicationStatusLabels"),
   ])
   return (
-    <RoleShell title="Categories & Status Labels">
+    <RoleShell
+      title="Categories & Status Labels"
+      description="Opportunity categories and the status labels used across the portal."
+    >
       <AnnouncementAdminNav current="/admin/categories" />
       <AdminCategoriesManager
         initialCategories={categories.map((cat) => ({ id: cat.id, name: cat.name, slug: cat.slug, active: cat.active }))}

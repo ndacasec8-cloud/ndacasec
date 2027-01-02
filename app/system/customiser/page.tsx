@@ -10,7 +10,10 @@ export default async function CustomiserPage() {
   const published = await getPublishedDocument()
   const versions = await listOverlayVersions()
   return (
-    <RoleShell title="School customiser">
+    <RoleShell
+      title="School customiser"
+      description="Brand colours, logo, and public copy for the portal."
+    >
       <p className="mb-4 text-gray-600">
         Edit identity, theme, public content, navigation, and campus language. Save a draft, then publish to apply it on the next request.
       </p>

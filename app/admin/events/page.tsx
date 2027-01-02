@@ -12,7 +12,10 @@ export default async function AdminEventsPage() {
     listAdminAnnouncements(session.account),
   ])
   return (
-    <RoleShell title="Events">
+    <RoleShell
+      title="Events"
+      description="Career events students and graduates can register for."
+    >
       <AnnouncementAdminNav current="/admin/events" />
       <AdminContentManager
         initialTab="Events"

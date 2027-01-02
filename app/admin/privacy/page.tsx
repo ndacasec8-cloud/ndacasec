@@ -11,7 +11,10 @@ export default async function AdminPrivacyPage() {
     listDirectoryForStaff(session.account).catch(() => []),
   ])
   return (
-    <RoleShell title="Privacy and directory">
+    <RoleShell
+      title="Privacy and directory"
+      description="Review privacy requests and show or hide alumni directory entries."
+    >
       <AdminPrivacyManager
         initialPrivacy={privacy.map((row) => ({
           id: row.id,

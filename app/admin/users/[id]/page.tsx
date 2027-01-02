@@ -132,21 +132,24 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
   ]
 
   return (
-    <RoleShell title={account.fullName}>
+    <RoleShell
+      title={account.fullName}
+      description="Account details, access, and role for this person."
+    >
       <BackLink href="/admin/users">All users</BackLink>
       <div className="space-y-6">
         <SectionCard title="Account">
           <div className="space-y-5">
-            <p className="flex flex-wrap items-center gap-2 text-sm text-gray-800">
+            <p className="flex flex-wrap items-center gap-2 text-sm text-[var(--color-foreground)]">
               <StatusBadge status={account.status} />
               {roleLabel(account.role, roleLabels)}
             </p>
             {detail.block ? <Alert>{detail.block}</Alert> : null}
             {account.status === "unverified" ? (
-              <p className="text-sm text-gray-700">This person still has to confirm their email address. They can do it by signing in and entering the code they receive.</p>
+              <p className="type-help">This person still has to confirm their email address. They can do it by signing in and entering the code they receive.</p>
             ) : null}
             {verification && (account.status === "pending_verification" || account.status === "rejected") ? (
-              <p className="text-sm text-gray-700">
+              <p className="type-help">
                 To approve this person,{" "}
                 <Link href={`/admin/verification/${verification.id}`} className="font-medium text-[var(--color-primary)] underline">
                   open their verification
@@ -171,7 +174,7 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
             action="See all they did"
           >
             {history.rows.length === 0 ? (
-              <p className="text-sm text-gray-700">Nothing recorded yet.</p>
+              <p className="type-help">Nothing recorded yet.</p>
             ) : (
               <AuditList entries={history.rows} roleLabels={roleLabels} />
             )}

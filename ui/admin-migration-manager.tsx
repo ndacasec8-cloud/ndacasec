@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { Field, Select, Textarea } from "@/ui/field"
+import { FileUpload } from "@/ui/file-upload"
 
 type MigrationKind = "students" | "employers" | "opportunities" | "alumni"
 
@@ -61,20 +62,18 @@ export const AdminMigrationManager = () => {
           </Field>
           <a
             href={`/api/admin/migration?kind=${kind}`}
-            className="inline-flex min-h-10 items-center rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-800 hover:bg-gray-50"
+            className="ui-button ui-button-secondary"
           >
             Download {kind} CSV template
           </a>
         </div>
 
         <Field id="mig-file" label="Upload CSV file">
-          <input
+          <FileUpload
             id="mig-file"
-            type="file"
             accept=".csv,text/csv"
-            className="block w-full text-sm text-gray-700"
-            onChange={(event) => {
-              const file = event.target.files?.[0]
+            showEmptyHint={false}
+            onFileChange={(file) => {
               if (!file) return
               void file.text().then((text) => setCsv(text))
             }}

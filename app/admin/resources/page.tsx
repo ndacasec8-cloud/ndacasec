@@ -12,7 +12,10 @@ export default async function AdminResourcesPage() {
     listAdminAnnouncements(session.account),
   ])
   return (
-    <RoleShell title="Career resources">
+    <RoleShell
+      title="Career resources"
+      description="Guides, templates, and videos for students and graduates."
+    >
       <ResourceAdminNav current="/admin/resources" />
       <AdminContentManager
         initialTab="Resources"

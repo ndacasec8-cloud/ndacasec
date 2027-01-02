@@ -5,7 +5,6 @@ import { getPublishedDocument } from "@/server/services/overlay"
 import { AdminNotifications } from "@/ui/admin-notifications"
 import { Field, Select } from "@/ui/field"
 import { FilterBar } from "@/ui/filter-bar"
-import { PageIntro } from "@/ui/page-intro"
 import { Pagination } from "@/ui/pagination"
 import { buildHref, pageParam, textParam, type SearchParams } from "@/ui/query"
 import { RoleShell } from "@/ui/role-shell"
@@ -28,10 +27,10 @@ export default async function AdminNotificationsPage({ searchParams }: { searchP
   ])
 
   return (
-    <RoleShell title="Notifications">
-      <PageIntro>
-        Edit email template wording, choose portal or email delivery where it is safe, and retry failed deliveries.
-      </PageIntro>
+    <RoleShell
+      title="Notifications"
+      description="Centre-wide notices and individual messages sent from the portal."
+    >
       <FilterBar path={PATH} filtered={Boolean(status)}>
         <Field id="status" label="Delivery status">
           <Select id="status" name="status" defaultValue={status ?? ""}>

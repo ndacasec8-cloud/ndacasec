@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { Field, Input, Select, Textarea } from "@/ui/field"
+import { FileUpload } from "@/ui/file-upload"
 import { uploadPortalFile } from "@/ui/upload-file"
 
 export const SiwesRequestForm = () => {
@@ -60,7 +61,7 @@ export const SiwesRequestForm = () => {
         <Input id="endsOn" name="endsOn" type="date" />
       </Field>
       <Field id="requestDocument" label="Request form" hint="PDF or DOCX.">
-        <Input id="requestDocument" name="requestDocument" type="file" accept=".pdf,.docx,application/pdf" required />
+        <FileUpload id="requestDocument" name="requestDocument" accept=".pdf,.docx,application/pdf" required showEmptyHint={false} />
       </Field>
       <Button type="submit">Submit request</Button>
     </form>
@@ -155,7 +156,7 @@ export const SiwesStudentActions = ({
             <Input id={`evaluator-${placementId}`} name="evaluatorAccountId" required />
           </Field>
           <Field id={`placement-doc-${placementId}`} label="Placement document">
-            <Input id={`placement-doc-${placementId}`} name="placementDocument" type="file" required />
+            <FileUpload id={`placement-doc-${placementId}`} name="placementDocument" accept=".pdf,.docx,application/pdf" required showEmptyHint={false} />
           </Field>
           <Button type="submit">Submit placement details</Button>
         </form>
@@ -200,7 +201,7 @@ export const SiwesStudentActions = ({
       {status === "midpoint_done" ? (
         <form className="grid max-w-xl gap-3" onSubmit={(event) => void report(event)}>
           <Field id={`report-${placementId}`} label="Final report">
-            <Input id={`report-${placementId}`} name="reportDocument" type="file" required />
+            <FileUpload id={`report-${placementId}`} name="reportDocument" accept=".pdf,.docx,application/pdf" required showEmptyHint={false} />
           </Field>
           <Button type="submit">Submit final report</Button>
         </form>

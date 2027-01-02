@@ -1,7 +1,6 @@
 import { Activity, Database, Mail } from "lucide-react"
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { getMonitoringSnapshot } from "@/server/services/monitoring"
-import { PageIntro } from "@/ui/page-intro"
 import { RoleShell } from "@/ui/role-shell"
 import { StatCard } from "@/ui/stat-card"
 
@@ -9,11 +8,10 @@ export default async function AdminMonitoringPage() {
   const session = await requirePagePermission("reports.read")
   const snapshot = await getMonitoringSnapshot(session.account)
   return (
-    <RoleShell title="System monitoring">
-      <PageIntro>
-        Database reachability, email queue counts, and the latest backup. Checked{" "}
-        {snapshot.checkedAt.toISOString().slice(0, 16).replace("T", " ")} UTC.
-      </PageIntro>
+    <RoleShell
+      title="System monitoring"
+      description="Background jobs, email delivery, and storage health for the portal."
+    >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard label="Database" value={snapshot.database === "up" ? "Reachable" : "Unavailable"} icon={<Database size={20} aria-hidden="true" />} />
         <StatCard label="Emails waiting" value={String(snapshot.emailJobs.pending)} icon={<Mail size={20} aria-hidden="true" />} />

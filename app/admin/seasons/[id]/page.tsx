@@ -23,7 +23,10 @@ export default async function AdminSeasonPage({ params }: { params: Promise<{ id
   const eligibility = detail.season.eligibility as Record<string, unknown>
 
   return (
-    <RoleShell title={detail.season.name}>
+    <RoleShell
+      title={detail.season.name}
+      description="Employers and opportunities attached to this graduate-trainee season."
+    >
       <BackLink href="/admin/seasons">All trainee seasons</BackLink>
       <div className="space-y-6">
         <SectionCard title="Season">
@@ -44,9 +47,9 @@ export default async function AdminSeasonPage({ params }: { params: Promise<{ id
         </SectionCard>
         <SectionCard title="Participating employers">
           {detail.employers.length === 0 ? (
-            <p className="text-sm text-gray-700">No employer was named for this season.</p>
+            <p className="type-help">No employer was named for this season.</p>
           ) : (
-            <ul className="list-disc pl-5 text-sm text-gray-800">
+            <ul className="list-disc pl-5 text-sm text-[var(--color-foreground)]">
               {detail.employers.map((employer) => (
                 <li key={employer.id}>{employer.name}</li>
               ))}
@@ -55,7 +58,7 @@ export default async function AdminSeasonPage({ params }: { params: Promise<{ id
         </SectionCard>
         <SectionCard title="Opportunities">
           {detail.listings.length === 0 ? (
-            <p className="mb-4 text-sm text-gray-700">No opportunity is attached yet.</p>
+            <p className="mb-4 type-help">No opportunity is attached yet.</p>
           ) : (
             <ul className="mb-4 divide-y divide-gray-100">
               {detail.listings.map((listing) => (
