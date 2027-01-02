@@ -210,12 +210,12 @@ export const CustomiserForm = ({
       <div>
         <div className="mb-4 flex flex-wrap items-center gap-2">
           {unsaved ? <p className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900">Unsaved changes</p> : null}
-          <button type="button" className="min-h-11 rounded-lg border border-gray-300 px-3 text-sm font-semibold xl:hidden" onClick={() => setPreviewOpen((open) => !open)}>
+          <button type="button" className="min-h-11 rounded-lg border border-[var(--color-border)] px-3 text-sm font-semibold xl:hidden" onClick={() => setPreviewOpen((open) => !open)}>
             {previewOpen ? "Hide preview" : "Show preview"}
           </button>
         </div>
         {previewOpen ? (
-          <div className="mb-4 rounded-2xl border border-gray-200 bg-white p-4 xl:hidden">
+          <div className="mb-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 xl:hidden">
             <CustomiserPreview document={resolved} publishedName={publishedName} publishedVersion={publishedVersion} unsaved={unsaved} onJump={jumpTo} onPreviewFullPage={() => void previewFullPage()} />
           </div>
         ) : null}
@@ -227,7 +227,7 @@ export const CustomiserForm = ({
               role="tab"
               aria-selected={tab === item}
               className={`min-h-11 rounded-lg px-4 text-sm font-bold ${
-                tab === item ? "bg-[var(--color-primary)] text-white" : "bg-white text-gray-700"
+                tab === item ? "bg-[var(--color-primary)] text-white" : "bg-[var(--color-card)] text-[var(--color-foreground)]"
               }`}
               onClick={() => setTab(item)}
             >
@@ -311,8 +311,8 @@ export const CustomiserForm = ({
               <Input id="officeHours" value={document.identity.officeHours} onChange={(event) => setDocument({ ...document, identity: { ...document.identity, officeHours: event.target.value } })} />
             </Field>
             <div>
-              <p className="mb-2 text-sm font-medium text-gray-700">Social links</p>
-              <p className="mb-2 text-sm text-gray-600">Leave the list empty to hide social links in the footer. Each link must start with https://.</p>
+              <p className="mb-2 text-sm font-medium text-[var(--color-foreground)]">Social links</p>
+              <p className="mb-2 type-help">Leave the list empty to hide social links in the footer. Each link must start with https://.</p>
               <div className="space-y-2">
                 {document.identity.socialLinks.map((link, index) => (
                   <div key={`${link.href}-${index}`} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
@@ -371,7 +371,7 @@ export const CustomiserForm = ({
                 Add social link
               </Button>
             </div>
-            <label className="flex min-h-11 items-center gap-2 text-sm text-gray-800">
+            <label className="flex min-h-11 items-center gap-2 text-sm text-[var(--color-foreground)]">
               <input
                 type="checkbox"
                 checked={document.identity.footerLogoBadge}
@@ -389,7 +389,7 @@ export const CustomiserForm = ({
               isDefault={!logo}
               defaultText="No logo uploaded. The header shows the short name instead."
               defaultPreview={
-                <span className="px-2 text-center text-xs font-black text-gray-800">{document.identity.shortName}</span>
+                <span className="px-2 text-center text-xs font-black text-[var(--color-foreground)]">{document.identity.shortName}</span>
               }
               onChange={(src) => setIdentityImage("logoSrc", src)}
               onRemove={() => setIdentityImage("logoSrc", DEFAULTS.identity.logoSrc)}
@@ -397,7 +397,7 @@ export const CustomiserForm = ({
             <Field id="logoStyle" label="Logo style">
               <select
                 id="logoStyle"
-                className="min-h-11 w-full rounded border border-gray-300 px-3"
+                className="min-h-11 w-full rounded border border-[var(--color-border)] px-3"
                 value={document.identity.logoStyle}
                 onChange={(event) =>
                   setDocument({
@@ -411,7 +411,7 @@ export const CustomiserForm = ({
                 <option value="circle">Circle badge</option>
               </select>
             </Field>
-            <label className="flex min-h-11 items-center gap-2 text-sm text-gray-800">
+            <label className="flex min-h-11 items-center gap-2 text-sm text-[var(--color-foreground)]">
               <input
                 type="checkbox"
                 checked={document.identity.showCentreName}
@@ -431,7 +431,7 @@ export const CustomiserForm = ({
               onChange={(src) => setIdentityImage("faviconSrc", src)}
               onRemove={() => setIdentityImage("faviconSrc", "")}
             />
-            <label className="flex min-h-11 items-center gap-2 text-sm text-gray-800">
+            <label className="flex min-h-11 items-center gap-2 text-sm text-[var(--color-foreground)]">
               <input
                 type="checkbox"
                 checked={document.identity.useLogoAsFavicon}
@@ -442,7 +442,7 @@ export const CustomiserForm = ({
               Use logo as favicon
             </label>
             <Field id="faviconBackground" label="Favicon background">
-              <label className="mb-2 flex min-h-11 items-center gap-2 text-sm text-gray-800">
+              <label className="mb-2 flex min-h-11 items-center gap-2 text-sm text-[var(--color-foreground)]">
                 <input
                   type="checkbox"
                   checked={document.identity.faviconBackground === "transparent"}
@@ -467,7 +467,7 @@ export const CustomiserForm = ({
                     onChange={(event) =>
                       setDocument({ ...document, identity: { ...document.identity, faviconBackground: event.target.value } })
                     }
-                    className="h-11 w-14 rounded border border-gray-300"
+                    className="h-11 w-14 rounded border border-[var(--color-border)]"
                   />
                   <Input
                     id="faviconBackground"
@@ -485,7 +485,7 @@ export const CustomiserForm = ({
         {tab === "Theme" ? (
           <div className="space-y-6">
             <div>
-              <p className="mb-2 text-sm font-semibold text-gray-800">Ready-made colour themes</p>
+              <p className="mb-2 text-sm font-semibold text-[var(--color-foreground)]">Ready-made colour themes</p>
               <div className="flex flex-wrap gap-2">
                 {THEME_PRESETS.map((preset) => (
                   <button
@@ -511,7 +511,7 @@ export const CustomiserForm = ({
                         },
                       })
                     }
-                    className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-800 hover:bg-gray-50"
+                    className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-1.5 text-sm font-medium text-[var(--color-heading)] hover:bg-[var(--color-muted)]"
                   >
                   <span className="h-4 w-4 rounded-full border border-black/10" style={{ background: preset.primary }} />
                   <span className="h-4 w-4 rounded-full border border-black/10" style={{ background: preset.accent }} />
@@ -579,7 +579,7 @@ export const CustomiserForm = ({
                           },
                         })
                       }}
-                      className="h-11 w-14 rounded border border-gray-300"
+                      className="h-11 w-14 rounded border border-[var(--color-border)]"
                     />
                     <Input
                       id={key}
@@ -602,7 +602,7 @@ export const CustomiserForm = ({
               <Field id="fontFamily" label="Font family">
                 <select
                   id="fontFamily"
-                  className="min-h-11 w-full rounded border border-gray-300 px-3"
+                  className="min-h-11 w-full rounded border border-[var(--color-border)] px-3"
                   value={document.theme.fontFamily}
                   onChange={(event) => setDocument({ ...document, theme: { ...document.theme, fontFamily: event.target.value } })}
                 >
@@ -620,8 +620,8 @@ export const CustomiserForm = ({
                 Dark mode
               </label>
             </div>
-            <details className="rounded-xl border border-gray-200 bg-gray-50 p-4">
-              <summary className="cursor-pointer text-sm font-semibold text-gray-800">Advanced styling (corner radius &amp; custom CSS)</summary>
+            <details className="rounded-xl border border-[var(--color-border)] bg-[var(--color-muted)] p-4">
+              <summary className="cursor-pointer text-sm font-semibold text-[var(--color-foreground)]">Advanced styling (corner radius &amp; custom CSS)</summary>
               <div className="mt-4 grid gap-4">
                 <Field id="radius" label="Corner roundness (e.g. 0.75rem)">
                   <Input id="radius" value={document.theme.radius} onChange={(event) => setDocument({ ...document, theme: { ...document.theme, radius: event.target.value } })} />
@@ -637,7 +637,7 @@ export const CustomiserForm = ({
         {tab === "Home" ? (
           <div className="space-y-4">
             {document.home.slides.map((slide, index) => (
-              <fieldset key={index} className="min-w-0 space-y-4 rounded-xl border border-gray-200 p-4">
+              <fieldset key={index} className="min-w-0 space-y-4 rounded-xl border border-[var(--color-border)] p-4">
                 <legend className="px-2 font-semibold">Slide {index + 1}</legend>
                 <Field id={`slide-title-${index}`} label="Headline">
                   <Input id={`slide-title-${index}`} value={slide.title} onChange={(event) => {
@@ -739,7 +739,7 @@ export const CustomiserForm = ({
               <Input id="designedBy" value={document.pages.designedBy} onChange={(event) => setDocument({ ...document, pages: { ...document.pages, designedBy: event.target.value } })} />
             </Field>
             <fieldset className="space-y-2">
-              <legend className="text-sm font-medium text-gray-700">Footer columns</legend>
+              <legend className="text-sm font-medium text-[var(--color-foreground)]">Footer columns</legend>
               {(
                 [
                   ["brand", "Brand"],
@@ -751,7 +751,7 @@ export const CustomiserForm = ({
                   ["socialLinks", "Social links"],
                 ] as const
               ).map(([key, label]) => (
-                <label key={key} className="flex min-h-11 items-center gap-2 text-sm text-gray-800">
+                <label key={key} className="flex min-h-11 items-center gap-2 text-sm text-[var(--color-foreground)]">
                   <input
                     type="checkbox"
                     checked={document.pages.footerColumns[key]}
@@ -795,7 +795,7 @@ export const CustomiserForm = ({
         {tab === "Labels" ? (
           <div className="space-y-6">
             <div>
-              <p className="mb-3 text-sm font-semibold text-gray-800">Role labels</p>
+              <p className="mb-3 text-sm font-semibold text-[var(--color-foreground)]">Role labels</p>
               <div className="mb-6 grid gap-4 md:grid-cols-2">
                 {(Object.keys(document.campus.roleLabels) as Array<keyof typeof document.campus.roleLabels>).map((key) => (
                   <Field
@@ -825,7 +825,7 @@ export const CustomiserForm = ({
                   </Field>
                 ))}
               </div>
-              <p className="mb-3 text-sm font-semibold text-gray-800">Portal &amp; dashboard titles</p>
+              <p className="mb-3 text-sm font-semibold text-[var(--color-foreground)]">Portal &amp; dashboard titles</p>
               <div className="grid gap-4 md:grid-cols-2">
                 {(Object.keys(document.portalTitles) as Array<keyof typeof document.portalTitles>).map((role) => (
                   <Field key={`portal-${role}`} id={`portal-${role}`} label={`${role} portal title`}>
@@ -858,7 +858,7 @@ export const CustomiserForm = ({
               </div>
             </div>
             <div>
-              <p className="mb-3 text-sm font-semibold text-gray-800">Empty-page messages</p>
+              <p className="mb-3 text-sm font-semibold text-[var(--color-foreground)]">Empty-page messages</p>
               <div className="grid gap-4 md:grid-cols-2">
                 <Field id="emptyOpp" label="No opportunities message">
                   <Input
@@ -891,11 +891,11 @@ export const CustomiserForm = ({
               </div>
             </div>
             <div>
-              <p className="mb-3 text-sm font-semibold text-gray-800">Sidebar labels</p>
+              <p className="mb-3 text-sm font-semibold text-[var(--color-foreground)]">Sidebar labels</p>
               <div className="grid gap-4 md:grid-cols-2">
                 {(Object.entries(document.sidebar) as Array<[keyof typeof document.sidebar, { href: string; label: string }[]]>).map(([role, items]) => (
-                  <div key={role} className="rounded-lg border border-gray-200 p-3">
-                    <p className="mb-2 text-xs font-bold uppercase text-gray-500">{role}</p>
+                  <div key={role} className="rounded-lg border border-[var(--color-border)] p-3">
+                    <p className="mb-2 text-xs font-bold uppercase text-[var(--color-muted-foreground)]">{role}</p>
                     <div className="space-y-2">
                       {items.map((item, idx) => (
                         <Input
@@ -1063,7 +1063,7 @@ export const CustomiserForm = ({
           <Button type="button" variant="secondary" onClick={() => void send("reset")}>Reset to school defaults</Button>
         </div>
       </div>
-      <aside className="hidden xl:sticky xl:top-4 xl:block xl:max-h-[calc(100dvh-2rem)] xl:self-start xl:overflow-y-auto rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+      <aside className="hidden xl:sticky xl:top-4 xl:block xl:max-h-[calc(100dvh-2rem)] xl:self-start xl:overflow-y-auto rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 shadow-sm">
         <CustomiserPreview document={resolved} publishedName={publishedName} publishedVersion={publishedVersion} unsaved={unsaved} onJump={jumpTo} onPreviewFullPage={() => void previewFullPage()} />
       </aside>
     </div>

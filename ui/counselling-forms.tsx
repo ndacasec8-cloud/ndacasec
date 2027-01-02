@@ -160,7 +160,7 @@ export const BookingActions = ({
         <Field id={`slot-${bookingId}`} label="Move to another open slot">
           <select
             id={`slot-${bookingId}`}
-            className="min-h-11 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm"
+            className="min-h-11 w-full rounded border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm"
             value={newSlotId}
             onChange={(event) => setNewSlotId(event.target.value)}
           >
@@ -236,7 +236,7 @@ export const CaseNoteForm = ({
       <Field id="subjectAccountId" label="Student or graduate">
         <select
           id="subjectAccountId"
-          className="min-h-11 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm"
+          className="min-h-11 w-full rounded border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm"
           value={subjectAccountId}
           onChange={(event) => void loadNotes(event.target.value)}
         >
@@ -251,14 +251,14 @@ export const CaseNoteForm = ({
       {notes.length > 0 ? (
         <ul className="space-y-2">
           {notes.map((note) => (
-            <li key={note.id} className="rounded border border-gray-200 bg-white p-3 text-sm text-gray-800">
+            <li key={note.id} className="rounded border border-[var(--color-border)] bg-[var(--color-card)] p-3 text-sm text-[var(--color-foreground)]">
               <p>{note.body}</p>
-              <p className="mt-1 text-xs text-gray-500">{note.createdAt.slice(0, 16).replace("T", " ")}</p>
+              <p className="mt-1 type-help">{note.createdAt.slice(0, 16).replace("T", " ")}</p>
             </li>
           ))}
         </ul>
       ) : subjectAccountId ? (
-        <p className="text-sm text-gray-600">No case notes for this person yet.</p>
+        <p className="type-help">No case notes for this person yet.</p>
       ) : null}
       <form className="grid gap-4" onSubmit={(event) => void submit(event)}>
         <Field id="body" label="Note">

@@ -5,7 +5,7 @@ export default async function TermsPage() {
   const pages = await getLivePages()
   return (
     <PublicShell banner={pages.banners.terms}>
-      <p className="max-w-3xl text-lg text-gray-600">{pages.termsBody}</p>
+      <p className="max-w-3xl text-lg text-[var(--color-muted-foreground)]">{pages.termsBody}</p>
     </PublicShell>
   )
 }

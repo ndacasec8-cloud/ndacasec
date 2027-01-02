@@ -5,7 +5,7 @@ export default async function PrivacyPage() {
   const pages = await getLivePages()
   return (
     <PublicShell banner={pages.banners.privacy}>
-      <p className="max-w-3xl text-lg text-gray-600">{pages.privacyBody}</p>
+      <p className="max-w-3xl text-lg text-[var(--color-muted-foreground)]">{pages.privacyBody}</p>
     </PublicShell>
   )
 }

@@ -67,7 +67,10 @@ export default async function EmployerInboxPage({
   const filtered = Boolean(filters.query || filters.status || filters.department || (filters.sort && filters.sort !== "date"))
 
   return (
-    <RoleShell title="Applications">
+    <RoleShell
+      title="Applications"
+      description="Applicants for this opportunity and their status."
+    >
       <p className="mb-4">
         <a className="font-medium text-[var(--color-primary)] underline" href={`/api/employer/opportunities/${id}/applications?export=csv`}>
           Export CSV
@@ -112,7 +115,7 @@ export default async function EmployerInboxPage({
       ) : (
         <Table headers={["Applicant", "Department", "Status", "Submitted"]}>
           {inbox.rows.map((row) => (
-            <tr key={row.id} className="border-t border-gray-200">
+            <tr key={row.id} className="border-t border-[var(--color-border)]">
               <LinkedCell href={`/applications/${row.id}`} title={row.fullName} detail={row.email} />
               <td className="px-4 py-3">{row.department ?? "—"}</td>
               <td className="px-4 py-3">

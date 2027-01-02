@@ -7,7 +7,10 @@ export default async function RecommendationsPage() {
   const session = await requirePagePermission("opportunity.read_open")
   const rows = await listRecommendations(session.account)
   return (
-    <RoleShell title="Recommended opportunities">
+    <RoleShell
+      title="Recommended opportunities"
+      description="Openings that match your profile."
+    >
       <RecommendationList
         initialRows={rows.map((row) => ({
           opportunityId: row.opportunityId,

@@ -129,12 +129,12 @@ export const DecisionActions = ({
         onCancel={(event) => {
           if (busy) event.preventDefault()
         }}
-        className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-xl backdrop:bg-black/50"
+        className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-0 text-[var(--color-heading)] shadow-xl backdrop:bg-black/50"
       >
         {active ? (
           <form key={active.key} onSubmit={submit} className="space-y-4 p-5 sm:p-6" noValidate>
             <h2 id="decision-title" className="text-xl font-semibold">{active.title}</h2>
-            <p id="decision-effect" className="text-sm text-gray-700">{active.effect}</p>
+            <p id="decision-effect" className="type-help">{active.effect}</p>
             {active.choice ? (
               <Field id="decision-choice" label={active.choice.label}>
                 <Select id="decision-choice" name={active.choice.name}>
@@ -150,7 +150,7 @@ export const DecisionActions = ({
                 label={active.reason.required ? "Reason (required)" : "Reason (optional)"}
                 error={reasonError}
               >
-                <p id="decision-reason-hint" className="mb-1.5 text-sm text-gray-700">{active.reason.hint}</p>
+                <p id="decision-reason-hint" className="mb-1.5 type-help">{active.reason.hint}</p>
                 <Textarea
                   id="decision-reason"
                   name="reason"

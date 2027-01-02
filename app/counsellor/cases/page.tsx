@@ -13,7 +13,10 @@ export default async function CounsellorCasesPage() {
     listCaseSubjects(session.account),
   ])
   return (
-    <RoleShell title="Case notes and at-risk list">
+    <RoleShell
+      title="Case notes and at-risk list"
+      description="Case notes for students and graduates you support."
+    >
       <AtRiskManager
         initialFlags={flags.map((flag) => ({
           id: flag.id,

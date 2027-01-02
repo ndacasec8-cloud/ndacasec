@@ -29,7 +29,7 @@ export default async function OpportunityDetailPage({
       : null
   return (
     <PublicShell banner={{ title: detail.listing.title, crumb: "Career Opportunities" }}>
-      <p className="text-lg text-gray-600">
+      <p className="text-lg text-[var(--color-muted-foreground)]">
         {detail.organisation?.name ?? "Centre listing"} · {detail.listing.location}
       </p>
       {season ? (
@@ -41,7 +41,7 @@ export default async function OpportunityDetailPage({
         </p>
       ) : null}
       <p className="mt-4">{detail.listing.description}</p>
-      <dl className="mt-6 space-y-3 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+      <dl className="mt-6 space-y-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm">
         <div>
           <dt className="font-semibold">Requirements</dt>
           <dd>{detail.listing.requirements}</dd>

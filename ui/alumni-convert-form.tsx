@@ -37,7 +37,7 @@ export const AlumniConvertForm = ({ accountId, name }: { accountId: string; name
   return (
     <form className="grid max-w-sm gap-3" onSubmit={(event) => void submit(event)}>
       {error ? <Alert tone="error">{error}</Alert> : null}
-      <p className="text-sm text-gray-700">
+      <p className="type-help">
         Use this after {name} has graduated. Their student profile is copied to a graduate profile, and they are told.
       </p>
       <Field id="graduationYear" label="Graduation year">

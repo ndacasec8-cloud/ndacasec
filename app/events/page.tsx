@@ -13,7 +13,7 @@ export default async function EventsPage() {
   } catch {
     return (
       <PublicShell banner={{ title: "Events", crumb: "Events" }}>
-        <p className="rounded-2xl border border-gray-100 bg-white p-12 text-center text-gray-500">
+        <p className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-12 text-center text-[var(--color-muted-foreground)]">
           Events are not available.
         </p>
       </PublicShell>
@@ -23,7 +23,7 @@ export default async function EventsPage() {
   const announcements = await listAnnouncements(session?.account.role)
   return (
     <PublicShell banner={{ title: "Events", crumb: "Events" }}>
-      <p className="max-w-3xl text-lg text-gray-600">
+      <p className="max-w-3xl text-lg text-[var(--color-muted-foreground)]">
         Browse upcoming career events and review recordings from past sessions.
       </p>
       {announcements.length ? (
@@ -31,9 +31,9 @@ export default async function EventsPage() {
           <h2 className="text-2xl font-semibold">Announcements</h2>
           <div className="mt-4 grid gap-4">
             {announcements.map((item) => (
-              <article key={item.id} className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+              <article key={item.id} className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 shadow-sm">
                 <h3 className="font-bold">{item.title}</h3>
-                <p className="mt-2 text-gray-600">{item.body}</p>
+                <p className="mt-2 text-[var(--color-muted-foreground)]">{item.body}</p>
               </article>
             ))}
           </div>
@@ -43,14 +43,14 @@ export default async function EventsPage() {
         <h2 className="text-2xl font-semibold">Upcoming</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           {upcoming.length === 0 ? (
-            <p className="rounded-2xl border border-gray-100 bg-white p-12 text-center text-gray-500 md:col-span-2">
+            <p className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-12 text-center text-[var(--color-muted-foreground)] md:col-span-2">
               No upcoming events scheduled.
             </p>
           ) : (
             upcoming.map((event) => (
-              <article key={event.id} className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+              <article key={event.id} className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm">
                 <h3 className="text-xl font-bold">{event.title}</h3>
-                <p className="mt-3 flex flex-wrap items-center gap-3 text-sm text-gray-500">
+                <p className="mt-3 flex flex-wrap items-center gap-3 type-help">
                   <span className="inline-flex items-center gap-1">
                     <CalendarDays size={14} aria-hidden="true" />
                     {event.startsAt.toISOString().slice(0, 10)}
@@ -61,7 +61,7 @@ export default async function EventsPage() {
                   </span>
                 </p>
                 <p className="mt-2 text-sm font-semibold text-[var(--color-primary)]">{event.organiser}</p>
-                <p className="mt-3 text-gray-600">{event.description}</p>
+                <p className="mt-3 text-[var(--color-muted-foreground)]">{event.description}</p>
               </article>
             ))
           )}
@@ -71,14 +71,14 @@ export default async function EventsPage() {
         <h2 className="text-2xl font-semibold">Past events</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           {past.length === 0 ? (
-            <p className="rounded-2xl border border-gray-100 bg-white p-12 text-center text-gray-500 md:col-span-2">
+            <p className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-12 text-center text-[var(--color-muted-foreground)] md:col-span-2">
               No past events to show.
             </p>
           ) : (
             past.map((event) => (
-              <article key={event.id} className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+              <article key={event.id} className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm">
                 <h3 className="text-xl font-bold">{event.title}</h3>
-                {event.summary ? <p className="mt-2 text-gray-600">{event.summary}</p> : null}
+                {event.summary ? <p className="mt-2 text-[var(--color-muted-foreground)]">{event.summary}</p> : null}
                 {event.recordingUrl ? (
                   <a className="mt-3 inline-flex min-h-11 items-center font-semibold text-[var(--color-primary)]" href={event.recordingUrl}>
                     Recording

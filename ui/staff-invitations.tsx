@@ -87,17 +87,17 @@ export const StaffInvitations = ({
         </form>
       </SectionCard>
       <section aria-labelledby="waiting-title" className="space-y-3">
-        <h2 id="waiting-title" className="text-lg font-semibold text-gray-900">Waiting to be accepted</h2>
+        <h2 id="waiting-title" className="text-base font-semibold text-[var(--color-heading)]">Waiting to be accepted</h2>
         {invitations.length === 0 ? (
           <EmptyState icon={<Mail size={28} aria-hidden="true" />} title="No invitations are waiting" />
         ) : (
-          <ul className="divide-y divide-gray-200 rounded border border-gray-200 bg-white">
+          <ul className="divide-y divide-[var(--color-border)] rounded border border-[var(--color-border)] bg-[var(--color-card)]">
             {invitations.map((invitation) => (
               <li key={invitation.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
                 <div className="min-w-0">
-                  <p className="break-words text-sm font-semibold text-gray-900">{invitation.email}</p>
-                  <p className="text-sm text-gray-700">{invitation.roleName}</p>
-                  <p className="text-sm text-gray-600">
+                  <p className="break-words text-sm font-semibold text-[var(--color-heading)]">{invitation.email}</p>
+                  <p className="type-help">{invitation.roleName}</p>
+                  <p className="type-help">
                     Sent by {invitation.sentBy} on {invitation.sentOn}. The link works until {invitation.expiresOn}.
                   </p>
                 </div>

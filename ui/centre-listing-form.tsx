@@ -117,8 +117,8 @@ export const CentreListingForm = ({ categories }: { categories: { slug: string; 
       <Field id="deadline" label="Application deadline">
         <Input id="deadline" name="deadline" type="datetime-local" required />
       </Field>
-      <fieldset className="grid gap-4 rounded border border-gray-200 p-4">
-        <legend className="px-1 text-sm font-semibold text-gray-900">Who can apply</legend>
+      <fieldset className="grid gap-4 rounded border border-[var(--color-border)] p-4">
+        <legend className="px-1 text-sm font-semibold text-[var(--color-heading)]">Who can apply</legend>
         <Field id="departments" label="Departments" hint="Optional. Separate names with commas.">
           <Input id="departments" name="departments" />
         </Field>
@@ -132,10 +132,10 @@ export const CentreListingForm = ({ categories }: { categories: { slug: string; 
           <Input id="graduationYear" name="graduationYear" type="number" />
         </Field>
       </fieldset>
-      <fieldset className="grid gap-4 rounded border border-gray-200 p-4">
-        <legend className="px-1 text-sm font-semibold text-gray-900">Questions for applicants</legend>
+      <fieldset className="grid gap-4 rounded border border-[var(--color-border)] p-4">
+        <legend className="px-1 text-sm font-semibold text-[var(--color-heading)]">Questions for applicants</legend>
         {questions.map((question, index) => (
-          <div key={index} className="grid gap-3 rounded border border-gray-100 p-3">
+          <div key={index} className="grid gap-3 rounded border border-[var(--color-border)] p-3">
             <Field id={`question-prompt-${index}`} label={`Question ${index + 1}`}>
               <Input
                 id={`question-prompt-${index}`}
@@ -181,7 +181,7 @@ export const CentreListingForm = ({ categories }: { categories: { slug: string; 
                 />
               </Field>
             ) : null}
-            <label className="flex min-h-11 items-center gap-2 text-sm text-gray-800">
+            <label className="flex min-h-11 items-center gap-2 text-sm text-[var(--color-foreground)]">
               <input
                 type="checkbox"
                 checked={question.required}

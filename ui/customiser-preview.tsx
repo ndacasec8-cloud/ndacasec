@@ -45,11 +45,11 @@ export const CustomiserPreview = ({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-gray-700">Live preview</p>
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-foreground)]">Live preview</p>
         {unsaved ? (
           <p className="rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-900">Unsaved changes</p>
         ) : (
-          <p className="text-xs text-gray-600">All changes saved</p>
+          <p className="text-xs text-[var(--color-muted-foreground)]">All changes saved</p>
         )}
       </div>
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Preview page">
@@ -59,7 +59,7 @@ export const CustomiserPreview = ({
             type="button"
             role="tab"
             aria-selected={view === item.id}
-            className={`min-h-11 rounded-lg px-3 text-sm font-semibold ${view === item.id ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-800"}`}
+            className={`min-h-11 rounded-lg px-3 text-sm font-semibold ${view === item.id ? "bg-gray-900 text-white" : "bg-gray-100 text-[var(--color-foreground)]"}`}
             onClick={() => setView(item.id)}
           >
             {item.label}
@@ -73,11 +73,11 @@ export const CustomiserPreview = ({
         <button type="button" className={`min-h-11 rounded-lg px-3 text-sm font-semibold ${device === "mobile" ? "bg-gray-900 text-white" : "bg-gray-100"}`} onClick={() => setDevice("mobile")}>
           Mobile
         </button>
-        <button type="button" className="min-h-11 rounded-lg border border-gray-300 px-3 text-sm font-semibold" onClick={onPreviewFullPage}>
+        <button type="button" className="min-h-11 rounded-lg border border-[var(--color-border)] px-3 text-sm font-semibold" onClick={onPreviewFullPage}>
           Preview full page
         </button>
       </div>
-      <div className={`overflow-hidden rounded-xl border border-gray-200 shadow-sm ${device === "mobile" ? "mx-auto w-[min(100%,390px)]" : "w-full"}`} style={{ background: document.theme.background, color: document.theme.text, fontFamily: document.theme.fontFamily }}>
+      <div className={`overflow-hidden rounded-xl border border-[var(--color-border)] shadow-sm ${device === "mobile" ? "mx-auto w-[min(100%,390px)]" : "w-full"}`} style={{ background: document.theme.background, color: document.theme.text, fontFamily: document.theme.fontFamily }}>
         {view === "home" ? (
           <>
             <button type="button" className="flex w-full items-center justify-between gap-2 px-3 py-3 text-left" style={{ background: document.theme.headerBackground, color: document.theme.headerText }} onClick={() => onJump({ tab: "Theme", fieldId: "headerBackground" })}>
@@ -123,7 +123,7 @@ export const CustomiserPreview = ({
                 )
               })}
             </div>
-            <p className="px-3 pb-2 text-[11px] text-gray-600">The first menu item is active. Hover another item to see the hover colours.</p>
+            <p className="px-3 pb-2 text-[11px] text-[var(--color-muted-foreground)]">The first menu item is active. Hover another item to see the hover colours.</p>
             <button
               type="button"
               className="block w-full bg-cover bg-center px-4 py-8 text-left text-white"
@@ -188,7 +188,7 @@ export const CustomiserPreview = ({
             style={{ background: `linear-gradient(135deg, ${document.theme.primary}, ${document.theme.primaryDark})` }}
             onClick={() => onJump({ tab: "Auth", fieldId: view === "login" ? "loginTitle" : "registerTitle" })}
           >
-            <span className="mx-auto block max-w-sm rounded-2xl bg-white p-5 text-gray-800 shadow-lg">
+            <span className="mx-auto block max-w-sm rounded-2xl bg-[var(--color-card)] p-5 text-[var(--color-foreground)] shadow-lg">
               {logo ? (
                 <span className="mb-3 flex justify-center">
                   <BrandLogo logo={logo} logoStyle={document.identity.logoStyle} />
@@ -197,11 +197,11 @@ export const CustomiserPreview = ({
               <span className="block text-center text-lg font-bold" style={{ color: document.theme.heading }}>
                 {view === "login" ? document.auth.loginTitle : document.auth.registerTitle}
               </span>
-              <span className="mt-1 block text-center text-sm text-gray-600">
+              <span className="mt-1 block text-center type-help">
                 {view === "login" ? document.auth.loginSubtitle : document.auth.registerSubtitle}
               </span>
-              <span className="mt-4 block h-10 rounded border border-gray-200 bg-gray-50" />
-              <span className="mt-2 block h-10 rounded border border-gray-200 bg-gray-50" />
+              <span className="mt-4 block h-10 rounded border border-[var(--color-border)] bg-[var(--color-muted)]" />
+              <span className="mt-2 block h-10 rounded border border-[var(--color-border)] bg-[var(--color-muted)]" />
               <span className="mt-3 flex min-h-11 items-center justify-center rounded text-sm font-semibold" style={{ background: document.theme.primary, color: document.theme.bannerText }}>
                 {view === "login" ? "Secure Login" : "Create account"}
               </span>
@@ -231,9 +231,9 @@ export const CustomiserPreview = ({
           </div>
         ) : null}
       </div>
-      <div className="text-xs text-gray-600">
-        <p>Published centre: <span className="font-medium text-gray-900">{publishedName}</span></p>
-        <p>Published version: <span className="font-medium text-gray-900">{publishedVersion}</span></p>
+      <div className="text-xs text-[var(--color-muted-foreground)]">
+        <p>Published centre: <span className="font-medium text-[var(--color-heading)]">{publishedName}</span></p>
+        <p>Published version: <span className="font-medium text-[var(--color-heading)]">{publishedVersion}</span></p>
       </div>
     </div>
   )

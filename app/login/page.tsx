@@ -14,7 +14,7 @@ export default async function LoginPage() {
       icon={<LogIn className="h-8 w-8" aria-hidden="true" />}
     >
       <LoginForm />
-      <p className="mt-8 text-center text-gray-600">
+      <p className="mt-8 text-center text-[var(--color-muted-foreground)]">
         Don&apos;t have an account?{" "}
         <Link href="/register" className="font-bold text-[var(--color-primary)]">
           Join {school.shortName}

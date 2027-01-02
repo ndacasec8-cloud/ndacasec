@@ -7,7 +7,10 @@ export default async function CvClinicPage() {
   const session = await requirePagePermission("clinic.self")
   const rows = await listOwnClinicCases(session.account)
   return (
-    <RoleShell title="CV clinic">
+    <RoleShell
+      title="CV clinic"
+      description="Submit your CV for clinic feedback."
+    >
       <Table headers={["Status", "Submitted"]}>
         {rows.map((row) => (
           <tr key={row.id} className="border-t border-[var(--color-border)]">

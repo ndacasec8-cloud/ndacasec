@@ -14,7 +14,10 @@ export default async function EmployerHomePage() {
   const onboarding = await getEmployerOnboarding(session.account)
   const active = listings.filter((row) => row.status === "approved").length
   return (
-    <RoleShell title="Overview">
+    <RoleShell
+      title="Overview"
+      description="Organisation status, active listings, and what still needs centre review."
+    >
       <div className="space-y-6">
         {onboarding.organisation.status !== "approved" ? (
           <Alert>
@@ -30,12 +33,12 @@ export default async function EmployerHomePage() {
         </div>
         <SectionCard title="Recent opportunities" href="/employer/opportunities">
           {listings.length === 0 ? (
-            <p className="py-6 text-center text-sm text-gray-400">No opportunities posted yet.</p>
+            <p className="type-help py-6 text-center">No opportunities posted yet.</p>
           ) : (
-            <ul className="divide-y divide-gray-100">
+            <ul className="divide-y divide-[var(--color-border)]">
               {listings.slice(0, 5).map((row) => (
                 <li key={row.id} className="flex items-center justify-between gap-3 py-3">
-                  <p className="text-sm font-medium text-gray-800">{row.title}</p>
+                  <p className="text-sm font-medium text-[var(--color-heading)]">{row.title}</p>
                   <StatusBadge status={row.status} />
                 </li>
               ))}

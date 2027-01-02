@@ -9,10 +9,10 @@ export const ProfileProgress = ({
   checklist: { key: string; done: boolean }[]
   copy: ProfileCopy
 }) => (
-  <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+  <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm">
     <div className="mb-3 flex items-center justify-between gap-3">
-      <h2 className="text-lg font-semibold text-gray-900">{copy.progressLabel}</h2>
-      <p className="text-lg font-semibold text-gray-900">{completeness}%</p>
+      <h2 className="text-base font-semibold text-[var(--color-heading)]">{copy.progressLabel}</h2>
+      <p className="text-base font-semibold text-[var(--color-heading)]">{completeness}%</p>
     </div>
     <div
       className="h-2 overflow-hidden rounded-full bg-gray-100"
@@ -29,12 +29,12 @@ export const ProfileProgress = ({
     </div>
     <ul className="mt-4 grid gap-2 md:grid-cols-2">
       {checklist.map((item) => (
-        <li key={item.key} className="flex min-h-11 items-center gap-3 text-sm text-gray-800">
+        <li key={item.key} className="flex min-h-11 items-center gap-3 text-sm text-[var(--color-foreground)]">
           <span
             className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
               item.done
                 ? "bg-[var(--color-primary)] text-white"
-                : "border border-gray-300 bg-white text-gray-400"
+                : "border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-muted-foreground)]"
             }`}
             aria-hidden="true"
           >

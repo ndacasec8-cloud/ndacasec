@@ -11,7 +11,10 @@ export default async function AlumniCompleteProfilePage() {
   const document = await getPublishedDocument()
   const profile = await getOwnProfile(session.account)
   return (
-    <RoleShell title={document.profile.completeTitle}>
+    <RoleShell
+      title={document.profile.completeTitle}
+      description="Complete the details the centre needs for graduates."
+    >
       <ProfileBanner title={document.profile.completeTitle} intro={document.profile.intro} />
       <ProfileForm
         role="alumni"

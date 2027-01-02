@@ -150,13 +150,13 @@ export const RecruitmentActions = ({
         .map((interview) => (
           <form
             key={interview.id}
-            className="space-y-3 rounded border border-gray-200 p-4"
+            className="space-y-3 rounded border border-[var(--color-border)] p-4"
             onSubmit={(event) => {
               event.preventDefault()
               void changeInterview(interview.id, "reschedule", event.currentTarget)
             }}
           >
-            <p className="text-sm font-semibold text-gray-900">Change this interview</p>
+            <p className="text-sm font-semibold text-[var(--color-heading)]">Change this interview</p>
             <Field id={`scheduledAt-${interview.id}`} label="Interview time">
               <Input
                 id={`scheduledAt-${interview.id}`}

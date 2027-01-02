@@ -26,7 +26,7 @@ export const NewsletterConfirm = ({ token }: { token: string }) => {
   return (
     <div className="mx-auto max-w-lg space-y-4">
       <h1 className="text-2xl font-semibold text-[var(--color-heading)]">Confirm your subscription</h1>
-      <p className="text-sm text-gray-700">Press the button to confirm that you want career updates at this address.</p>
+      <p className="type-help">Press the button to confirm that you want career updates at this address.</p>
       {message ? <Alert tone="success">{message}</Alert> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
       {message ? null : (

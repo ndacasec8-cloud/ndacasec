@@ -133,11 +133,11 @@ export const RolesForm = ({ initialPermissions }: { initialPermissions: string[]
       {message ? <Alert tone="success">{message}</Alert> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
 
-      <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-5">
+      <section className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-[240px]">
-            <h2 className="text-xl font-semibold text-gray-900">Role permissions</h2>
-            <p className="text-sm text-gray-500">Choose a role and check the permissions it should have.</p>
+            <h2 className="text-xl font-semibold text-[var(--color-heading)]">Role permissions</h2>
+            <p className="type-help">Choose a role and check the permissions it should have.</p>
           </div>
           <div className="w-60">
             <Field id="role" label="Role">
@@ -158,8 +158,8 @@ export const RolesForm = ({ initialPermissions }: { initialPermissions: string[]
 
         <div className="grid gap-4 md:grid-cols-2">
           {PERMISSION_GROUPS.map((group) => (
-            <div key={group.group} className="rounded-lg border border-gray-200 p-4">
-              <h3 className="mb-3 text-sm font-semibold text-gray-900">{group.group}</h3>
+            <div key={group.group} className="rounded-lg border border-[var(--color-border)] p-4">
+              <h3 className="mb-3 text-sm font-semibold text-[var(--color-heading)]">{group.group}</h3>
               <div className="space-y-2.5">
                 {group.items.map((item) => (
                   <label key={item.key} className="flex cursor-pointer items-start gap-2.5">
@@ -170,8 +170,8 @@ export const RolesForm = ({ initialPermissions }: { initialPermissions: string[]
                       onChange={() => togglePermission(item.key)}
                     />
                     <span>
-                      <span className="block text-sm font-medium text-gray-900">{item.label}</span>
-                      <span className="block text-xs text-gray-500">{item.description}</span>
+                      <span className="block text-sm font-medium text-[var(--color-heading)]">{item.label}</span>
+                      <span className="block type-help">{item.description}</span>
                     </span>
                   </label>
                 ))}
@@ -185,7 +185,7 @@ export const RolesForm = ({ initialPermissions }: { initialPermissions: string[]
         </Button>
       </section>
 
-      <p className="text-sm text-gray-700">
+      <p className="type-help">
         To change one person&apos;s role, open them in{" "}
         <Link href="/admin/users" className="font-medium text-[var(--color-primary)] underline">Users</Link>.
       </p>

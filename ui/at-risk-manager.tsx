@@ -83,7 +83,7 @@ export const AtRiskManager = ({ initialFlags }: { initialFlags: AtRiskFlagRow[] 
       {error ? <Alert tone="error">{error}</Alert> : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold text-gray-900">At-risk students</h2>
+        <h2 className="text-xl font-semibold text-[var(--color-heading)]">At-risk students</h2>
         <Button type="button" variant="secondary" onClick={() => void runScan()}>
           Run automatic scan
         </Button>
@@ -92,17 +92,17 @@ export const AtRiskManager = ({ initialFlags }: { initialFlags: AtRiskFlagRow[] 
       <Table headers={["Student", "Reason", "Source", "Note", "Action"]}>
         {flags.length === 0 ? (
           <tr>
-            <td colSpan={5} className="px-3 py-6 text-center text-sm text-gray-500">
+            <td colSpan={5} className="px-3 py-6 text-center type-help">
               No active at-risk flags.
             </td>
           </tr>
         ) : (
           flags.map((flag) => (
             <tr key={flag.id} className="border-t border-[var(--color-border)]">
-              <td className="px-3 py-3 font-medium text-gray-900">{flag.fullName}</td>
+              <td className="px-3 py-3 font-medium text-[var(--color-heading)]">{flag.fullName}</td>
               <td className="px-3 py-3 text-sm">{flag.reasonCategory.replaceAll("_", " ")}</td>
               <td className="px-3 py-3 text-sm">{flag.source}</td>
-              <td className="px-3 py-3 text-xs text-gray-600">{flag.note ?? "—"}</td>
+              <td className="px-3 py-3 text-xs text-[var(--color-muted-foreground)]">{flag.note ?? "—"}</td>
               <td className="px-3 py-3">
                 <Button
                   type="button"
@@ -123,8 +123,8 @@ export const AtRiskManager = ({ initialFlags }: { initialFlags: AtRiskFlagRow[] 
         )}
       </Table>
 
-      <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-4">
-        <h3 className="text-base font-semibold text-gray-900">Flag a student</h3>
+      <section className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-4">
+        <h3 className="text-base font-semibold text-[var(--color-heading)]">Flag a student</h3>
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-[220px] flex-1">
             <Field id="risk-search" label="Find student by name or email">
@@ -142,7 +142,7 @@ export const AtRiskManager = ({ initialFlags }: { initialFlags: AtRiskFlagRow[] 
                 key={m.id}
                 type="button"
                 className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${
-                  subjectAccountId === m.id ? "border-[var(--color-primary)] bg-emerald-50 text-emerald-900" : "border-gray-200 bg-gray-50"
+                  subjectAccountId === m.id ? "border-[var(--color-primary)] bg-emerald-50 text-emerald-900" : "border-[var(--color-border)] bg-[var(--color-muted)]"
                 }`}
                 onClick={() => setSubjectAccountId(m.id)}
               >

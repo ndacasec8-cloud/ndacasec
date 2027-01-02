@@ -39,25 +39,25 @@ export const EnquiryInbox = ({ initialRows }: { initialRows: EnquiryRow[] }) => 
     <div className="space-y-4">
       {error ? <Alert tone="error">{error}</Alert> : null}
       {rows.length === 0 ? (
-        <p className="rounded border border-gray-200 bg-white px-4 py-6 text-center text-sm text-gray-500">
+        <p className="rounded border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-6 text-center type-help">
           No enquiries yet.
         </p>
       ) : (
         <>
           <ul className="space-y-3 md:hidden">
             {rows.map((row) => (
-              <li key={row.id} className="rounded border border-gray-200 bg-white p-4">
+              <li key={row.id} className="rounded border border-[var(--color-border)] bg-[var(--color-card)] p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <p className="font-medium text-gray-900">{row.subject}</p>
-                    <p className="text-sm text-gray-600">
+                    <p className="font-medium text-[var(--color-heading)]">{row.subject}</p>
+                    <p className="type-help">
                       {row.name} · {row.email}
                     </p>
                   </div>
                   <StatusBadge status={row.status} />
                 </div>
-                <p className="mt-3 whitespace-pre-wrap text-sm text-gray-700">{row.message}</p>
-                <p className="mt-2 text-sm text-gray-500">Received {row.createdAt.slice(0, 10)}</p>
+                <p className="mt-3 whitespace-pre-wrap type-help">{row.message}</p>
+                <p className="mt-2 type-help">Received {row.createdAt.slice(0, 10)}</p>
                 {row.status === "open" ? (
                   <div className="mt-3">
                     <Button type="button" variant="secondary" onClick={() => void close(row.id)}>
@@ -71,14 +71,14 @@ export const EnquiryInbox = ({ initialRows }: { initialRows: EnquiryRow[] }) => 
           <div className="hidden md:block">
             <Table headers={["From", "Subject", "Received", "Status", "Actions"]}>
               {rows.map((row) => (
-                <tr key={row.id} className="border-t border-gray-200 align-top">
+                <tr key={row.id} className="border-t border-[var(--color-border)] align-top">
                   <td className="px-4 py-3 text-sm">
-                    <p className="font-medium text-gray-900">{row.name}</p>
-                    <p className="text-gray-600">{row.email}</p>
+                    <p className="font-medium text-[var(--color-heading)]">{row.name}</p>
+                    <p className="text-[var(--color-muted-foreground)]">{row.email}</p>
                   </td>
                   <td className="px-4 py-3 text-sm">
-                    <p className="font-medium text-gray-900">{row.subject}</p>
-                    <p className="mt-1 whitespace-pre-wrap text-gray-600">{row.message}</p>
+                    <p className="font-medium text-[var(--color-heading)]">{row.subject}</p>
+                    <p className="mt-1 whitespace-pre-wrap text-[var(--color-muted-foreground)]">{row.message}</p>
                   </td>
                   <td className="px-4 py-3 text-sm">{row.createdAt.slice(0, 10)}</td>
                   <td className="px-4 py-3">

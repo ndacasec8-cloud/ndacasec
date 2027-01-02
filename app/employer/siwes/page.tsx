@@ -9,15 +9,18 @@ export default async function EmployerSiwesPage() {
   const session = await requirePageRole(["employer"])
   const rows = await listAssignedEvaluations(session.account)
   return (
-    <RoleShell title="Placement evaluations">
+    <RoleShell
+      title="Placement evaluations"
+      description="Industrial training placements linked to your organisation."
+    >
       {rows.length === 0 ? (
-        <p className="text-sm text-gray-700">No placements are assigned to you yet.</p>
+        <p className="type-help">No placements are assigned to you yet.</p>
       ) : (
         <ul className="space-y-6">
           {rows.map((row) => (
-            <li key={row.id} className="rounded-[var(--radius)] border border-[var(--color-border)] bg-white p-4">
+            <li key={row.id} className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-medium text-gray-900">
+                <p className="font-medium text-[var(--color-heading)]">
                   {row.fullName} · {row.organisationName}
                 </p>
                 <StatusBadge status={row.status} />
@@ -30,7 +33,7 @@ export default async function EmployerSiwesPage() {
                   />
                 </div>
               ) : (
-                <p className="mt-3 text-sm text-gray-700">No placement files uploaded yet.</p>
+                <p className="mt-3 type-help">No placement files uploaded yet.</p>
               )}
               {row.status === "final_submitted" ? <SiwesEvaluationForm placementId={row.id} /> : null}
             </li>

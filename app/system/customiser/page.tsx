@@ -14,7 +14,7 @@ export default async function CustomiserPage() {
       title="School customiser"
       description="Brand colours, logo, and public copy for the portal."
     >
-      <p className="mb-4 text-gray-600">
+      <p className="mb-4 text-[var(--color-muted-foreground)]">
         Edit identity, theme, public content, navigation, and campus language. Save a draft, then publish to apply it on the next request.
       </p>
       <CustomiserForm

@@ -18,7 +18,7 @@ export const AutoColourField = ({
   onValue: (next: string) => void
 }) => (
   <Field id={id} label={label}>
-    <label className="mb-2 flex min-h-11 items-center gap-2 text-sm text-gray-800">
+    <label className="mb-2 flex min-h-11 items-center gap-2 text-sm text-[var(--color-foreground)]">
       <input
         type="checkbox"
         checked={auto}
@@ -27,8 +27,8 @@ export const AutoColourField = ({
       Auto
     </label>
     {auto ? (
-      <p className="flex min-h-11 items-center gap-2 text-sm text-gray-700">
-        <span className="inline-block h-8 w-8 rounded border border-gray-300" style={{ background: value }} aria-hidden="true" />
+      <p className="flex min-h-11 items-center gap-2 type-help">
+        <span className="inline-block h-8 w-8 rounded border border-[var(--color-border)]" style={{ background: value }} aria-hidden="true" />
         <span>{value}</span>
       </p>
     ) : (
@@ -38,7 +38,7 @@ export const AutoColourField = ({
           type="color"
           value={/^#[0-9A-Fa-f]{6}$/.test(value) ? value : "#000000"}
           onChange={(event) => onValue(event.target.value)}
-          className="h-11 w-14 rounded border border-gray-300"
+          className="h-11 w-14 rounded border border-[var(--color-border)]"
         />
         <Input id={id} value={value} onChange={(event) => onValue(event.target.value)} />
       </div>

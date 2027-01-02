@@ -94,8 +94,8 @@ export const AdminSeasonsManager = ({
       {message ? <Alert tone="success">{message}</Alert> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
 
-      <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-5">
-        <h2 className="text-lg font-semibold text-gray-900">Create graduate-trainee season</h2>
+      <section className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
+        <h2 className="text-base font-semibold text-[var(--color-heading)]">Create graduate-trainee season</h2>
         <div className="grid gap-4 md:grid-cols-3">
           <Field id="season-name" label="Season name">
             <Input id="season-name" placeholder="e.g. 2027 Bank & Telco Trainee" value={name} onChange={(e) => setName(e.target.value)} />
@@ -120,9 +120,9 @@ export const AdminSeasonsManager = ({
           </Field>
         </div>
         <fieldset className="space-y-2">
-          <legend className="text-sm font-medium text-gray-900">Who can apply</legend>
+          <legend className="text-sm font-medium text-[var(--color-heading)]">Who can apply</legend>
           {(["student", "alumni"] as const).map((role) => (
-            <label key={role} className="flex min-h-11 items-center gap-2 text-sm text-gray-800">
+            <label key={role} className="flex min-h-11 items-center gap-2 text-sm text-[var(--color-foreground)]">
               <input
                 type="checkbox"
                 checked={roles.includes(role)}
@@ -135,12 +135,12 @@ export const AdminSeasonsManager = ({
           ))}
         </fieldset>
         <fieldset className="space-y-2">
-          <legend className="text-sm font-medium text-gray-900">Participating employers</legend>
+          <legend className="text-sm font-medium text-[var(--color-heading)]">Participating employers</legend>
           {employers.length === 0 ? (
-            <p className="text-sm text-gray-700">No approved employer is available yet.</p>
+            <p className="type-help">No approved employer is available yet.</p>
           ) : (
             employers.map((employer) => (
-              <label key={employer.id} className="flex min-h-11 items-center gap-2 text-sm text-gray-800">
+              <label key={employer.id} className="flex min-h-11 items-center gap-2 text-sm text-[var(--color-foreground)]">
                 <input
                   type="checkbox"
                   checked={organisationIds.includes(employer.id)}
@@ -163,17 +163,17 @@ export const AdminSeasonsManager = ({
       <Table headers={["Season", "Window", "Status", "Action"]}>
         {rows.length === 0 ? (
           <tr>
-            <td colSpan={4} className="px-3 py-6 text-center text-sm text-gray-500">
+            <td colSpan={4} className="px-3 py-6 text-center type-help">
               No trainee seasons found.
             </td>
           </tr>
         ) : (
           rows.map((row) => (
             <tr key={row.id} className="border-t border-[var(--color-border)]">
-              <td className="px-3 py-3 font-medium text-gray-900">
+              <td className="px-3 py-3 font-medium text-[var(--color-heading)]">
                 <Link href={`/admin/seasons/${row.id}`} className="text-[var(--color-primary)] underline">{row.name}</Link>
               </td>
-              <td className="px-3 py-3 text-xs text-gray-600">
+              <td className="px-3 py-3 text-xs text-[var(--color-muted-foreground)]">
                 {String(row.startsAt).slice(0, 10)} → {String(row.endsAt).slice(0, 10)}
               </td>
               <td className="px-3 py-3">

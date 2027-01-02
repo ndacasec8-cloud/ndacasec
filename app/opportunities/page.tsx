@@ -24,7 +24,7 @@ export default async function OpportunitiesPage({
           name="query"
           defaultValue={params.query ?? ""}
           placeholder="Search"
-          className="min-h-11 rounded-lg border border-gray-300 px-3"
+          className="min-h-11 rounded-lg border border-[var(--color-border)] px-3"
         />
         <button className="min-h-11 rounded-lg bg-[var(--color-primary)] px-4 font-bold text-white">
           Search
@@ -32,7 +32,7 @@ export default async function OpportunitiesPage({
       </form>
       <div className="mt-6 space-y-4">
         {result.rows.length === 0 ? (
-          <p className="rounded-2xl border border-gray-100 bg-white p-12 text-center text-gray-500">
+          <p className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-12 text-center text-[var(--color-muted-foreground)]">
             No active opportunities found at the moment.
           </p>
         ) : (
@@ -48,7 +48,7 @@ export default async function OpportunitiesPage({
           ))
         )}
       </div>
-      <p className="mt-4 text-sm text-gray-600">
+      <p className="mt-4 type-help">
         Page {result.page} of {Math.max(1, Math.ceil(result.total / result.pageSize))}
       </p>
     </PublicShell>

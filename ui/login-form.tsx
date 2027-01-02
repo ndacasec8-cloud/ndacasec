@@ -72,14 +72,14 @@ export const LoginForm = () => {
         />
       </Field>
       <div className="flex items-center justify-between gap-3">
-        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-gray-600">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 type-help">
           <input
             id="rememberMe"
             name="rememberMe"
             type="checkbox"
             checked={rememberMe}
             onChange={(event) => setRememberMe(event.target.checked)}
-            className="h-4 w-4 rounded border-gray-300 text-[var(--color-primary)]"
+            className="h-4 w-4 rounded border-[var(--color-border)] text-[var(--color-primary)]"
           />
           Remember me
         </label>

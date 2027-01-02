@@ -14,7 +14,10 @@ export default async function CounsellorHomePage() {
   const pending = "pendingBookings" in figures ? Number(figures.pendingBookings ?? 0) : 0
   const clinic = "clinicQueue" in figures ? Number(figures.clinicQueue ?? 0) : 0
   return (
-    <RoleShell title="Overview">
+    <RoleShell
+      title="Overview"
+      description="Pending counselling bookings and CVs waiting in the clinic."
+    >
       <div className="space-y-6">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <StatCard label="Pending bookings" value={pending} icon={<CalendarCheck size={20} aria-hidden="true" />} />
@@ -22,12 +25,12 @@ export default async function CounsellorHomePage() {
         </div>
         <SectionCard title="Booking requests" href="/counsellor/bookings">
           {bookings.length === 0 ? (
-            <p className="py-6 text-center text-sm text-gray-400">No booking requests</p>
+            <p className="type-help py-6 text-center">No booking requests</p>
           ) : (
-            <ul className="divide-y divide-gray-100">
+            <ul className="divide-y divide-[var(--color-border)]">
               {bookings.slice(0, 5).map((row) => (
                 <li key={row.id} className="flex items-center justify-between gap-3 py-3">
-                  <p className="text-sm font-medium text-gray-800">{row.purpose}</p>
+                  <p className="text-sm font-medium text-[var(--color-heading)]">{row.purpose}</p>
                   <StatusBadge status={row.status} />
                 </li>
               ))}

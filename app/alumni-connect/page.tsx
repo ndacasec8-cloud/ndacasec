@@ -7,7 +7,7 @@ export default function AlumniConnectPage() {
   return (
     <PublicShell banner={{ title: "Alumni Connect", crumb: "Alumni Connect" }}>
       <h2 className="text-4xl font-black">Stay connected with {school.centreName}</h2>
-      <p className="mt-4 max-w-3xl text-lg text-gray-600">
+      <p className="mt-4 max-w-3xl text-lg text-[var(--color-muted-foreground)]">
         Alumni can update a graduate profile, join the directory, report outcomes, and offer mentoring.
       </p>
       <div className="mt-8 flex flex-wrap gap-3">

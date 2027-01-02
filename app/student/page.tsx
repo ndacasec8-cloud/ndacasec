@@ -1,4 +1,3 @@
-import Link from "next/link"
 import { Briefcase, Calendar, CalendarDays, Inbox } from "lucide-react"
 import { getPortalSession } from "@/server/auth/session"
 import { listOwnApplications } from "@/server/services/applications"
@@ -6,6 +5,7 @@ import { listPublicEvents } from "@/server/services/content"
 import { listOwnBookings } from "@/server/services/counselling"
 import { listPublicOpportunities } from "@/server/services/opportunities"
 import { listRecommendations } from "@/server/services/recommendations"
+import { Button } from "@/ui/button"
 import { JobCard } from "@/ui/job-card"
 import { PendingVerification } from "@/ui/pending-verification"
 import { RoleShell } from "@/ui/role-shell"
@@ -20,7 +20,10 @@ export default async function StudentHomePage() {
 
   if (!session || pending) {
     return (
-      <RoleShell title="Dashboard">
+      <RoleShell
+        title="Dashboard"
+        description="Upload identity evidence so the centre can verify your account."
+      >
         <PendingVerification />
       </RoleShell>
     )
@@ -35,17 +38,12 @@ export default async function StudentHomePage() {
   ])
 
   return (
-    <RoleShell title="Dashboard">
+    <RoleShell
+      title="Dashboard"
+      description={`Welcome back, ${session.account.fullName}. Here is what needs your attention.`}
+      actions={<Button href="/student/profile" variant="secondary">View profile</Button>}
+    >
       <div className="space-y-8">
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-          <div>
-            <h2 className="text-2xl font-bold text-gray-900">Welcome back, {session.account.fullName}!</h2>
-            <p className="text-gray-500">Your career journey is looking great. Here&apos;s what&apos;s happening.</p>
-          </div>
-          <Link href="/student/profile" className="inline-flex min-h-11 items-center rounded-lg bg-[var(--color-primary)] px-4 text-sm font-semibold text-white">
-            View Profile
-          </Link>
-        </div>
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
           <div className="space-y-8 lg:col-span-2">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -56,14 +54,14 @@ export default async function StudentHomePage() {
             </div>
             <SectionCard title="Recent Appointments" href="/counselling">
               {bookings.length === 0 ? (
-                <p className="py-6 text-center text-gray-500">You haven&apos;t booked any counselling sessions yet.</p>
+                <p className="type-help py-6 text-center">You haven&apos;t booked any counselling sessions yet.</p>
               ) : (
                 <div className="space-y-3">
                   {bookings.slice(0, 3).map((booking) => (
-                    <div key={booking.id} className="flex items-center justify-between rounded-lg border border-gray-100 bg-gray-50 p-4">
+                    <div key={booking.id} className="flex items-center justify-between rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-muted)] p-4">
                       <div>
-                        <p className="font-semibold text-gray-900">{booking.purpose}</p>
-                        <p className="text-sm text-gray-500">{booking.startsAt.toISOString().slice(0, 16).replace("T", " ")}</p>
+                        <p className="font-semibold text-[var(--color-heading)]">{booking.purpose}</p>
+                        <p className="type-help">{booking.startsAt.toISOString().slice(0, 16).replace("T", " ")}</p>
                       </div>
                       <StatusBadge status={booking.status} />
                     </div>
@@ -73,14 +71,14 @@ export default async function StudentHomePage() {
             </SectionCard>
             <SectionCard title="Recent Applications" href="/applications">
               {applications.length === 0 ? (
-                <p className="py-6 text-center text-gray-500">You haven&apos;t applied for any jobs yet.</p>
+                <p className="type-help py-6 text-center">You haven&apos;t applied for any jobs yet.</p>
               ) : (
                 <div className="space-y-3">
                   {applications.slice(0, 3).map((application) => (
-                    <div key={application.id} className="flex items-center justify-between rounded-lg border border-gray-50 p-4">
+                    <div key={application.id} className="flex items-center justify-between rounded-[var(--radius)] border border-[var(--color-border)] p-4">
                       <div>
-                        <p className="font-semibold text-gray-900">{application.title}</p>
-                        <p className="text-xs text-gray-500">Applied {application.submittedAt.toISOString().slice(0, 10)}</p>
+                        <p className="font-semibold text-[var(--color-heading)]">{application.title}</p>
+                        <p className="type-help">Applied {application.submittedAt.toISOString().slice(0, 10)}</p>
                       </div>
                       <StatusBadge status={application.status} />
                     </div>
@@ -90,7 +88,7 @@ export default async function StudentHomePage() {
             </SectionCard>
             <SectionCard title="Recommended Opportunities" href="/recommendations" action="Explore All">
               {recommendations.length === 0 ? (
-                <p className="py-6 text-center text-gray-500">No active opportunities matching your profile right now.</p>
+                <p className="type-help py-6 text-center">No active opportunities matching your profile right now.</p>
               ) : (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   {recommendations.slice(0, 4).map((row) => (
@@ -109,13 +107,13 @@ export default async function StudentHomePage() {
           </div>
           <SectionCard title="Upcoming events" href="/events">
             {events.upcoming.length === 0 ? (
-              <p className="text-sm text-gray-500">No upcoming events scheduled.</p>
+              <p className="type-help">No upcoming events scheduled.</p>
             ) : (
               <ul className="space-y-3">
                 {events.upcoming.slice(0, 4).map((event) => (
-                  <li key={event.id} className="rounded-lg border border-gray-100 p-3">
-                    <p className="font-semibold text-gray-900">{event.title}</p>
-                    <p className="text-xs text-gray-500">{event.startsAt.toISOString().slice(0, 10)}</p>
+                  <li key={event.id} className="rounded-[var(--radius)] border border-[var(--color-border)] p-3">
+                    <p className="font-semibold text-[var(--color-heading)]">{event.title}</p>
+                    <p className="type-help">{event.startsAt.toISOString().slice(0, 10)}</p>
                   </li>
                 ))}
               </ul>

@@ -21,7 +21,7 @@ export default async function RegisterPage() {
       icon={<UserPlus className="h-8 w-8" aria-hidden="true" />}
     >
       <RegisterForm employerSignup={employerSignup} />
-      <p className="mt-6 text-center text-sm text-gray-600">
+      <p className="mt-6 text-center type-help">
         Already have an account?{" "}
         <Link href="/login" className="font-bold text-[var(--color-primary)]">
           Sign In

@@ -40,7 +40,7 @@ export default async function HomePage() {
               <h2 className="mb-4 text-xl font-bold text-white md:text-3xl">{slide.subtitle}</h2>
               <p className="mb-6 max-w-2xl text-sm leading-relaxed text-white md:text-base">{slide.body}</p>
               <div className="flex flex-wrap gap-3">
-                <Link href={slide.primary.href} className="inline-flex min-h-11 items-center rounded-md bg-white px-7 font-bold text-[var(--color-primary)]">
+                <Link href={slide.primary.href} className="inline-flex min-h-11 items-center rounded-md bg-[var(--color-card)] px-7 font-bold text-[var(--color-primary)]">
                   {slide.primary.label}
                 </Link>
                 <Link href={slide.secondary.href} className="inline-flex min-h-11 items-center rounded-md border-2 border-white px-7 font-bold text-white">
@@ -51,15 +51,15 @@ export default async function HomePage() {
           </div>
         ))}
         <div className="absolute right-0 bottom-8 left-0 z-10 flex justify-center gap-2" aria-hidden="true">
-          <span className="h-2 w-2 rounded-full bg-white" />
-          <span className="h-2 w-2 rounded-full bg-white/40" />
-          <span className="h-2 w-2 rounded-full bg-white/40" />
+          <span className="h-2 w-2 rounded-full bg-[var(--color-card)]" />
+          <span className="h-2 w-2 rounded-full bg-[var(--color-card)]/40" />
+          <span className="h-2 w-2 rounded-full bg-[var(--color-card)]/40" />
         </div>
       </section>
       ) : null}
 
       {sections.includes("features") ? (
-      <section className="bg-gray-50 py-20">
+      <section className="bg-[var(--color-muted)] py-20">
         <div className="mx-auto max-w-7xl px-6">
           <div className="mb-12 text-center">
             <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-primary)]">{home.featuresEyebrow}</p>
@@ -70,12 +70,12 @@ export default async function HomePage() {
             {home.features.map((feature, index) => {
               const Icon = featureIcons[index] ?? Users
               return (
-                <article key={feature.title} className="rounded-2xl border border-gray-100 bg-white p-8 text-center shadow-sm">
+                <article key={feature.title} className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-8 text-center shadow-sm">
                   <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
                     <Icon size={32} aria-hidden="true" />
                   </div>
                   <h3 className="mb-3 text-xl font-black">{feature.title}</h3>
-                  <p className="text-base leading-relaxed text-gray-600">{feature.body}</p>
+                  <p className="text-base leading-relaxed text-[var(--color-muted-foreground)]">{feature.body}</p>
                 </article>
               )
             })}
@@ -85,7 +85,7 @@ export default async function HomePage() {
       ) : null}
 
       {sections.includes("about") ? (
-      <section className="bg-white py-20">
+      <section className="bg-[var(--color-card)] py-20">
         <div className="mx-auto flex max-w-7xl flex-col items-center gap-12 px-6 lg:flex-row">
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl shadow-2xl lg:w-1/2">
             <Image src="/images/hero-bg.jpg" alt={`${school.shortName} building`} fill className="object-cover" />
@@ -101,11 +101,11 @@ export default async function HomePage() {
             </div>
             <div className="border-l-4 border-[var(--color-primary)] pl-6">
               <h3 className="mb-3 text-xl font-black">{home.visionTitle}</h3>
-              <p className="text-lg leading-relaxed text-gray-600">{home.vision}</p>
+              <p className="text-lg leading-relaxed text-[var(--color-muted-foreground)]">{home.vision}</p>
             </div>
             <div className="border-l-4 border-[var(--color-primary)] pl-6">
               <h3 className="mb-3 text-xl font-black">{home.missionTitle}</h3>
-              <p className="text-lg leading-relaxed text-gray-600">{home.mission}</p>
+              <p className="text-lg leading-relaxed text-[var(--color-muted-foreground)]">{home.mission}</p>
             </div>
             <Link href="/about" className="inline-flex min-h-11 items-center rounded-lg bg-[var(--color-primary)] px-8 font-bold text-white">
               Read More
@@ -116,7 +116,7 @@ export default async function HomePage() {
       ) : null}
 
       {sections.includes("opportunities") ? (
-      <section className="bg-gray-50 py-20">
+      <section className="bg-[var(--color-muted)] py-20">
         <div className="mx-auto max-w-7xl px-6">
           <div className="mb-10 flex items-end justify-between gap-4">
             <div>
@@ -127,7 +127,7 @@ export default async function HomePage() {
           </div>
           <div className="space-y-4">
             {opportunities.rows.length === 0 ? (
-              <p className="rounded-2xl border border-gray-100 bg-white p-12 text-center text-gray-500">No active opportunities found at the moment.</p>
+              <p className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-12 text-center text-[var(--color-muted-foreground)]">No active opportunities found at the moment.</p>
             ) : (
               opportunities.rows.map((row) => (
                 <JobCard
@@ -146,7 +146,7 @@ export default async function HomePage() {
       ) : null}
 
       {sections.includes("events") ? (
-      <section className="bg-white py-20">
+      <section className="bg-[var(--color-card)] py-20">
         <div className="mx-auto max-w-7xl px-6">
           <div className="mb-10 flex items-end justify-between">
             <div>
@@ -157,12 +157,12 @@ export default async function HomePage() {
           </div>
           <div className="grid gap-6 md:grid-cols-3">
             {events.upcoming.length === 0 ? (
-              <p className="rounded-2xl border border-gray-100 bg-white p-12 text-center text-gray-500 md:col-span-3">No upcoming events scheduled.</p>
+              <p className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-12 text-center text-[var(--color-muted-foreground)] md:col-span-3">No upcoming events scheduled.</p>
             ) : (
               events.upcoming.slice(0, 3).map((event) => (
-                <article key={event.id} className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+                <article key={event.id} className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm">
                   <h3 className="text-xl font-bold">{event.title}</h3>
-                  <p className="mt-2 text-sm text-gray-600">{event.startsAt.toISOString().slice(0, 10)}</p>
+                  <p className="mt-2 type-help">{event.startsAt.toISOString().slice(0, 10)}</p>
                 </article>
               ))
             )}
@@ -180,9 +180,9 @@ export default async function HomePage() {
           </div>
           <div className="grid gap-8 lg:grid-cols-3">
             {home.testimonials.map((item) => (
-              <article key={item.author} className="rounded-3xl bg-white p-8 shadow-2xl">
-                <p className="mb-8 text-lg italic leading-relaxed text-gray-600">&quot;{item.text}&quot;</p>
-                <div className="flex items-center gap-4 border-t border-gray-100 pt-6">
+              <article key={item.author} className="rounded-3xl bg-[var(--color-card)] p-8 shadow-2xl">
+                <p className="mb-8 text-lg italic leading-relaxed text-[var(--color-muted-foreground)]">&quot;{item.text}&quot;</p>
+                <div className="flex items-center gap-4 border-t border-[var(--color-border)] pt-6">
                   <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--color-primary)] text-xl font-black text-white">
                     {item.initials}
                   </div>
@@ -199,11 +199,11 @@ export default async function HomePage() {
       ) : null}
 
       {sections.includes("booking") ? (
-      <section className="bg-gray-50 py-20">
+      <section className="bg-[var(--color-muted)] py-20">
         <div className="mx-auto max-w-3xl px-6 text-center">
           <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-primary)]">{home.bookingEyebrow}</p>
           <h2 className="text-4xl font-black">{home.bookingTitle}</h2>
-          <p className="mt-4 text-lg text-gray-600">{home.bookingBody}</p>
+          <p className="mt-4 text-lg text-[var(--color-muted-foreground)]">{home.bookingBody}</p>
           <Link href="/login" className="mt-8 inline-flex min-h-11 items-center rounded-lg bg-[var(--color-primary)] px-8 font-bold text-white">
             Login to book
           </Link>

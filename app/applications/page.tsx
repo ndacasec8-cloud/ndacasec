@@ -8,7 +8,10 @@ export default async function OwnApplicationsPage() {
   const session = await requirePagePermission("application.self")
   const rows = await listOwnApplications(session.account)
   return (
-    <RoleShell title="Your applications">
+    <RoleShell
+      title="Your applications"
+      description="Applications you have submitted and their current status."
+    >
       <Table headers={["Opportunity", "Status", "Submitted"]}>
         {rows.map((row) => (
           <tr key={row.id} className="border-t border-[var(--color-border)]">

@@ -67,7 +67,7 @@ export const RegisterForm = ({ employerSignup }: RegisterFormProps) => {
               role="tab"
               aria-selected={selected}
               className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg text-sm font-bold ${
-                selected ? "bg-white text-[var(--color-primary)] shadow-sm" : "text-gray-500"
+                selected ? "bg-[var(--color-card)] text-[var(--color-primary)] shadow-sm" : "text-[var(--color-muted-foreground)]"
               }`}
               onClick={() => setRole(item.id)}
             >

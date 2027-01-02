@@ -1,15 +1,16 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { listClinicQueue } from "@/server/services/clinic"
 import { ClinicReviewQueue } from "@/ui/clinic-review-queue"
-import { PageIntro } from "@/ui/page-intro"
 import { RoleShell } from "@/ui/role-shell"
 
 export default async function CounsellorClinicPage() {
   const session = await requirePagePermission("clinic.review")
   const rows = await listClinicQueue(session.account)
   return (
-    <RoleShell title="CV clinic queue">
-      <PageIntro>Claim a CV, then accept it or ask for a revision. A comment is required and is sent to the student.</PageIntro>
+    <RoleShell
+      title="CV clinic queue"
+      description="Claim a CV, then accept it or ask for a revision. A comment is required and is sent to the student."
+    >
       <ClinicReviewQueue
         initialRows={rows.map((row) => ({
           id: row.id,

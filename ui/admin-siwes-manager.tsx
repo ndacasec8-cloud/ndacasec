@@ -58,7 +58,7 @@ export const AdminSiwesManager = ({
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 rounded-xl border border-gray-200 bg-white p-4 md:grid-cols-[1fr_1fr_1fr_auto] md:items-end">
+      <div className="grid gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 md:grid-cols-[1fr_1fr_1fr_auto] md:items-end">
         <Field id="siwes-dept" label="Department">
           <Select
             id="siwes-dept"
@@ -109,15 +109,15 @@ export const AdminSiwesManager = ({
       </div>
 
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-gray-200 bg-white p-6 text-center text-sm text-gray-500">
+        <p className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 text-center type-help">
           No industrial training records match your filter.
         </p>
       ) : (
         <ul className="space-y-4">
           {rows.map((row) => (
-            <li key={row.id} className="rounded-xl border border-[var(--color-border)] bg-white p-4">
+            <li key={row.id} className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-4">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <p className="font-medium text-gray-900">
+                <p className="font-medium text-[var(--color-heading)]">
                   <a href={`/admin/siwes/${row.id}`} className="text-[var(--color-primary)] underline">
                     {row.fullName}
                   </a>
@@ -126,10 +126,10 @@ export const AdminSiwesManager = ({
                 </p>
                 <StatusBadge status={row.status} />
               </div>
-              <p className="mb-3 text-xs text-gray-500">
+              <p className="mb-3 type-help">
                 {row.department ?? "No department"} {row.sessionLabel ? `· Session ${row.sessionLabel}` : ""}
               </p>
-              {row.remarks ? <p className="mb-3 text-sm text-gray-800">Remarks: {row.remarks}</p> : null}
+              {row.remarks ? <p className="mb-3 text-sm text-[var(--color-foreground)]">Remarks: {row.remarks}</p> : null}
               {row.files && row.files.length > 0 ? (
                 <div className="mb-3">
                   <DocumentLinks
@@ -138,7 +138,7 @@ export const AdminSiwesManager = ({
                   />
                 </div>
               ) : (
-                <p className="mb-3 text-sm text-gray-700">No placement files uploaded yet.</p>
+                <p className="mb-3 type-help">No placement files uploaded yet.</p>
               )}
               <SiwesStaffActions placementId={row.id} status={row.status} />
             </li>

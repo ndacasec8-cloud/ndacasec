@@ -9,7 +9,10 @@ export default async function SiwesPage() {
   const school = getSchoolConfig()
   const rows = await listOwnSiwes(session.account)
   return (
-    <RoleShell title={school.industrialTrainingLabel}>
+    <RoleShell
+      title={school.industrialTrainingLabel}
+      description="Request industrial training and track placement documents."
+    >
       <SiwesRequestForm />
       <ul className="space-y-6">
         {rows.map((row) => (

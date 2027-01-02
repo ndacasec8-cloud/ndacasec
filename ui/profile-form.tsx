@@ -245,7 +245,7 @@ export const ProfileForm = ({ role, departments, levels, copy, initial }: Profil
             <Input id="cgpa" name="cgpa" defaultValue={profile.cgpa ?? ""} />
           </Field>
           {role === "student" && visibility.graduationYear ? (
-            <p className="md:col-span-2 text-sm text-gray-600">{copy.graduateNote}</p>
+            <p className="md:col-span-2 type-help">{copy.graduateNote}</p>
           ) : null}
           <div className="md:col-span-2">
             <Button type="submit">{copy.save}</Button>

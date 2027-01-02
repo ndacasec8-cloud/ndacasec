@@ -162,9 +162,9 @@ export const AdminNotifications = ({
       {message ? <Alert tone="success">{message}</Alert> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
 
-      <section className="rounded-2xl border border-gray-100 bg-white p-5">
+      <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
         <h2 className="text-lg font-semibold">Email templates</h2>
-        <p className="mt-2 text-sm text-gray-600">
+        <p className="mt-2 type-help">
           Every email still uses the school brand, sender name {senderName}, and support address {supportEmail}. Use
           placeholders such as {"{{code}}"}, {"{{url}}"}, {"{{title}}"}, and {"{{body}}"}.
         </p>
@@ -176,7 +176,7 @@ export const AdminNotifications = ({
               className={`min-h-10 rounded-lg px-4 text-sm font-semibold ${
                 selected === row.id
                   ? "bg-[var(--color-primary)] text-white"
-                  : "border border-gray-200 bg-white text-gray-700"
+                  : "border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)]"
               }`}
               onClick={() => selectTemplate(row.id)}
             >
@@ -187,8 +187,8 @@ export const AdminNotifications = ({
         </div>
         {current ? (
           <div className="mt-5 space-y-4">
-            <p className="text-sm text-gray-600">{current.usedFor}</p>
-            <p className="text-sm text-gray-600">
+            <p className="type-help">{current.usedFor}</p>
+            <p className="type-help">
               Allowed placeholders: {current.placeholders.map((item) => `{{${item}}}`).join(", ")}
             </p>
             <Field id="template-subject" label="Subject">
@@ -211,12 +211,12 @@ export const AdminNotifications = ({
 
       <section>
         <h2 className="mb-3 text-lg font-semibold">Notification events</h2>
-        <p className="mb-3 text-sm text-gray-600">
+        <p className="mb-3 type-help">
           Turn portal or email delivery on or off where it is safe. Security and verification emails stay on.
         </p>
         <Table headers={["Event", "Category", "Portal", "Email", "Notes"]}>
           {events.map((row) => (
-            <tr key={row.eventType} className="border-t border-gray-200">
+            <tr key={row.eventType} className="border-t border-[var(--color-border)]">
               <td className="px-4 py-3 text-sm">{eventLabel(row.eventType)}</td>
               <td className="px-4 py-3 text-sm">{row.category}</td>
               <td className="px-4 py-3 text-sm">
@@ -241,7 +241,7 @@ export const AdminNotifications = ({
                   Email
                 </label>
               </td>
-              <td className="px-4 py-3 text-sm text-gray-600">
+              <td className="px-4 py-3 type-help">
                 {row.essential ? "Required notice" : "Follows user preference when on"}
               </td>
             </tr>
@@ -251,20 +251,20 @@ export const AdminNotifications = ({
 
       <section>
         <h2 className="mb-3 text-lg font-semibold">Delivery log</h2>
-        <p className="mb-3 text-sm text-gray-600">
+        <p className="mb-3 type-help">
           Shows recipient, title, status, time, and retries. Message bodies from verification and password emails are not
           shown.
         </p>
         <Table headers={["Recipient", "Title", "Status", "Attempts", "Updated", "Last error", "Actions"]}>
           {delivery.length === 0 ? (
             <tr>
-              <td colSpan={7} className="px-4 py-6 text-center text-sm text-gray-500">
+              <td colSpan={7} className="px-4 py-6 text-center type-help">
                 No emails have been queued.
               </td>
             </tr>
           ) : (
             delivery.map((row) => (
-              <tr key={row.id} className="border-t border-gray-200">
+              <tr key={row.id} className="border-t border-[var(--color-border)]">
                 <td className="px-4 py-3 text-sm">{row.recipient}</td>
                 <td className="px-4 py-3 text-sm">{row.title}</td>
                 <td className="px-4 py-3">

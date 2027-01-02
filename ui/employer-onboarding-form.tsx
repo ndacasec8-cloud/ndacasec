@@ -165,9 +165,9 @@ export const EmployerOnboardingForm = ({
       </SectionCard>
 
       <SectionCard title={copy.submitSection}>
-        <p className="mb-4 text-sm text-gray-600">{copy.submitHelp}</p>
+        <p className="mb-4 type-help">{copy.submitHelp}</p>
         {!canSubmit && !pending && !approved ? (
-          <p className="mb-4 text-sm text-gray-600">{copy.submitDisabled}</p>
+          <p className="mb-4 type-help">{copy.submitDisabled}</p>
         ) : null}
         <Button type="button" disabled={!canSubmit} onClick={() => void submit()}>
           {copy.submitSection}

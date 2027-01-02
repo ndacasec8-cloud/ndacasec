@@ -9,7 +9,10 @@ export default async function EmployerOpportunitiesPage() {
   const session = await requirePageRole(["employer"])
   const rows = await listOwnOpportunities(session.account)
   return (
-    <RoleShell title="Your opportunities">
+    <RoleShell
+      title="Your opportunities"
+      description="Listings your organisation has posted."
+    >
       <OpportunityForm />
       <Table headers={["Title", "Status", "Deadline"]}>
         {rows.map((row) => (

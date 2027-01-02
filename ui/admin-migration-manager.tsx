@@ -50,7 +50,7 @@ export const AdminMigrationManager = () => {
       {message ? <Alert tone="success">{message}</Alert> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
 
-      <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-5">
+      <section className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Field id="mig-kind" label="Import dataset">
             <Select id="mig-kind" value={kind} onChange={(e) => setKind(e.target.value as MigrationKind)}>

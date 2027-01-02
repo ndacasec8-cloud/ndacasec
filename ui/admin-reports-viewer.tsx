@@ -92,8 +92,8 @@ export const AdminReportsViewer = ({
           <button
             key={key}
             type="button"
-            className={`min-h-11 rounded-xl border px-4 py-3 text-left text-sm font-medium text-gray-900 ${
-              selectedKey === key ? "border-[var(--color-primary)] bg-white" : "border-gray-200 bg-white"
+            className={`min-h-11 rounded-xl border px-4 py-3 text-left text-sm font-medium text-[var(--color-heading)] ${
+              selectedKey === key ? "border-[var(--color-primary)] bg-[var(--color-card)]" : "border-[var(--color-border)] bg-[var(--color-card)]"
             }`}
             onClick={() => void loadReport(key)}
           >
@@ -102,7 +102,7 @@ export const AdminReportsViewer = ({
         ))}
       </div>
 
-      <section className="grid gap-3 rounded-xl border border-gray-200 bg-white p-4 md:grid-cols-3 md:items-end">
+      <section className="grid gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 md:grid-cols-3 md:items-end">
         <Field id="rpt-from" label="From date">
           <Input id="rpt-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
         </Field>
@@ -136,11 +136,11 @@ export const AdminReportsViewer = ({
         </Button>
       </section>
 
-      <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-5">
+      <section className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-gray-900">{report.title}</h2>
-            <p className="text-sm text-gray-500">{report.total} matching {report.total === 1 ? "record" : "records"}</p>
+            <h2 className="text-base font-semibold text-[var(--color-heading)]">{report.title}</h2>
+            <p className="type-help">{report.total} matching {report.total === 1 ? "record" : "records"}</p>
           </div>
           <div className="flex gap-3 text-sm font-semibold text-[var(--color-primary)]">
             <a href={`/api/reports?${query(selectedKey, "csv")}`} className="underline">Download CSV</a>
@@ -152,24 +152,24 @@ export const AdminReportsViewer = ({
           <Table headers={["Department", "Graduation year", "Outcomes"]}>
             {report.summary.map((row) => (
               <tr key={`${row.department}-${row.year}`} className="border-t border-[var(--color-border)]">
-                <td className="px-3 py-2 text-sm text-gray-800">{row.department}</td>
-                <td className="px-3 py-2 text-sm text-gray-800">{row.year}</td>
-                <td className="px-3 py-2 text-sm text-gray-800">{row.total}</td>
+                <td className="px-3 py-2 text-sm text-[var(--color-foreground)]">{row.department}</td>
+                <td className="px-3 py-2 text-sm text-[var(--color-foreground)]">{row.year}</td>
+                <td className="px-3 py-2 text-sm text-[var(--color-foreground)]">{row.total}</td>
               </tr>
             ))}
           </Table>
         ) : null}
 
         {chartBars.length > 0 ? (
-          <div className="space-y-2 rounded-lg bg-gray-50 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Breakdown</p>
+          <div className="space-y-2 rounded-lg bg-[var(--color-muted)] p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">Breakdown</p>
             {chartBars.map((bar) => (
               <div key={bar.label} className="grid grid-cols-[140px_1fr_48px] items-center gap-3 text-xs">
-                <span className="truncate font-medium text-gray-700">{bar.label}</span>
+                <span className="truncate font-medium text-[var(--color-foreground)]">{bar.label}</span>
                 <div className="h-3 overflow-hidden rounded-full bg-gray-200">
                   <div className="h-full rounded-full bg-[var(--color-primary)]" style={{ width: `${bar.pct}%` }} />
                 </div>
-                <span className="text-right font-semibold text-gray-800">{bar.count}</span>
+                <span className="text-right font-semibold text-[var(--color-foreground)]">{bar.count}</span>
               </div>
             ))}
           </div>
@@ -178,7 +178,7 @@ export const AdminReportsViewer = ({
         <Table headers={headers.map((header) => sentenceCase(header))}>
           {report.rows.length === 0 ? (
             <tr>
-              <td colSpan={headers.length} className="px-3 py-6 text-center text-sm text-gray-500">
+              <td colSpan={headers.length} className="px-3 py-6 text-center type-help">
                 No rows match these filters.
               </td>
             </tr>
@@ -186,7 +186,7 @@ export const AdminReportsViewer = ({
             report.rows.map((row, index) => (
               <tr key={index} className="border-t border-[var(--color-border)]">
                 {headers.map((header) => (
-                  <td key={header} className="px-3 py-2 text-sm text-gray-800">
+                  <td key={header} className="px-3 py-2 text-sm text-[var(--color-foreground)]">
                     {header === "status" || header === "role" || header === "destination"
                       ? chartLabel(String(row[header] ?? "—"))
                       : String(row[header] ?? "—")}

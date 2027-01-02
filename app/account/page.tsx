@@ -14,7 +14,10 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     listPreferences(session.account.id),
   ])
   return (
-    <RoleShell title="Account">
+    <RoleShell
+      title="Account"
+      description="Your sign-in details, password, and notification preferences."
+    >
       <p>
         Signed in as {session.account.fullName} ({session.account.email}).
       </p>

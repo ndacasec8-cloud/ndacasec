@@ -52,14 +52,14 @@ export const MentoringReports = ({ initialRows }: { initialRows: MentoringReport
       <Table headers={["Reporter", "About", "What they reported", "Status", "Close"]}>
         {rows.length === 0 ? (
           <tr>
-            <td colSpan={5} className="px-3 py-6 text-center text-sm text-gray-500">No mentoring reports.</td>
+            <td colSpan={5} className="px-3 py-6 text-center type-help">No mentoring reports.</td>
           </tr>
         ) : (
           rows.map((row) => (
             <tr key={row.id} className="border-t border-[var(--color-border)] align-top">
               <td className="px-3 py-3 text-sm">
                 <p className="font-medium">{row.reporterName}</p>
-                <p className="text-gray-600">{row.reporterEmail}</p>
+                <p className="text-[var(--color-muted-foreground)]">{row.reporterEmail}</p>
               </td>
               <td className="px-3 py-3 text-sm">{row.about}</td>
               <td className="px-3 py-3 text-sm">{row.reason}</td>
@@ -77,7 +77,7 @@ export const MentoringReports = ({ initialRows }: { initialRows: MentoringReport
                     <Button type="button" onClick={() => void closeReport(row.id)}>Close report</Button>
                   </div>
                 ) : (
-                  <p className="text-sm text-gray-600">Closed</p>
+                  <p className="type-help">Closed</p>
                 )}
               </td>
             </tr>

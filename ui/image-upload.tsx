@@ -86,10 +86,10 @@ export const ImageUpload = ({
   }
 
   return (
-    <div id={slot === "logo" ? "logo" : undefined} role="group" aria-labelledby={labelId} aria-describedby={helpId} className="rounded border border-gray-200 bg-white p-4 md:col-span-2">
-      <p id={labelId} className="text-sm font-semibold text-gray-900">{label}</p>
+    <div id={slot === "logo" ? "logo" : undefined} role="group" aria-labelledby={labelId} aria-describedby={helpId} className="rounded border border-[var(--color-border)] bg-[var(--color-card)] p-4 md:col-span-2">
+      <p id={labelId} className="text-sm font-semibold text-[var(--color-heading)]">{label}</p>
       <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start">
-        <div className={`flex h-24 flex-shrink-0 items-center justify-center overflow-hidden rounded border border-gray-200 bg-gray-50 ${wide ? "w-40" : "w-24"}`}>
+        <div className={`flex h-24 flex-shrink-0 items-center justify-center overflow-hidden rounded border border-[var(--color-border)] bg-[var(--color-muted)] ${wide ? "w-40" : "w-24"}`}>
           {isDefault && defaultPreview ? (
             defaultPreview
           ) : (
@@ -102,8 +102,8 @@ export const ImageUpload = ({
           )}
         </div>
         <div className="min-w-0 flex-1 space-y-2">
-          <p className="text-sm text-gray-700">{isDefault ? defaultText : "You uploaded this image."}</p>
-          <p id={helpId} className="text-sm text-gray-600">
+          <p className="type-help">{isDefault ? defaultText : "You uploaded this image."}</p>
+          <p id={helpId} className="type-help">
             {help} PNG, JPEG or WebP, up to 2 MB. It goes live after you select Publish.
           </p>
           <input
@@ -145,11 +145,11 @@ export const ImageUpload = ({
           </div>
           {busy ? (
             <div>
-              <p className="text-sm text-gray-700">Uploading, {progress}%</p>
+              <p className="type-help">Uploading, {progress}%</p>
               <progress className="mt-1 h-2 w-full accent-[var(--color-primary)]" max={100} value={progress} aria-label={`Uploading ${label}`} />
             </div>
           ) : null}
-          <p role="status" className="text-sm text-gray-800">
+          <p role="status" className="text-sm text-[var(--color-foreground)]">
             {done ? (
               <span className="inline-flex items-start gap-2">
                 <CircleCheck size={18} className="mt-0.5 flex-shrink-0 text-[var(--color-primary)]" aria-hidden="true" />

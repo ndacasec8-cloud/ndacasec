@@ -246,7 +246,7 @@ export const AdminContentManager = ({
             key={item}
             type="button"
             className={`min-h-10 rounded-lg px-4 text-sm font-semibold ${
-              tab === item ? "bg-[var(--color-primary)] text-white" : "bg-white text-gray-700 border border-gray-200"
+              tab === item ? "bg-[var(--color-primary)] text-white" : "bg-[var(--color-card)] text-[var(--color-foreground)] border border-[var(--color-border)]"
             }`}
             onClick={() => setTab(item)}
           >
@@ -260,8 +260,8 @@ export const AdminContentManager = ({
 
       {tab === "Events" ? (
         <div className="space-y-6">
-          <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-5">
-            <h2 className="text-base font-semibold text-gray-900">Publish new event</h2>
+          <section className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
+            <h2 className="text-base font-semibold text-[var(--color-heading)]">Publish new event</h2>
             <div className="grid gap-4 md:grid-cols-2">
               <Field id="ev-title" label="Event title">
                 <Input id="ev-title" value={evTitle} onChange={(e) => setEvTitle(e.target.value)} />
@@ -287,8 +287,8 @@ export const AdminContentManager = ({
           <Table headers={["Event", "Date", "Location", "Status", "Actions"]}>
             {events.map((row) => (
               <tr key={row.id} className="border-t border-[var(--color-border)]">
-                <td className="px-3 py-3 font-medium text-gray-900">{row.title}</td>
-                <td className="px-3 py-3 text-xs text-gray-600">{String(row.startsAt).slice(0, 10)}</td>
+                <td className="px-3 py-3 font-medium text-[var(--color-heading)]">{row.title}</td>
+                <td className="px-3 py-3 text-xs text-[var(--color-muted-foreground)]">{String(row.startsAt).slice(0, 10)}</td>
                 <td className="px-3 py-3 text-sm">{row.location}</td>
                 <td className="px-3 py-3">
                   <StatusBadge status={row.status} />
@@ -320,8 +320,8 @@ export const AdminContentManager = ({
 
       {tab === "Resources" ? (
         <div className="space-y-6">
-          <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-5">
-            <h2 className="text-base font-semibold text-gray-900">
+          <section className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
+            <h2 className="text-base font-semibold text-[var(--color-heading)]">
               {resId ? "Edit career resource" : "Publish career resource or video"}
             </h2>
             <div className="grid gap-4 md:grid-cols-2">
@@ -369,9 +369,9 @@ export const AdminContentManager = ({
           <Table headers={["Title", "Category", "Link", "Status", "Actions"]}>
             {resources.map((row) => (
               <tr key={row.id} className="border-t border-[var(--color-border)]">
-                <td className="px-3 py-3 font-medium text-gray-900">{row.title}</td>
+                <td className="px-3 py-3 font-medium text-[var(--color-heading)]">{row.title}</td>
                 <td className="px-3 py-3 text-sm">{row.categorySlug ?? "—"}</td>
-                <td className="px-3 py-3 text-xs text-gray-600">{row.externalUrl ?? (row.documentId ? "File" : "—")}</td>
+                <td className="px-3 py-3 text-xs text-[var(--color-muted-foreground)]">{row.externalUrl ?? (row.documentId ? "File" : "—")}</td>
                 <td className="px-3 py-3">
                   <StatusBadge status={row.status} />
                 </td>
@@ -412,8 +412,8 @@ export const AdminContentManager = ({
 
       {tab === "Announcements" ? (
         <div className="space-y-6">
-          <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-5">
-            <h2 className="text-base font-semibold text-gray-900">
+          <section className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
+            <h2 className="text-base font-semibold text-[var(--color-heading)]">
               {annId ? "Edit announcement" : "Post announcement"}
             </h2>
             <div className="grid gap-4 md:grid-cols-2">
@@ -456,7 +456,7 @@ export const AdminContentManager = ({
           <Table headers={["Title", "Audience", "Status", "Actions"]}>
             {announcements.map((row) => (
               <tr key={row.id} className="border-t border-[var(--color-border)]">
-                <td className="px-3 py-3 font-medium text-gray-900">{row.title}</td>
+                <td className="px-3 py-3 font-medium text-[var(--color-heading)]">{row.title}</td>
                 <td className="px-3 py-3 text-sm">{row.audience}</td>
                 <td className="px-3 py-3">
                   <StatusBadge status={row.status} />
@@ -494,8 +494,8 @@ export const AdminContentManager = ({
       ) : null}
 
       {tab === "Pages" ? (
-        <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-5">
-          <h2 className="text-base font-semibold text-gray-900">Create or update informational page</h2>
+        <section className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
+          <h2 className="text-base font-semibold text-[var(--color-heading)]">Create or update informational page</h2>
           <div className="grid gap-4 md:grid-cols-2">
             <Field id="page-slug" label="Page slug">
               <Input id="page-slug" value={pageSlug} onChange={(e) => setPageSlug(e.target.value)} />

@@ -17,7 +17,7 @@ export const RecordHistory = async ({
   return (
     <SectionCard title="History">
       {history.rows.length === 0 ? (
-        <p className="text-sm text-gray-700">No decisions or changes are recorded yet.</p>
+        <p className="type-help">No decisions or changes are recorded yet.</p>
       ) : (
         <AuditList entries={history.rows} roleLabels={roleLabels} />
       )}

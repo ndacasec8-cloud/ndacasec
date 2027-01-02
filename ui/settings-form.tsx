@@ -180,10 +180,10 @@ export const SettingsForm = ({ settings }: SettingsFormProps) => {
       {message ? <Alert tone="success">{message}</Alert> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
 
-      <section className="rounded-xl border border-gray-200 bg-white p-5">
+      <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
         <div className="mb-3 flex items-center gap-2">
           <Briefcase size={18} className="text-[var(--color-primary)]" aria-hidden="true" />
-          <h2 className="text-base font-semibold text-gray-900">Listing Approval Workflow</h2>
+          <h2 className="text-base font-semibold text-[var(--color-heading)]">Listing Approval Workflow</h2>
         </div>
         <Field
           id="opportunityApprovalMode"
@@ -202,13 +202,13 @@ export const SettingsForm = ({ settings }: SettingsFormProps) => {
       </section>
 
       {SETTING_GROUPS.map((group) => (
-        <section key={group.title} className="rounded-xl border border-gray-200 bg-white p-5">
+        <section key={group.title} className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
           <div className="mb-3 flex items-center gap-2">
             {group.icon}
-            <h2 className="text-base font-semibold text-gray-900">{group.title}</h2>
+            <h2 className="text-base font-semibold text-[var(--color-heading)]">{group.title}</h2>
           </div>
           {group.note}
-          <div className="divide-y divide-gray-100">
+          <div className="divide-y divide-[var(--color-border)]">
             {group.items.map((item) => (
               <label key={item.key} className="flex cursor-pointer items-start gap-3 py-3">
                 <input
@@ -218,8 +218,8 @@ export const SettingsForm = ({ settings }: SettingsFormProps) => {
                   onChange={(event) => void save(item.key, event.target.checked)}
                 />
                 <span>
-                  <span className="block text-sm font-medium text-gray-900">{item.label}</span>
-                  <span className="block text-xs text-gray-500">{item.description}</span>
+                  <span className="block text-sm font-medium text-[var(--color-heading)]">{item.label}</span>
+                  <span className="block type-help">{item.description}</span>
                 </span>
               </label>
             ))}
@@ -227,12 +227,12 @@ export const SettingsForm = ({ settings }: SettingsFormProps) => {
         </section>
       ))}
 
-      <section className="rounded-xl border border-gray-200 bg-white p-5">
+      <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
         <div className="mb-3 flex items-center gap-2">
           <Layers size={18} className="text-[var(--color-primary)]" aria-hidden="true" />
-          <h2 className="text-base font-semibold text-gray-900">Document packs</h2>
+          <h2 className="text-base font-semibold text-[var(--color-heading)]">Document packs</h2>
         </div>
-        <p className="mb-4 text-sm text-gray-700">List the document kinds a student or graduate must upload, separated by commas.</p>
+        <p className="mb-4 type-help">List the document kinds a student or graduate must upload, separated by commas.</p>
         <div className="grid gap-4 md:grid-cols-2">
           {(["studentDocumentPack", "graduateDocumentPack"] as const).map((key) => (
             <Field key={key} id={key} label={key === "studentDocumentPack" ? "Student documents" : "Graduate documents"}>
@@ -251,10 +251,10 @@ export const SettingsForm = ({ settings }: SettingsFormProps) => {
         </div>
       </section>
 
-      <section className="rounded-xl border border-gray-200 bg-white p-5">
+      <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
         <div className="mb-3 flex items-center gap-2">
           <Clock size={18} className="text-[var(--color-primary)]" aria-hidden="true" />
-          <h2 className="text-base font-semibold text-gray-900">Sessions &amp; Data Retention</h2>
+          <h2 className="text-base font-semibold text-[var(--color-heading)]">Sessions &amp; Data Retention</h2>
         </div>
         <div className="grid gap-4 md:grid-cols-3">
           <Field id="sessionIdleMinutes" label="Session idle timeout (minutes)">

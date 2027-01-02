@@ -22,19 +22,22 @@ export default async function SeasonOpportunitiesPage({ params }: { params: Prom
     notFound()
   }
   return (
-    <RoleShell title={seasonName}>
+    <RoleShell
+      title={seasonName}
+      description="Season details and how to apply."
+    >
       <BackLink href="/seasons">All trainee seasons</BackLink>
       <SectionCard title="Opportunities">
         {listings.length === 0 ? (
-          <p className="text-sm text-gray-700">No published opportunities are attached to this season yet.</p>
+          <p className="type-help">No published opportunities are attached to this season yet.</p>
         ) : (
-          <ul className="divide-y divide-gray-100">
+          <ul className="divide-y divide-[var(--color-border)]">
             {listings.map((listing) => (
               <li key={listing.id} className="py-3">
                 <Link href={`/opportunities/${listing.id}`} className="font-medium text-[var(--color-primary)] underline">
                   {listing.title}
                 </Link>
-                <p className="mt-1 text-sm text-gray-700">Apply by {formatDateTime(listing.deadline)}</p>
+                <p className="mt-1 type-help">Apply by {formatDateTime(listing.deadline)}</p>
               </li>
             ))}
           </ul>

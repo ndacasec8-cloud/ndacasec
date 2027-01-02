@@ -10,25 +10,25 @@ export default async function AboutPage() {
 
   return (
     <PublicShell banner={pages.banners.about}>
-      <section className="border-b border-slate-100 pb-12">
+      <section className="border-b border-[var(--color-border)] pb-12">
         <h2 className="mb-6 text-3xl font-bold">{pages.aboutWelcomeTitle}</h2>
-        <p className="mb-6 max-w-4xl text-sm leading-7 text-slate-600">{pages.aboutIntro}</p>
-        <p className="max-w-4xl text-sm leading-7 text-slate-600">{pages.aboutSupport}</p>
+        <p className="mb-6 max-w-4xl text-sm leading-7 text-[var(--color-muted-foreground)]">{pages.aboutIntro}</p>
+        <p className="max-w-4xl text-sm leading-7 text-[var(--color-muted-foreground)]">{pages.aboutSupport}</p>
       </section>
-      <section className="grid gap-12 border-b border-slate-100 py-12 lg:grid-cols-2">
+      <section className="grid gap-12 border-b border-[var(--color-border)] py-12 lg:grid-cols-2">
         <div>
           <div className="mb-4 flex items-center gap-3">
             <div className="h-8 w-1 rounded bg-[var(--color-primary)]" />
             <h3 className="text-xl font-bold">{home.visionTitle}</h3>
           </div>
-          <p className="text-sm leading-7 text-slate-600">{home.vision}</p>
+          <p className="text-sm leading-7 text-[var(--color-muted-foreground)]">{home.vision}</p>
         </div>
         <div>
           <div className="mb-4 flex items-center gap-3">
             <div className="h-8 w-1 rounded bg-[var(--color-primary)]" />
             <h3 className="text-xl font-bold">{home.missionTitle}</h3>
           </div>
-          <p className="text-sm leading-7 text-slate-600">{home.mission}</p>
+          <p className="text-sm leading-7 text-[var(--color-muted-foreground)]">{home.mission}</p>
         </div>
       </section>
       <section className="py-12">
@@ -41,7 +41,7 @@ export default async function AboutPage() {
               </div>
               <div>
                 <h3 className="mb-2 text-base font-semibold">{offer.title}</h3>
-                <p className="text-sm leading-6 text-slate-600">{offer.body}</p>
+                <p className="text-sm leading-6 text-[var(--color-muted-foreground)]">{offer.body}</p>
               </div>
             </article>
           ))}

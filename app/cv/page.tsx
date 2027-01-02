@@ -7,7 +7,10 @@ export default async function CvBuilderPage() {
   const session = await requirePagePermission("cv.self")
   const rows = await listOwnCvs(session.account)
   return (
-    <RoleShell title="CV builder">
+    <RoleShell
+      title="CV builder"
+      description="Build and update your CV for centre review."
+    >
       <Table headers={["Title", "Template", "Default"]}>
         {rows.map((row) => (
           <tr key={row.id} className="border-t border-[var(--color-border)]">

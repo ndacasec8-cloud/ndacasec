@@ -73,11 +73,11 @@ export const VerificationImport = ({ initialImports }: { initialImports: ImportH
   }
 
   return (
-    <section className="space-y-4 rounded border border-gray-200 bg-white p-4 sm:p-5">
+    <section className="space-y-4 rounded border border-[var(--color-border)] bg-[var(--color-card)] p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-gray-900">School lists</h2>
-          <p className="mt-1 max-w-2xl text-sm text-gray-700">
+          <h2 className="text-base font-semibold text-[var(--color-heading)]">School lists</h2>
+          <p className="mt-1 max-w-2xl type-help">
             Upload the current student or graduate list. People whose matric number and name match the latest list are accepted without a manual check.
           </p>
         </div>
@@ -137,10 +137,10 @@ export const VerificationImport = ({ initialImports }: { initialImports: ImportH
 
       {imports.length > 0 ? (
         <div>
-          <h3 className="mb-2 text-sm font-semibold text-gray-900">Recent imports</h3>
+          <h3 className="mb-2 text-sm font-semibold text-[var(--color-heading)]">Recent imports</h3>
           <Table headers={["When", "List", "Imported", "Left out", "Imported by"]}>
             {imports.slice(0, 10).map((job) => (
-              <tr key={job.id} className="border-t border-gray-200 text-sm">
+              <tr key={job.id} className="border-t border-[var(--color-border)] text-sm">
                 <td className="whitespace-nowrap px-4 py-3">{formatDateTime(new Date(job.createdAt))}</td>
                 <td className="px-4 py-3">{kindLabel(job.kind)}</td>
                 <td className="px-4 py-3">{job.acceptedRows}</td>

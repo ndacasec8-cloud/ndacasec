@@ -93,8 +93,8 @@ export const AdminCategoriesManager = ({
       {message ? <Alert tone="success">{message}</Alert> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
 
-      <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-5">
-        <h2 className="text-lg font-semibold text-gray-900">Opportunity categories</h2>
+      <section className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
+        <h2 className="text-base font-semibold text-[var(--color-heading)]">Opportunity categories</h2>
         <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
           <Field id="cat-name" label="Category name">
             <Input id="cat-name" placeholder="e.g. Graduate Trainee" value={name} onChange={(e) => setName(e.target.value)} />
@@ -120,8 +120,8 @@ export const AdminCategoriesManager = ({
                   }}
                 />
               </td>
-              <td className="px-3 py-2 font-mono text-xs text-gray-600">{cat.slug}</td>
-              <td className="px-3 py-2 text-sm text-gray-800">{cat.active ? "In use" : "Retired"}</td>
+              <td className="px-3 py-2 font-mono text-xs text-[var(--color-muted-foreground)]">{cat.slug}</td>
+              <td className="px-3 py-2 text-sm text-[var(--color-foreground)]">{cat.active ? "In use" : "Retired"}</td>
               <td className="px-3 py-2">
                 <Button
                   type="button"
@@ -136,10 +136,10 @@ export const AdminCategoriesManager = ({
         </Table>
       </section>
 
-      <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-5">
+      <section className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
         <div>
-          <h2 className="text-lg font-semibold text-gray-900">Application status labels</h2>
-          <p className="text-sm text-gray-500">Customise campus display labels while keeping core workflow states intact.</p>
+          <h2 className="text-base font-semibold text-[var(--color-heading)]">Application status labels</h2>
+          <p className="type-help">Customise campus display labels while keeping core workflow states intact.</p>
         </div>
         <div className="grid gap-4 md:grid-cols-2">
           {CORE_STATUSES.map(([key]) => (

@@ -56,13 +56,13 @@ export const BackupPanel = ({ initialRows }: { initialRows: BackupRow[] }) => {
       <Table headers={["Started", "Status", "Size", "Download"]}>
         {rows.length === 0 ? (
           <tr>
-            <td colSpan={4} className="px-4 py-6 text-center text-sm text-gray-500">
+            <td colSpan={4} className="px-4 py-6 text-center type-help">
               No backups yet.
             </td>
           </tr>
         ) : (
           rows.map((row) => (
-            <tr key={row.id} className="border-t border-gray-200">
+            <tr key={row.id} className="border-t border-[var(--color-border)]">
               <td className="px-4 py-3 text-sm">{row.startedAt.slice(0, 16).replace("T", " ")}</td>
               <td className="px-4 py-3">
                 <StatusBadge status={row.status} />

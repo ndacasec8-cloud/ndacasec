@@ -126,14 +126,14 @@ export const AdminPrivacyManager = ({
       {error ? <Alert tone="error">{error}</Alert> : null}
 
       <section className="space-y-4">
-        <h2 className="text-lg font-semibold text-gray-900">Privacy requests</h2>
-        <p className="text-sm text-gray-700">
+        <h2 className="text-base font-semibold text-[var(--color-heading)]">Privacy requests</h2>
+        <p className="type-help">
           People ask for a copy of their data, a correction, or deletion. Record what you did. A deletion deactivates the account and signs the person out.
         </p>
         <Table headers={["Person", "Request", "Status", "Decision"]}>
           {privacy.length === 0 ? (
             <tr>
-              <td colSpan={4} className="px-3 py-6 text-center text-sm text-gray-500">
+              <td colSpan={4} className="px-3 py-6 text-center type-help">
                 No privacy requests.
               </td>
             </tr>
@@ -144,13 +144,13 @@ export const AdminPrivacyManager = ({
                   <Link href={`/admin/users/${row.accountId}`} className="font-medium text-[var(--color-primary)] hover:underline">
                     {row.fullName}
                   </Link>
-                  <p className="text-sm text-gray-600">{row.email}</p>
-                  <p className="text-xs text-gray-500">{row.createdAt.slice(0, 10)}</p>
+                  <p className="type-help">{row.email}</p>
+                  <p className="type-help">{row.createdAt.slice(0, 10)}</p>
                 </td>
-                <td className="px-3 py-3 text-sm text-gray-800">
+                <td className="px-3 py-3 text-sm text-[var(--color-foreground)]">
                   <p className="font-medium">{kindLabel(row.kind)}</p>
                   <p>{row.details ?? "No extra details"}</p>
-                  {row.outcome ? <p className="mt-1 text-gray-600">Recorded: {row.outcome}</p> : null}
+                  {row.outcome ? <p className="mt-1 text-[var(--color-muted-foreground)]">Recorded: {row.outcome}</p> : null}
                 </td>
                 <td className="px-3 py-3">
                   <StatusBadge status={row.status} />
@@ -189,18 +189,18 @@ export const AdminPrivacyManager = ({
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-lg font-semibold text-gray-900">Alumni directory</h2>
+        <h2 className="text-base font-semibold text-[var(--color-heading)]">Alumni directory</h2>
         <Table headers={["Graduate", "Department", "Year", "Sector", "Visibility", "Action"]}>
           {directory.length === 0 ? (
             <tr>
-              <td colSpan={6} className="px-3 py-6 text-center text-sm text-gray-500">
+              <td colSpan={6} className="px-3 py-6 text-center type-help">
                 No alumni directory entries.
               </td>
             </tr>
           ) : (
             directory.map((row) => (
               <tr key={row.accountId} className="border-t border-[var(--color-border)]">
-                <td className="px-3 py-3 font-medium text-gray-900">{row.fullName}</td>
+                <td className="px-3 py-3 font-medium text-[var(--color-heading)]">{row.fullName}</td>
                 <td className="px-3 py-3 text-sm">{row.department ?? "—"}</td>
                 <td className="px-3 py-3 text-sm">{row.graduationYear ?? "—"}</td>
                 <td className="px-3 py-3 text-sm">{row.sector ?? "—"}</td>

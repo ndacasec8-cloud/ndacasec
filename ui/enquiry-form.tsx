@@ -39,9 +39,9 @@ export const EnquiryForm = () => {
   }
 
   return (
-    <form className="mt-8 space-y-4 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm" onSubmit={(event) => void submit(event)}>
+    <form className="mt-8 space-y-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm" onSubmit={(event) => void submit(event)}>
       <h2 className="text-xl font-semibold">Send an enquiry</h2>
-      <p className="text-sm text-gray-600">The centre reads these messages. This form does not send you a reply email.</p>
+      <p className="type-help">The centre reads these messages. This form does not send you a reply email.</p>
       {message ? <Alert tone="success">{message}</Alert> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
       <div className="grid gap-4 md:grid-cols-2">

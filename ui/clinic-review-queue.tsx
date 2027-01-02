@@ -61,7 +61,7 @@ export const ClinicReviewQueue = ({ initialRows }: { initialRows: ClinicRow[] })
       <Table headers={["Student", "CV", "Note", "Status", "Review"]}>
         {rows.length === 0 ? (
           <tr>
-            <td colSpan={5} className="px-3 py-6 text-center text-sm text-gray-500">
+            <td colSpan={5} className="px-3 py-6 text-center type-help">
               No CVs are waiting for review.
             </td>
           </tr>
@@ -69,8 +69,8 @@ export const ClinicReviewQueue = ({ initialRows }: { initialRows: ClinicRow[] })
           rows.map((row) => (
             <tr key={row.id} className="border-t border-[var(--color-border)] align-top">
               <td className="px-3 py-3 text-sm">
-                <p className="font-medium text-gray-900">{row.fullName}</p>
-                <p className="text-xs text-gray-600">{row.createdAt.slice(0, 10)}</p>
+                <p className="font-medium text-[var(--color-heading)]">{row.fullName}</p>
+                <p className="text-xs text-[var(--color-muted-foreground)]">{row.createdAt.slice(0, 10)}</p>
               </td>
               <td className="px-3 py-3 text-sm">
                 {row.documentId ? (
@@ -84,7 +84,7 @@ export const ClinicReviewQueue = ({ initialRows }: { initialRows: ClinicRow[] })
                   "Generated CV, not exported yet"
                 )}
               </td>
-              <td className="px-3 py-3 text-sm text-gray-700">{row.note ?? "—"}</td>
+              <td className="px-3 py-3 type-help">{row.note ?? "—"}</td>
               <td className="px-3 py-3">
                 <StatusBadge status={row.status} />
               </td>

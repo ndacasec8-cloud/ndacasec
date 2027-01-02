@@ -9,8 +9,11 @@ export default async function EmployerOrganisationPage() {
   const document = await getPublishedDocument()
   const data = await getEmployerOnboarding(session.account)
   return (
-    <RoleShell title="Organisation">
-      <p className="mb-4 text-sm text-gray-600">Status: {data.organisation.status}</p>
+    <RoleShell
+      title="Organisation"
+      description="Organisation details and documents for centre review."
+    >
+      <p className="mb-4 type-help">Status: {data.organisation.status}</p>
       <EmployerOnboardingForm initial={data} copy={document.profile} />
     </RoleShell>
   )

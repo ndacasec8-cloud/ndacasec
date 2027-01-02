@@ -12,7 +12,10 @@ export default async function CounsellorBookingsPage() {
     listOpenSlots(),
   ])
   return (
-    <RoleShell title="Counselling calendar">
+    <RoleShell
+      title="Counselling calendar"
+      description="Approve, decline, or update counselling bookings."
+    >
       <PublishSlotForm />
       <Table headers={["Slot", "Status"]}>
         {slots.map((slot) => (
@@ -29,8 +32,8 @@ export default async function CounsellorBookingsPage() {
             <td className="px-3 py-3">{booking.requesterName ?? booking.guestEmail ?? "Guest"}</td>
             <td className="px-3 py-3">
               <p>{booking.purpose}</p>
-              {booking.details ? <p className="text-sm text-gray-600">{booking.details}</p> : null}
-              {booking.staffNote ? <p className="text-sm text-gray-600">Note: {booking.staffNote}</p> : null}
+              {booking.details ? <p className="type-help">{booking.details}</p> : null}
+              {booking.staffNote ? <p className="type-help">Note: {booking.staffNote}</p> : null}
             </td>
             <td className="px-3 py-3">{booking.status}</td>
             <td className="px-3 py-3">{booking.startsAt.toISOString().slice(0, 16).replace("T", " ")}</td>

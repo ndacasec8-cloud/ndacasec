@@ -18,7 +18,10 @@ export default async function DirectoryPage() {
     session.account.role !== "system_admin"
   ) {
     return (
-      <RoleShell title="Alumni directory">
+      <RoleShell
+      title="Alumni directory"
+      description="Find graduates who have chosen to appear in the directory."
+    >
         <p>The directory is available to signed-in students and alumni.</p>
       </RoleShell>
     )

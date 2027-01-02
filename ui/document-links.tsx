@@ -17,7 +17,7 @@ export const DocumentLinks = ({
   files: { documentId: string; kind: string; filename: string }[]
   labels: Record<string, string>
 }) => (
-  <ul className="divide-y divide-gray-200">
+  <ul className="divide-y divide-[var(--color-border)]">
     {files.map((file) => (
       <li key={file.documentId}>
         <a
@@ -28,7 +28,7 @@ export const DocumentLinks = ({
           <Download size={18} className="flex-shrink-0 text-[var(--color-primary)]" aria-hidden="true" />
           <span className="min-w-0">
             <span className="block font-semibold text-[var(--color-primary)]">Download {documentLabel(file.kind, labels)}</span>
-            <span className="block break-words text-gray-600 [overflow-wrap:anywhere]">{file.filename}</span>
+            <span className="block break-words text-[var(--color-muted-foreground)] [overflow-wrap:anywhere]">{file.filename}</span>
           </span>
         </a>
       </li>

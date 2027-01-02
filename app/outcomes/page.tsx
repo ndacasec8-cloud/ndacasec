@@ -7,7 +7,10 @@ export default async function OutcomesPage() {
   const session = await requirePageRole(["alumni"])
   const rows = await listOwnOutcomeSurveys(session.account)
   return (
-    <RoleShell title="Outcome surveys">
+    <RoleShell
+      title="Outcome surveys"
+      description="Tell the centre where you are after graduation."
+    >
       {rows.length === 0 ? <p>No outcome survey has been opened for this account.</p> : null}
       {rows.map((row) => {
         const open = row.open

@@ -11,7 +11,10 @@ export default async function CounsellingPage() {
     listOwnBookings(session.account),
   ])
   return (
-    <RoleShell title="Counselling">
+    <RoleShell
+      title="Counselling"
+      description="Book a counselling slot or review your upcoming sessions."
+    >
       <h2 className="text-2xl font-semibold">Open slots</h2>
       <Table headers={["Starts", "Ends", "Book"]}>
         {slots.map((slot) => (

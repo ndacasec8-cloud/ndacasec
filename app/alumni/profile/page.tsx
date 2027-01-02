@@ -10,7 +10,10 @@ export default async function AlumniProfilePage() {
   const document = await getPublishedDocument()
   const profile = await getOwnProfile(session.account)
   return (
-    <RoleShell title="Alumni profile">
+    <RoleShell
+      title="Alumni profile"
+      description="Your graduate profile, documents, and directory settings."
+    >
       <ProfileForm
         role="alumni"
         departments={school.departments}

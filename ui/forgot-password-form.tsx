@@ -43,7 +43,7 @@ export const ForgotPasswordForm = () => {
       {error ? <Alert tone="error">{error}</Alert> : null}
       <Field id="email" label="Email Address">
         <div className="relative">
-          <Mail className="pointer-events-none absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+          <Mail className="pointer-events-none absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 text-[var(--color-muted-foreground)]" aria-hidden="true" />
           <Input
             id="email"
             type="email"

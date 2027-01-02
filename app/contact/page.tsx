@@ -9,8 +9,8 @@ export default async function ContactPage() {
 
   return (
     <PublicShell banner={pages.banners.contact}>
-      <p className="max-w-3xl text-lg text-gray-600">{pages.contactIntro}</p>
-      <dl className="mt-8 space-y-4 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+      <p className="max-w-3xl text-lg text-[var(--color-muted-foreground)]">{pages.contactIntro}</p>
+      <dl className="mt-8 space-y-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm">
         <div>
           <dt className="font-semibold">Email</dt>
           <dd>{school.supportEmail}</dd>
