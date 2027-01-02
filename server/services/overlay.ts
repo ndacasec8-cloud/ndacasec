@@ -26,6 +26,7 @@ export type OverlayPayload = Omit<Partial<OverlayDocument>, "modules"> & {
   primaryColor?: string
   modules?: Partial<SchoolConfig["modules"]>
   departments?: string[]
+  faculties?: { name: string; departments: string[] }[]
   nav?: SchoolConfig["nav"]
   homeHeroTitle?: string
   customCss?: string
@@ -121,6 +122,7 @@ export const getOverlayPayload = async (): Promise<OverlayPayload> => {
     primaryColor: document.theme.primary,
     modules: document.modules,
     departments: document.campus.departments,
+    faculties: document.campus.faculties,
     nav: document.nav,
     customCss: document.theme.customCss,
     darkMode: document.theme.darkMode,
@@ -143,6 +145,7 @@ export const getLiveSchoolConfig = async (): Promise<SchoolConfig> => {
     address: document.identity.address,
     publicEmployerSignup: document.auth.publicEmployerSignup,
     modules: document.modules,
+    faculties: document.campus.faculties,
     departments: document.campus.departments,
     levels: document.campus.levels,
     gradingScale: document.campus.gradingScale,

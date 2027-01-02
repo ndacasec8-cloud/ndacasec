@@ -16,12 +16,14 @@ import {
   studentDocumentPack,
   type ProfileDocumentKind,
 } from "@/server/services/document-packs"
+import { departmentBelongsToFaculty, facultyForDepartment } from "@/school/campus"
 import { getLiveSchoolConfig } from "@/server/services/overlay"
 
 export type ProfileInput = {
   phone?: string
   address?: string
   programme?: string
+  faculty?: string
   department?: string
   level?: string
   academicStatus?: "current_student" | "graduated"
@@ -55,6 +57,7 @@ export type ProfileView = {
   phone: string | null
   address: string | null
   programme: string | null
+  faculty: string | null
   department: string | null
   level: string | null
   academicStatus: string | null
@@ -88,6 +91,7 @@ const REQUIRED_STUDENT = [
   "academicStatus",
   "phone",
   "programme",
+  "faculty",
   "department",
   "level",
   "qualification",
@@ -99,6 +103,7 @@ const REQUIRED_STUDENT = [
 const REQUIRED_ALUMNI = [
   "phone",
   "programme",
+  "faculty",
   "department",
   "graduationYear",
   "qualification",
@@ -112,6 +117,7 @@ const missingItems = (
   profile: {
     phone: string | null
     programme: string | null
+    faculty: string | null
     department: string | null
     level?: string | null
     academicStatus?: string | null
@@ -158,8 +164,17 @@ const completenessOf = (missing: string[], total: number) =>
 
 const assertCampusLists = async (input: ProfileInput) => {
   const school = await getLiveSchoolConfig()
+  if (input.faculty && !school.faculties.some((faculty) => faculty.name === input.faculty)) {
+    throw new Error("Faculty is not in the school list")
+  }
   if (input.department && !school.departments.includes(input.department)) {
     throw new Error("Department is not in the school list")
+  }
+  if (input.faculty && input.department && !departmentBelongsToFaculty(school.faculties, input.faculty, input.department)) {
+    throw new Error("Department does not belong to the selected faculty")
+  }
+  if (!input.faculty && input.department) {
+    input.faculty = facultyForDepartment(school.faculties, input.department) ?? undefined
   }
   if (input.level && !school.levels.includes(input.level)) {
     throw new Error("Level is not in the school list")
@@ -187,6 +202,7 @@ export const ensureProfile = async (account: PortalAccount) => {
       .insert(studentProfiles)
       .values({
         accountId: account.id,
+        faculty: account.faculty,
         department: account.department,
         level: account.level,
         matricNumber: account.matricNumber,
@@ -204,6 +220,7 @@ export const ensureProfile = async (account: PortalAccount) => {
     .insert(alumniProfiles)
     .values({
       accountId: account.id,
+      faculty: account.faculty,
       department: account.department,
       graduationYear: account.graduationYear,
       matricNumber: account.matricNumber,
@@ -284,6 +301,7 @@ export const getProfileForAccount = async (
       phone: profile.phone,
       address: profile.address,
       programme: profile.programme,
+      faculty: profile.faculty,
       department: profile.department,
       level: profile.level,
       academicStatus: profile.academicStatus,
@@ -332,6 +350,7 @@ export const getProfileForAccount = async (
     phone: profile.phone,
     address: profile.address,
     programme: profile.programme,
+    faculty: profile.faculty,
     department: profile.department,
     level: null,
     academicStatus: "graduated",
@@ -404,6 +423,7 @@ export const updateProfile = async (
     ...(input.phone !== undefined ? { phone: input.phone } : {}),
     ...(input.address !== undefined ? { address: input.address } : {}),
     ...(input.programme !== undefined ? { programme: input.programme } : {}),
+    ...(input.faculty !== undefined ? { faculty: input.faculty } : {}),
     ...(input.department !== undefined ? { department: input.department } : {}),
     ...(input.qualification !== undefined ? { qualification: input.qualification } : {}),
     ...(input.matricNumber !== undefined
@@ -465,11 +485,12 @@ export const updateProfile = async (
         .where(eq(directoryEntries.accountId, account.id))
     }
   }
-  if (input.matricNumber || input.department || input.level || input.graduationYear || input.phone) {
+  if (input.matricNumber || input.faculty || input.department || input.level || input.graduationYear || input.phone) {
     await db
       .update(accounts)
       .set({
         matricNumber: input.matricNumber?.trim().toUpperCase() ?? account.matricNumber,
+        faculty: input.faculty ?? account.faculty,
         department: input.department ?? account.department,
         level: input.level ?? account.level,
         graduationYear: input.graduationYear ?? account.graduationYear,
@@ -601,6 +622,7 @@ export const removeProfileDocument = async (account: PortalAccount, documentId: 
 
 export const searchProfiles = async (input: {
   query?: string
+  faculty?: string
   department?: string
   level?: string
   graduationYear?: number
@@ -618,7 +640,9 @@ export const searchProfiles = async (input: {
   const studentRows = await db
     .select({
       accountId: studentProfiles.accountId,
+      faculty: studentProfiles.faculty,
       department: studentProfiles.department,
+      programme: studentProfiles.programme,
       level: studentProfiles.level,
       completeness: studentProfiles.completeness,
       fullName: accounts.fullName,
@@ -633,7 +657,9 @@ export const searchProfiles = async (input: {
   const alumniRows = await db
     .select({
       accountId: alumniProfiles.accountId,
+      faculty: alumniProfiles.faculty,
       department: alumniProfiles.department,
+      programme: alumniProfiles.programme,
       level: sql<string | null>`null`,
       completeness: alumniProfiles.completeness,
       fullName: accounts.fullName,
@@ -648,6 +674,7 @@ export const searchProfiles = async (input: {
 
   const combined = [...studentRows, ...alumniRows].filter((row) => {
     if (row.status === "retired") return false
+    if (input.faculty && row.faculty !== input.faculty) return false
     if (input.department && row.department !== input.department) return false
     if (input.level && row.level !== input.level) return false
     if (input.graduationYear && row.graduationYear !== input.graduationYear) return false
@@ -686,9 +713,9 @@ const csvCell = (value: string | number | null) => {
 
 export const exportProfilesCsv = async (input: Parameters<typeof searchProfiles>[0]) => {
   const result = await searchProfiles({ ...input, page: 1, pageSize: 2000 })
-  const header = ["Name", "Email", "Role", "Department", "Level", "Graduation year", "Status", "Complete"]
+  const header = ["Name", "Email", "Role", "Faculty", "Department", "Programme", "Level", "Graduation year", "Academic status", "Status", "Complete"]
   const lines = result.rows.map((row) =>
-    [row.fullName, row.email, row.role, row.department, row.level, row.graduationYear, row.status, `${row.completeness}%`]
+    [row.fullName, row.email, row.role, row.faculty, row.department, row.programme, row.level, row.graduationYear, row.academicStatus, row.status, `${row.completeness}%`]
       .map(csvCell)
       .join(","),
   )

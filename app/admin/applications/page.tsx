@@ -1,7 +1,10 @@
 import { ClipboardList } from "lucide-react"
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { listAdminApplications } from "@/server/services/recruitment"
+import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { getSetting } from "@/server/services/settings"
+import { academicSummary } from "@/ui/academic-summary"
+import { facultyDepartmentFields } from "@/ui/campus-filters"
 import { Button } from "@/ui/button"
 import { EmptyState } from "@/ui/empty-state"
 import { FilterToolbar } from "@/ui/filter-toolbar"
@@ -37,8 +40,12 @@ export default async function AdminApplicationsPage({ searchParams }: { searchPa
     employer: textParam(params, "employer"),
     from: textParam(params, "from"),
     to: textParam(params, "to"),
+    faculty: textParam(params, "faculty"),
+    department: textParam(params, "department"),
+    level: textParam(params, "level"),
+    graduationYear: textParam(params, "graduationYear"),
   }
-  const [inbox, statusLabels] = await Promise.all([
+  const [inbox, statusLabels, school] = await Promise.all([
     listAdminApplications({
       query: filters.query,
       status: filters.status,
@@ -46,10 +53,15 @@ export default async function AdminApplicationsPage({ searchParams }: { searchPa
       employer: filters.employer,
       from: filters.from,
       to: filters.to,
+      faculty: filters.faculty,
+      department: filters.department,
+      level: filters.level,
+      graduationYear: filters.graduationYear ? Number(filters.graduationYear) : undefined,
       page: pageParam(params),
       pageSize,
     }),
     getSetting("applicationStatusLabels"),
+    getLiveSchoolConfig(),
   ])
   const labels =
     statusLabels && typeof statusLabels === "object" && !Array.isArray(statusLabels)
@@ -81,6 +93,9 @@ export default async function AdminApplicationsPage({ searchParams }: { searchPa
           { key: "employer", label: "Employer", type: "text", emptyLabel: "Any", placeholder: "Organisation name" },
           { key: "from", label: "Submitted from", type: "date", emptyLabel: "Any" },
           { key: "to", label: "Submitted to", type: "date", emptyLabel: "Any" },
+          ...facultyDepartmentFields(school),
+          { key: "level", label: "Level", type: "text", emptyLabel: "Any", placeholder: "For example 400" },
+          { key: "graduationYear", label: "Graduation year", type: "text", emptyLabel: "Any", placeholder: "YYYY" },
         ]}
       />
       {inbox.rows.length === 0 ? (
@@ -93,13 +108,14 @@ export default async function AdminApplicationsPage({ searchParams }: { searchPa
       ) : (
         <RecordsTable
           exportFilename="applications-selected.csv"
-          exportHeaders={["Applicant", "Email", "Opportunity", "Status", "Submitted"]}
-          headers={["Applicant", "Opportunity", "Status", { label: "Submitted", className: WIDE }]}
+          exportHeaders={["Applicant", "Email", "Faculty", "Department", "Programme", "Level", "Graduation year", "Academic status", "Opportunity", "Status", "Submitted"]}
+          headers={["Applicant", { label: "Academic details", className: WIDE }, "Opportunity", "Status", { label: "Submitted", className: WIDE }]}
           rows={inbox.rows.map((row) => ({
             id: row.id,
-            exportValues: [row.fullName, row.email, row.title, row.status, formatDate(row.submittedAt)],
+            exportValues: [row.fullName, row.email, row.faculty ?? "", row.department ?? "", row.programme ?? "", row.level ?? "", row.graduationYear == null ? "" : String(row.graduationYear), row.academicStatus ?? "", row.title, row.status, formatDate(row.submittedAt)],
             cells: [
               <PersonCell key="applicant" href={`${PATH}/${row.id}`} name={row.fullName} detail={row.email} />,
+              <span key="academic" className={WIDE}>{academicSummary(row)}</span>,
               <span key="opportunity">{row.title}</span>,
               <StatusBadge key="status" status={row.status} label={applicationStatusLabel(row.status, labels)} />,
               <span key="submitted" className={`whitespace-nowrap ${WIDE}`}>{formatDate(row.submittedAt)}</span>,

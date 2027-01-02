@@ -89,7 +89,7 @@ const makeStudent = async (email: string) => {
   await updateProfile(account, {
     phone: "08001112222",
     programme: "BSc Computing",
-    department: "Computing",
+    department: "Computer Science",
     academicStatus: "current_student",
     level: "300",
     qualification: "BSc",
@@ -261,7 +261,7 @@ describe("P8 campus processes", () => {
       name: "Graduate intake",
       startsAt: new Date(Date.now() - 86400000).toISOString(),
       endsAt: new Date(Date.now() + 14 * 86400000).toISOString(),
-      eligibility: { departments: ["Computing"], roles: ["student"] },
+      eligibility: { departments: ["Computer Science"], roles: ["student"] },
       organisationIds: [organisation.id],
     })
     const listing = await createOpportunity(employer, {
@@ -382,7 +382,7 @@ describe("P8 campus processes", () => {
     await updateProfile(alumni, {
       phone: "08001112222",
       programme: "BSc Computing",
-      department: "Computing",
+      department: "Computer Science",
       graduationYear: 2024,
       qualification: "BSc",
       matricNumber: "ALU001",

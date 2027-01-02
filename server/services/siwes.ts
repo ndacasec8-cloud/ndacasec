@@ -8,6 +8,7 @@ import {
   siwesMidpoints,
   siwesPlacements,
 } from "@/server/db/schema"
+import { academicOf, loadAcademicRecords } from "@/server/services/academic"
 import { writeAudit } from "@/server/services/audit"
 import { requireModule } from "@/server/services/configuration"
 import { notifyRecipient } from "@/server/services/notifications"
@@ -342,6 +343,7 @@ export const getSiwesForViewer = async (placementId: string, viewer: PortalAccou
     .where(eq(siwesEvaluations.placementId, placement.id))
   const [student] = await db
     .select({
+      id: accounts.id,
       fullName: accounts.fullName,
       email: accounts.email,
       department: accounts.department,
@@ -368,7 +370,11 @@ export const getSiwesForViewer = async (placementId: string, viewer: PortalAccou
   }
   return {
     placement,
-    student: student ?? { fullName: "Student", email: "", department: null },
+    student: {
+      fullName: student?.fullName ?? "Student",
+      email: student?.email ?? "",
+      ...(await loadAcademicRecords(student ? [student.id] : []).then((records) => academicOf(records, student?.id))),
+    },
     logs,
     midpoint: midpoint ?? null,
     evaluation: evaluation ?? null,
@@ -395,7 +401,10 @@ export const listOwnSiwes = async (account: PortalAccount) => {
 export const searchSiwes = async (input: {
   actor: PortalAccount
   query?: string
+  faculty?: string
   department?: string
+  level?: string
+  graduationYear?: number
   status?: string
   session?: string
   studentAccountId?: string
@@ -410,7 +419,11 @@ export const searchSiwes = async (input: {
       status: siwesPlacements.status,
       organisationName: siwesPlacements.organisationName,
       sessionLabel: siwesPlacements.sessionLabel,
+      accountId: accounts.id,
+      faculty: accounts.faculty,
       department: accounts.department,
+      level: accounts.level,
+      graduationYear: accounts.graduationYear,
       fullName: accounts.fullName,
       remarks: siwesPlacements.remarks,
       requestDocumentId: siwesPlacements.requestDocumentId,
@@ -423,7 +436,10 @@ export const searchSiwes = async (input: {
       and(
         input.status ? eq(siwesPlacements.status, input.status) : undefined,
         input.session ? eq(siwesPlacements.sessionLabel, input.session) : undefined,
+        input.faculty ? eq(accounts.faculty, input.faculty) : undefined,
         input.department ? eq(accounts.department, input.department) : undefined,
+        input.level ? eq(accounts.level, input.level) : undefined,
+        input.graduationYear ? eq(accounts.graduationYear, input.graduationYear) : undefined,
         input.studentAccountId ? eq(siwesPlacements.studentAccountId, input.studentAccountId) : undefined,
         term
           ? or(
@@ -450,8 +466,10 @@ export const searchSiwes = async (input: {
     const file = fileById.get(id)
     return file ? { documentId: file.id, kind, filename: file.filename } : null
   }
+  const academics = await loadAcademicRecords(rows.map((row) => row.accountId))
   return rows.map((row) => ({
     ...row,
+    ...academicOf(academics, row.accountId),
     files: [
       fileFor(row.requestDocumentId, "request"),
       fileFor(row.placementDocumentId, "placement"),

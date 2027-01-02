@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useState, type FormEvent } from "react"
+import { departmentsForFaculty, type FacultyConfig } from "@/school/campus"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { Field, Input, Textarea } from "@/ui/field"
@@ -15,6 +16,7 @@ type ProfileState = {
   phone: string | null
   address: string | null
   programme: string | null
+  faculty: string | null
   department: string | null
   level: string | null
   academicStatus: string | null
@@ -35,6 +37,7 @@ type ProfileState = {
 
 type ProfileFormProps = {
   role: "student" | "alumni"
+  faculties: FacultyConfig[]
   departments: string[]
   levels: string[]
   copy: ProfileCopy
@@ -44,9 +47,12 @@ type ProfileFormProps = {
 const selectClass =
   "min-h-11 w-full rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] px-3"
 
-export const ProfileForm = ({ role, departments, levels, copy, initial }: ProfileFormProps) => {
+export const ProfileForm = ({ role, faculties, levels, copy, initial }: ProfileFormProps) => {
   const [profile, setProfile] = useState(initial)
   const [academicStatus, setAcademicStatus] = useState(initial.academicStatus ?? "current_student")
+  const [faculty, setFaculty] = useState(initial.faculty ?? "")
+  const [department, setDepartment] = useState(initial.department ?? "")
+  const availableDepartments = departmentsForFaculty(faculties, faculty || null)
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
   const [removingId, setRemovingId] = useState<string | null>(null)
@@ -57,6 +63,8 @@ export const ProfileForm = ({ role, departments, levels, copy, initial }: Profil
   const applyProfile = (body: ProfileState) => {
     setProfile(body)
     if (body.academicStatus) setAcademicStatus(body.academicStatus)
+    setFaculty(body.faculty ?? "")
+    setDepartment(body.department ?? "")
   }
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
@@ -196,17 +204,39 @@ export const ProfileForm = ({ role, departments, levels, copy, initial }: Profil
           <Field id="programme" label={copy.labels.programme ?? "Programme"}>
             <Input id="programme" name="programme" defaultValue={profile.programme ?? ""} />
           </Field>
+          <Field id="faculty" label={copy.labels.faculty ?? "Faculty"}>
+            <select
+              id="faculty"
+              name="faculty"
+              value={faculty}
+              onChange={(event) => {
+                const next = event.target.value
+                setFaculty(next)
+                if (!departmentsForFaculty(faculties, next).includes(department)) setDepartment("")
+              }}
+              className={selectClass}
+            >
+              <option value="">{copy.selectPrompt}</option>
+              {faculties.map((item) => (
+                <option key={item.name} value={item.name}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </Field>
           <Field id="department" label={copy.labels.department ?? "Department"}>
             <select
               id="department"
               name="department"
-              defaultValue={profile.department ?? ""}
+              value={department}
+              onChange={(event) => setDepartment(event.target.value)}
               className={selectClass}
+              disabled={!faculty}
             >
               <option value="">{copy.selectPrompt}</option>
-              {departments.map((department) => (
-                <option key={department} value={department}>
-                  {department}
+              {availableDepartments.map((item) => (
+                <option key={item} value={item}>
+                  {item}
                 </option>
               ))}
             </select>

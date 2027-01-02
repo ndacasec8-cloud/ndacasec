@@ -5,6 +5,8 @@ import { searchProfiles } from "@/server/services/profiles"
 import { StudentAdminNav } from "@/ui/admin-section-nav"
 import { Button } from "@/ui/button"
 import { EmptyState } from "@/ui/empty-state"
+import { academicSummary } from "@/ui/academic-summary"
+import { facultyDepartmentFields } from "@/ui/campus-filters"
 import { FilterToolbar } from "@/ui/filter-toolbar"
 import { roleLabel, statusLabel } from "@/ui/labels"
 import { Pagination } from "@/ui/pagination"
@@ -24,6 +26,7 @@ export default async function AdminStudentsPage({ searchParams }: { searchParams
   const pageSize = pageSizeParam(params)
   const filters = {
     query: textParam(params, "query"),
+    faculty: textParam(params, "faculty"),
     department: textParam(params, "department"),
     level: textParam(params, "level"),
     status: textParam(params, "status"),
@@ -38,6 +41,7 @@ export default async function AdminStudentsPage({ searchParams }: { searchParams
     getLiveSchoolConfig(),
     searchProfiles({
       query: filters.query,
+      faculty: filters.faculty,
       department: filters.department,
       level: filters.level,
       status: filters.status,
@@ -86,6 +90,7 @@ export default async function AdminStudentsPage({ searchParams }: { searchParams
         values={{
           query: filters.query,
           role: filters.role,
+          faculty: filters.faculty,
           department: filters.department,
           status: filters.status,
           verification: filters.verification,
@@ -108,13 +113,7 @@ export default async function AdminStudentsPage({ searchParams }: { searchParams
               { value: "alumni", label: "Graduates" },
             ],
           },
-          {
-            key: "department",
-            label: "Department",
-            type: "select",
-            emptyLabel: "All",
-            options: school.departments.map((department) => ({ value: department, label: department })),
-          },
+          ...facultyDepartmentFields(school),
           {
             key: "status",
             label: "Status",
@@ -169,10 +168,10 @@ export default async function AdminStudentsPage({ searchParams }: { searchParams
       ) : (
         <RecordsTable
           exportFilename="students-selected.csv"
-          exportHeaders={["Name", "Email", "Role", "Department", "Status", "Completeness"]}
+          exportHeaders={["Name", "Email", "Role", "Faculty", "Department", "Programme", "Level", "Graduation year", "Academic status", "Status", "Completeness"]}
           headers={[
             "Person",
-            { label: "Department", className: WIDE },
+            { label: "Academic details", className: WIDE },
             "Status",
             { label: "Complete", className: WIDE },
           ]}
@@ -182,7 +181,12 @@ export default async function AdminStudentsPage({ searchParams }: { searchParams
               row.fullName,
               row.email,
               roleLabel(row.role, school.roleLabels),
+              row.faculty || "Not provided",
               row.department || "Not provided",
+              row.programme || "Not provided",
+              row.level || "Not provided",
+              row.graduationYear == null ? "Not provided" : String(row.graduationYear),
+              row.academicStatus || "Not provided",
               row.status,
               String(row.completeness),
             ],
@@ -194,7 +198,7 @@ export default async function AdminStudentsPage({ searchParams }: { searchParams
                 detail={`${roleLabel(row.role, school.roleLabels)} · ${row.email}${row.graduationYear ? ` · ${row.graduationYear}` : ""}`}
                 badge={row.status === "unverified" || row.status === "pending_verification" ? { status: row.status } : undefined}
               />,
-              <span key="department" className={WIDE}>{row.department || "Not provided"}</span>,
+              <span key="academic" className={WIDE}>{academicSummary(row)}</span>,
               <StatusBadge key="status" status={row.status} />,
               <span key="complete" className={WIDE}>{row.completeness}%</span>,
             ],

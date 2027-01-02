@@ -53,6 +53,7 @@ const createImportedAccount = async (input: {
   fullName: string
   role: "student" | "alumni" | "employer"
   matricNumber?: string
+  faculty?: string
   department?: string
   level?: string
   graduationYear?: number
@@ -82,6 +83,7 @@ const createImportedAccount = async (input: {
       fullName: input.fullName,
       email,
       matricNumber: input.matricNumber ?? null,
+      faculty: input.faculty ?? null,
       department: input.department ?? null,
       level: input.level ?? null,
       graduationYear: input.graduationYear ?? null,
@@ -111,6 +113,7 @@ export const importMigrationCsv = async (input: {
           fullName: row.full_name,
           role: input.kind === "students" ? "student" : "alumni",
           matricNumber: row.matric_number,
+          faculty: row.faculty,
           department: row.department,
           level: row.level,
           graduationYear: row.graduation_year ? Number(row.graduation_year) : undefined,

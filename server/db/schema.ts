@@ -101,6 +101,7 @@ export const accounts = pgTable(
     fullName: text("full_name").notNull(),
     email: text("email").notNull().unique(),
     matricNumber: text("matric_number"),
+    faculty: text("faculty"),
     department: text("department"),
     level: text("level"),
     graduationYear: integer("graduation_year"),
@@ -293,6 +294,7 @@ export const verificationListRows = pgTable(
       .references(() => verificationLists.id, { onDelete: "cascade" }),
     matricNumber: text("matric_number").notNull(),
     fullName: text("full_name").notNull(),
+    faculty: text("faculty"),
     department: text("department"),
     level: text("level"),
     graduationYear: integer("graduation_year"),
@@ -351,6 +353,7 @@ export const studentProfiles = pgTable(
     phone: text("phone"),
     address: text("address"),
     programme: text("programme"),
+    faculty: text("faculty"),
     department: text("department"),
     level: text("level"),
     academicStatus: text("academic_status"),
@@ -369,6 +372,7 @@ export const studentProfiles = pgTable(
   },
   (table) => [
     index("student_profiles_department_idx").on(table.department),
+    index("student_profiles_faculty_idx").on(table.faculty),
     index("student_profiles_completeness_idx").on(table.completeness),
   ],
 )
@@ -384,6 +388,7 @@ export const alumniProfiles = pgTable(
     phone: text("phone"),
     address: text("address"),
     programme: text("programme"),
+    faculty: text("faculty"),
     department: text("department"),
     graduationYear: integer("graduation_year"),
     qualification: text("qualification"),
@@ -410,6 +415,7 @@ export const alumniProfiles = pgTable(
   },
   (table) => [
     index("alumni_profiles_department_idx").on(table.department),
+    index("alumni_profiles_faculty_idx").on(table.faculty),
     index("alumni_profiles_completeness_idx").on(table.completeness),
   ],
 )

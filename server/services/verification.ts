@@ -20,6 +20,7 @@ import {
 import { sendableReason } from "@/server/review/reason"
 import { assertDecision, verificationDecisions, type VerificationDecision } from "@/server/review/transitions"
 import { getAcademicProfile } from "@/server/services/account-admin"
+import { academicOf, loadAcademicRecords } from "@/server/services/academic"
 import { writeAudit } from "@/server/services/audit"
 import { notifyAdministrators, notifyRecipient } from "@/server/services/notifications"
 import { getSetting } from "@/server/services/settings"
@@ -39,6 +40,7 @@ export const importVerificationList = async (input: {
   const accepted: {
     matricNumber: string
     fullName: string
+    faculty?: string
     department?: string
     level?: string
     graduationYear?: number
@@ -60,6 +62,7 @@ export const importVerificationList = async (input: {
     accepted.push({
       matricNumber: matric,
       fullName,
+      faculty: row.faculty || undefined,
       department: row.department || undefined,
       level: row.level || undefined,
       graduationYear: row.graduation_year ? Number(row.graduation_year) : undefined,
@@ -82,6 +85,7 @@ export const importVerificationList = async (input: {
       listId: list.id,
       matricNumber: row.matricNumber,
       fullName: row.fullName,
+      faculty: row.faculty ?? null,
       department: row.department ?? null,
       level: row.level ?? null,
       graduationYear: row.graduationYear ?? null,
@@ -316,7 +320,11 @@ export const searchVerificationCases = async (input: {
       createdAt: verificationCases.createdAt,
       fullName: accounts.fullName,
       matricNumber: accounts.matricNumber,
+      accountId: accounts.id,
+      faculty: accounts.faculty,
       department: accounts.department,
+      level: accounts.level,
+      graduationYear: accounts.graduationYear,
     })
     .from(verificationCases)
     .innerJoin(accounts, eq(accounts.id, verificationCases.accountId))
@@ -329,7 +337,13 @@ export const searchVerificationCases = async (input: {
     .from(verificationCases)
     .innerJoin(accounts, eq(accounts.id, verificationCases.accountId))
     .where(where)
-  return { rows, total: Number(count), page, pageSize }
+  const academics = await loadAcademicRecords(rows.map((row) => row.accountId))
+  return {
+    rows: rows.map((row) => ({ ...row, ...academicOf(academics, row.accountId) })),
+    total: Number(count),
+    page,
+    pageSize,
+  }
 }
 
 const NOT_REVIEWABLE = ["suspended", "deactivated", "retired"]

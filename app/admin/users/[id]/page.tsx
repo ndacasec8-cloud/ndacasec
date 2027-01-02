@@ -124,9 +124,11 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
     ...(account.role === "student" || account.role === "alumni"
       ? [
           { label: "Matric number", value: account.matricNumber ?? profile?.matricNumber },
+          { label: "Faculty", value: profile?.faculty ?? account.faculty },
           { label: "Department", value: account.department ?? profile?.department },
           { label: "Programme", value: profile?.programme },
-          ...(account.role === "student" ? [{ label: "Level", value: account.level }] : []),
+          { label: "Level", value: profile?.level ?? account.level },
+          { label: "Academic status", value: profile?.academicStatus },
           { label: "Graduation year", value: account.graduationYear ?? profile?.graduationYear },
           { label: "Profile completed", value: `${profile?.completeness ?? 0}%` },
         ]

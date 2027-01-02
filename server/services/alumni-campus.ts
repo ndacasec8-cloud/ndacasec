@@ -130,12 +130,12 @@ export const updateDirectoryPreference = async (input: {
 export const searchDirectory = async (input: {
   viewer: PortalAccount
   query?: string
+  faculty?: string
   department?: string
   graduationYear?: number
   employer?: string
   industry?: string
   jobType?: string
-  faculty?: string
 }) => {
   const { searchAlumniDirectory } = await import("@/server/services/alumni-connect")
   const rows = await searchAlumniDirectory(input)
@@ -589,7 +589,7 @@ export const readinessRollup = async (actor: PortalAccount) => {
     const portal = await getAccountById(student.id)
     if (!portal) continue
     const result = await calculateReadiness(portal)
-    const department = student.department ?? "Unspecified"
+    const department = [student.faculty, student.department].filter(Boolean).join(" · ") || "Unspecified"
     byDepartment[department] ??= { total: 0, count: 0 }
     byDepartment[department].total += result.score
     byDepartment[department].count += 1

@@ -3,15 +3,17 @@ import { requirePageRole } from "@/server/auth/page-guards"
 import { getEmployerOnboarding } from "@/server/services/employers"
 import { listOwnOpportunities } from "@/server/services/opportunities"
 import { formatDate } from "@/ui/format"
+import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { OpportunityForm } from "@/ui/opportunity-form"
 import { RoleShell } from "@/ui/role-shell"
 import { Table } from "@/ui/table"
 
 export default async function EmployerOpportunitiesPage() {
   const session = await requirePageRole(["employer"])
-  const [rows, onboarding] = await Promise.all([
+  const [rows, onboarding, school] = await Promise.all([
     listOwnOpportunities(session.account),
     getEmployerOnboarding(session.account),
+    getLiveSchoolConfig(),
   ])
   const approved = onboarding.organisation.status === "approved"
   const disabledReason = approved
@@ -24,7 +26,7 @@ export default async function EmployerOpportunitiesPage() {
       title="Your opportunities"
       description="Listings your organisation has posted."
     >
-      <OpportunityForm disabledReason={disabledReason} />
+      <OpportunityForm disabledReason={disabledReason} faculties={school.faculties} />
       <Table headers={["Title", "Status", "Deadline"]}>
         {rows.length === 0 ? (
           <tr>

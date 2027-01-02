@@ -20,6 +20,7 @@ export type FilterToolbarField = {
   label: string
   type: "select" | "text" | "date"
   options?: { value: string; label: string }[]
+  optionsBy?: { key: string; groups: Record<string, { value: string; label: string }[]> }
   placeholder?: string
   emptyLabel: string
   formatValue?: (value: string) => string
@@ -190,10 +191,26 @@ export const FilterToolbar = ({
                 <Select
                   id={`filter-${field.key}`}
                   value={draft[field.key] ?? ""}
-                  onChange={(event) => setDraft((current) => ({ ...current, [field.key]: event.target.value }))}
+                  onChange={(event) => {
+                    const value = event.target.value
+                    setDraft((current) => {
+                      const next = { ...current, [field.key]: value }
+                      for (const other of fields) {
+                        if (other.optionsBy?.key !== field.key) continue
+                        const allowed = value ? other.optionsBy.groups[value] ?? [] : other.options ?? []
+                        if (next[other.key] && !allowed.some((option) => option.value === next[other.key])) {
+                          next[other.key] = ""
+                        }
+                      }
+                      return next
+                    })
+                  }}
                 >
                   <option value="">{field.emptyLabel}</option>
-                  {field.options?.map((option) => (
+                  {(field.optionsBy && draft[field.optionsBy.key]
+                    ? field.optionsBy.groups[draft[field.optionsBy.key]] ?? []
+                    : field.options
+                  )?.map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.label}
                     </option>

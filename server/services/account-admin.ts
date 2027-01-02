@@ -181,20 +181,39 @@ export const getAccountDetail = async (accountId: string, actor: PortalAccount) 
 
 export const getAcademicProfile = async (accountId: string, role: string) => {
   if (role !== "student" && role !== "alumni") return null
-  const table = role === "student" ? studentProfiles : alumniProfiles
-  const [profile] = await getDb()
+  const db = getDb()
+  if (role === "student") {
+    const [profile] = await db
+      .select({
+        programme: studentProfiles.programme,
+        faculty: studentProfiles.faculty,
+        department: studentProfiles.department,
+        level: studentProfiles.level,
+        academicStatus: studentProfiles.academicStatus,
+        qualification: studentProfiles.qualification,
+        graduationYear: studentProfiles.graduationYear,
+        matricNumber: studentProfiles.matricNumber,
+        phone: studentProfiles.phone,
+        completeness: studentProfiles.completeness,
+      })
+      .from(studentProfiles)
+      .where(eq(studentProfiles.accountId, accountId))
+    return profile ?? null
+  }
+  const [profile] = await db
     .select({
-      programme: table.programme,
-      department: table.department,
-      qualification: table.qualification,
-      graduationYear: table.graduationYear,
-      matricNumber: table.matricNumber,
-      phone: table.phone,
-      completeness: table.completeness,
+      programme: alumniProfiles.programme,
+      faculty: alumniProfiles.faculty,
+      department: alumniProfiles.department,
+      qualification: alumniProfiles.qualification,
+      graduationYear: alumniProfiles.graduationYear,
+      matricNumber: alumniProfiles.matricNumber,
+      phone: alumniProfiles.phone,
+      completeness: alumniProfiles.completeness,
     })
-    .from(table)
-    .where(eq(table.accountId, accountId))
-  return profile ?? null
+    .from(alumniProfiles)
+    .where(eq(alumniProfiles.accountId, accountId))
+  return profile ? { ...profile, level: null, academicStatus: "graduated" } : null
 }
 
 export const searchAccounts = async (input: {

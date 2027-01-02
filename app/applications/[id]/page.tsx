@@ -60,7 +60,12 @@ export default async function ApplicationDetailPage({
           <FactList
             facts={[
               { label: "Applicant", value: profile?.fullName ?? "Applicant" },
+              { label: "Faculty", value: profile?.faculty },
               { label: "Department", value: profile?.department },
+              { label: "Programme", value: profile?.programme },
+              { label: "Level", value: profile?.level },
+              { label: "Graduation year", value: profile?.graduationYear },
+              { label: "Academic status", value: profile?.academicStatus },
               { label: "Submitted", value: formatDateTime(detail.application.submittedAt) },
             ]}
           />

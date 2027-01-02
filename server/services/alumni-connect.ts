@@ -1,6 +1,6 @@
-import { and, desc, eq, or } from "drizzle-orm"
+import { and, desc, eq, or, sql } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
-import { getDb, getSql } from "@/server/db/client"
+import { getDb } from "@/server/db/client"
 import {
   accounts,
   alumniConnections,
@@ -25,52 +25,15 @@ const assertDirectoryViewer = (viewer: PortalAccount) => {
 const visible = (map: Record<string, boolean> | null | undefined, key: string, fallback = true) =>
   map && key in map ? Boolean(map[key]) : fallback
 
-const facultySource = async () => {
-  const sql = getSql()
-  const rows = await sql<{ table_name: string }[]>`
-    SELECT table_name
-    FROM information_schema.columns
-    WHERE table_schema = 'public'
-      AND column_name = 'faculty'
-      AND table_name IN ('alumni_profiles', 'accounts', 'student_profiles')
-  `
-  return rows.map((row) => row.table_name)
-}
-
-const facultyByAccount = async (accountIds: string[]) => {
-  const map = new Map<string, string | null>()
-  if (accountIds.length === 0) return map
-  const tables = await facultySource()
-  if (tables.length === 0) return map
-  const sql = getSql()
-  if (tables.includes("alumni_profiles")) {
-    const rows = await sql<{ account_id: string; faculty: string | null }[]>`
-      SELECT account_id, faculty FROM alumni_profiles WHERE account_id IN ${sql(accountIds)}
-    `
-    for (const row of rows) map.set(row.account_id, row.faculty)
-    return map
-  }
-  if (tables.includes("accounts")) {
-    const rows = await sql<{ id: string; faculty: string | null }[]>`
-      SELECT id, faculty FROM accounts WHERE id IN ${sql(accountIds)}
-    `
-    for (const row of rows) map.set(row.id, row.faculty)
-  }
-  return map
-}
-
 export const listFacultyOptions = async () => {
-  const tables = await facultySource()
-  if (tables.length === 0) return [] as string[]
-  const sql = getSql()
-  const rows = tables.includes("alumni_profiles")
-    ? await sql<{ faculty: string }[]>`
-        SELECT DISTINCT faculty FROM alumni_profiles WHERE faculty IS NOT NULL AND faculty <> '' ORDER BY faculty
-      `
-    : await sql<{ faculty: string }[]>`
-        SELECT DISTINCT faculty FROM accounts WHERE faculty IS NOT NULL AND faculty <> '' ORDER BY faculty
-      `
-  return rows.map((row) => row.faculty)
+  const db = getDb()
+  const rows = await db
+    .select({ faculty: alumniProfiles.faculty })
+    .from(alumniProfiles)
+    .where(sql`${alumniProfiles.faculty} is not null and ${alumniProfiles.faculty} <> ''`)
+  return [...new Set(rows.map((row) => row.faculty).filter((faculty): faculty is string => Boolean(faculty)))].sort(
+    (left, right) => left.localeCompare(right),
+  )
 }
 
 const connectionBetween = async (left: string, right: string) => {
@@ -114,6 +77,7 @@ export const searchAlumniDirectory = async (input: {
       status: accounts.status,
       avatarStatus: accounts.avatarStatus,
       avatarUpdatedAt: accounts.avatarUpdatedAt,
+      faculty: alumniProfiles.faculty,
       department: alumniProfiles.department,
       programme: alumniProfiles.programme,
       graduationYear: alumniProfiles.graduationYear,
@@ -130,7 +94,6 @@ export const searchAlumniDirectory = async (input: {
     .innerJoin(accounts, eq(accounts.id, directoryEntries.accountId))
     .innerJoin(alumniProfiles, eq(alumniProfiles.accountId, directoryEntries.accountId))
 
-  const faculties = await facultyByAccount(rows.map((row) => row.accountId))
   const query = input.query?.trim().toLowerCase()
   return rows
     .filter((row) => row.optedIn && !row.hiddenByStaff && row.status !== "retired")
@@ -144,7 +107,7 @@ export const searchAlumniDirectory = async (input: {
       }
       if (input.industry && row.industry !== input.industry) return false
       if (input.jobType && row.jobType !== input.jobType) return false
-      if (input.faculty && faculties.get(row.accountId) !== input.faculty) return false
+      if (input.faculty && row.faculty !== input.faculty) return false
       if (query) {
         const haystack = [row.fullName, row.currentEmployer, row.jobTitle, row.department, row.industry]
           .filter(Boolean)
@@ -170,9 +133,11 @@ export const searchAlumniDirectory = async (input: {
         currentEmployer: show("currentEmployer") ? row.currentEmployer : null,
         industry: show("industry") ? row.industry : null,
         jobType: show("jobType") ? row.jobType : null,
-        faculty: show("faculty") ? (faculties.get(row.accountId) ?? null) : null,
+        faculty: show("faculty") ? row.faculty : null,
         department: show("department", fields.includes("department")) ? row.department : null,
         programme: row.programme,
+        level: null,
+        academicStatus: "graduated",
         graduationYear: show("graduationYear", fields.includes("graduationYear")) ? row.graduationYear : null,
         location: show("location") ? row.location : null,
         shortBio: show("shortBio") ? row.biography : null,
@@ -206,6 +171,7 @@ export const getDirectoryProfile = async (viewer: PortalAccount, accountId: stri
       status: accounts.status,
       avatarStatus: accounts.avatarStatus,
       avatarUpdatedAt: accounts.avatarUpdatedAt,
+      faculty: alumniProfiles.faculty,
       department: alumniProfiles.department,
       programme: alumniProfiles.programme,
       graduationYear: alumniProfiles.graduationYear,
@@ -233,7 +199,6 @@ export const getDirectoryProfile = async (viewer: PortalAccount, accountId: stri
   const visibility = (row.fieldVisibility as Record<string, boolean>) ?? {}
   const fields = (row.visibleFields as string[]) ?? []
   const show = (key: string, legacy = true) => staff || viewer.id === accountId || visible(visibility, key, fields.includes(key) || legacy)
-  const faculties = await facultyByAccount([accountId])
   const contactAllowed = connected && row.allowContact
   return {
     accountId: row.accountId,
@@ -246,8 +211,10 @@ export const getDirectoryProfile = async (viewer: PortalAccount, accountId: stri
     jobType: show("jobType") ? row.jobType : null,
     industry: show("industry") ? row.industry : null,
     location: show("location") ? row.location : null,
-    faculty: show("faculty") ? (faculties.get(accountId) ?? null) : null,
+    faculty: show("faculty") ? row.faculty : null,
     department: show("department", fields.includes("department")) ? row.department : null,
+    level: null,
+    academicStatus: "graduated",
     graduationYear: show("graduationYear", fields.includes("graduationYear")) ? row.graduationYear : null,
     shortBio: show("shortBio") ? row.biography : null,
     highlights: show("highlights") ? row.highlights : null,

@@ -203,13 +203,13 @@ describe("admin filtered queries", () => {
     const { studentProfiles } = await import("@/server/db/schema")
     await db.insert(studentProfiles).values({
       accountId: student.id,
-      department: "Computing",
+      department: "Computer Science",
       level: "300",
       completeness: 40,
     })
-    const profiles = await searchProfiles({ department: "Computing", query: "Siwes" })
+    const profiles = await searchProfiles({ department: "Computer Science", query: "Siwes" })
     expect(profiles.total).toBeGreaterThanOrEqual(1)
-    const siwes = await searchSiwes({ actor: admin, department: "Computing", query: "Siwes" })
+    const siwes = await searchSiwes({ actor: admin, department: "Computer Science", query: "Siwes" })
     expect(Array.isArray(siwes)).toBe(true)
   })
 })

@@ -9,6 +9,7 @@ export const GET = async (request: Request) => {
     const url = new URL(request.url)
     const filters = {
       query: url.searchParams.get("query") ?? undefined,
+      faculty: url.searchParams.get("faculty") ?? undefined,
       department: url.searchParams.get("department") ?? undefined,
       level: url.searchParams.get("level") ?? undefined,
       graduationYear: url.searchParams.get("graduationYear")

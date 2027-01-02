@@ -1,3 +1,5 @@
+import { flattenDepartments, type FacultyConfig } from "@/school/campus"
+
 export type ModuleKey =
   | "opportunities"
   | "events"
@@ -9,6 +11,8 @@ export type ModuleKey =
   | "traineeSeasons"
   | "outcomes"
   | "readiness"
+
+export type { FacultyConfig }
 
 export type NavItem = {
   href: string
@@ -30,6 +34,7 @@ export type SchoolConfig = {
   publicEmployerSignup: boolean
   modules: Record<ModuleKey, boolean>
   nav: NavItem[]
+  faculties: FacultyConfig[]
   departments: string[]
   levels: string[]
   gradingScale: string
@@ -102,13 +107,57 @@ export const schoolConfig: SchoolConfig = {
     { href: "/resources", label: "Resources", module: "resources" },
     { href: "/alumni-connect", label: "Alumni Connect", module: "alumni" },
   ],
-  departments: [
-    "Computing",
-    "Business",
-    "Engineering",
-    "Sciences",
-    "Arts",
+  faculties: [
+    {
+      name: "Faculty of Arts and Social Sciences",
+      departments: [
+        "Defence and Security Studies",
+        "Geography",
+        "History and War Studies",
+        "Languages",
+        "Political Science",
+        "Psychology",
+      ],
+    },
+    {
+      name: "Faculty of Science",
+      departments: [
+        "Biological Sciences",
+        "Biotechnology",
+        "Chemistry",
+        "Mathematical Science",
+        "Physics",
+      ],
+    },
+    {
+      name: "Faculty of Engineering and Technology",
+      departments: [
+        "Civil Engineering",
+        "Electrical/Electronic Engineering",
+        "Mechanical Engineering",
+        "Mechatronic Engineering",
+      ],
+    },
+    {
+      name: "Faculty of Military Science and Interdisciplinary Studies",
+      departments: [
+        "Computer Science",
+        "Cybersecurity",
+        "Intelligence and Security Science",
+        "Military Science",
+      ],
+    },
+    {
+      name: "Faculty of Management Sciences",
+      departments: [
+        "Accounting",
+        "Economics",
+        "Logistics and Supply Chain Management",
+        "Management Studies",
+      ],
+    },
   ],
+  departments: [],
   levels: ["100", "200", "300", "400", "500"],
   gradingScale: "5.00",
   industrialTrainingLabel: "SIWES",
@@ -147,3 +196,5 @@ export const schoolConfig: SchoolConfig = {
     faqLabel: "FAQs & Help",
   },
 }
+
+schoolConfig.departments = flattenDepartments(schoolConfig.faculties)

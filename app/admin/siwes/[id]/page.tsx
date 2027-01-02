@@ -36,7 +36,12 @@ export default async function AdminSiwesRecordPage({ params }: { params: Promise
             facts={[
               { label: "Student", value: detail.student.fullName },
               { label: "Email", value: detail.student.email },
+              { label: "Faculty", value: detail.student.faculty },
               { label: "Department", value: detail.student.department },
+              { label: "Programme", value: detail.student.programme },
+              { label: "Level", value: detail.student.level },
+              { label: "Graduation year", value: detail.student.graduationYear },
+              { label: "Academic status", value: detail.student.academicStatus },
               { label: "Organisation", value: placement.organisationName },
               { label: "Supervisor", value: placement.supervisorName },
               { label: "Session", value: placement.sessionLabel },

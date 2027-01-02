@@ -1,5 +1,6 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { listAdminSeasons, listApprovedSeasonEmployers } from "@/server/services/seasons"
+import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { AdminSeasonsManager } from "@/ui/admin-seasons-manager"
 import { FilterToolbar } from "@/ui/filter-toolbar"
 import { textParam, type SearchParams } from "@/ui/query"
@@ -14,9 +15,10 @@ export default async function AdminSeasonsPage({ searchParams }: { searchParams:
     query: textParam(params, "query"),
     status: textParam(params, "status"),
   }
-  const [rows, employers] = await Promise.all([
+  const [rows, employers, school] = await Promise.all([
     listAdminSeasons(session.account, filters),
     listApprovedSeasonEmployers(session.account),
+    getLiveSchoolConfig(),
   ])
   return (
     <RoleShell
@@ -45,6 +47,7 @@ export default async function AdminSeasonsPage({ searchParams }: { searchParams:
       />
       <AdminSeasonsManager
         employers={employers}
+        faculties={school.faculties}
         initialRows={rows.map((row) => ({
           id: row.id,
           name: row.name,

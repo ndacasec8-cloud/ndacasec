@@ -8,6 +8,7 @@ import {
   caseNotes,
   followUpTasks,
 } from "@/server/db/schema"
+import { academicOf, loadAcademicRecords } from "@/server/services/academic"
 import { writeAudit } from "@/server/services/audit"
 import { isProfileComplete } from "@/server/services/profiles"
 import type { PortalAccount } from "@/server/services/accounts"
@@ -61,7 +62,7 @@ export const createCaseNote = async (input: {
 export const listCaseSubjects = async (actor: PortalAccount) => {
   assertStaff(actor)
   const db = getDb()
-  return db
+  const rows = await db
     .select({
       id: accounts.id,
       fullName: accounts.fullName,
@@ -72,6 +73,8 @@ export const listCaseSubjects = async (actor: PortalAccount) => {
     .where(and(inArray(accounts.role, ["student", "alumni"]), eq(accounts.status, "active")))
     .orderBy(asc(accounts.fullName))
     .limit(200)
+  const academics = await loadAcademicRecords(rows.map((row) => row.id))
+  return rows.map((row) => ({ ...row, ...academicOf(academics, row.id) }))
 }
 
 export const listCaseNotes = async (actor: PortalAccount, subjectAccountId: string) => {
@@ -224,14 +227,14 @@ export const setAtRiskFlag = async (input: {
 
 export const listAtRisk = async (
   actor: PortalAccount,
-  input: { query?: string; reason?: string } = {},
+  input: { query?: string; reason?: string; faculty?: string; department?: string; level?: string; graduationYear?: number } = {},
 ) => {
   if (actor.role !== "counsellor" && !isCentreAdmin(actor.role)) {
     throw new Error("At-risk flags are not available")
   }
   const db = getDb()
   const term = input.query?.trim() ? `%${input.query.trim()}%` : null
-  return db
+  const rows = await db
     .select({
       id: atRiskFlags.id,
       subjectAccountId: atRiskFlags.subjectAccountId,
@@ -257,6 +260,16 @@ export const listAtRisk = async (
       ),
     )
     .orderBy(desc(atRiskFlags.createdAt))
+  const academics = await loadAcademicRecords(rows.map((row) => row.subjectAccountId))
+  return rows
+    .map((row) => ({ ...row, ...academicOf(academics, row.subjectAccountId) }))
+    .filter((row) => {
+      if (input.faculty && row.faculty !== input.faculty) return false
+      if (input.department && row.department !== input.department) return false
+      if (input.level && row.level !== input.level) return false
+      if (input.graduationYear && row.graduationYear !== input.graduationYear) return false
+      return true
+    })
 }
 
 export const raiseAutomaticAtRisk = async () => {
@@ -273,6 +286,7 @@ export const raiseAutomaticAtRisk = async () => {
       fullName: student.fullName,
       email: student.email,
       matricNumber: student.matricNumber,
+      faculty: student.faculty,
       department: student.department,
       level: student.level,
       graduationYear: student.graduationYear,

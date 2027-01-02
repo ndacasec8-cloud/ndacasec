@@ -23,6 +23,7 @@ export const GET = async (request: Request) => {
       rows: await searchDirectory({
         viewer: session.account,
         query: url.searchParams.get("query") ?? undefined,
+        faculty: url.searchParams.get("faculty") ?? undefined,
         department: url.searchParams.get("department") ?? undefined,
         graduationYear: url.searchParams.get("graduationYear")
           ? Number(url.searchParams.get("graduationYear"))
@@ -30,7 +31,6 @@ export const GET = async (request: Request) => {
         employer: url.searchParams.get("employer") ?? undefined,
         industry: url.searchParams.get("industry") ?? undefined,
         jobType: url.searchParams.get("jobType") ?? undefined,
-        faculty: url.searchParams.get("faculty") ?? undefined,
       }),
     })
   } catch (error) {

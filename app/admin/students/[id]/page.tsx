@@ -112,6 +112,7 @@ export default async function AdminStudentPage({ params }: { params: Promise<{ i
           <FactList
             facts={[
               { label: "Email", value: account.email },
+              { label: "Faculty", value: profile.faculty },
               { label: "Department", value: profile.department },
               { label: "Programme", value: profile.programme },
               { label: "Level", value: profile.level },

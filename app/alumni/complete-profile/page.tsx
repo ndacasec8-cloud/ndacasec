@@ -27,6 +27,7 @@ export default async function AlumniCompleteProfilePage() {
       <AlumniCareerForm initial={profile} />
       <ProfileForm
         role="alumni"
+        faculties={school.faculties}
         departments={school.departments}
         levels={school.levels}
         copy={document.profile}

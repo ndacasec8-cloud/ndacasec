@@ -32,7 +32,7 @@ const fillProfile = async (email: string, role: "student" | "alumni") => {
   await updateProfile(account, {
     phone: "08001112222",
     programme: "BSc Computing",
-    department: "Computing",
+    department: "Computer Science",
     academicStatus: role === "student" ? "current_student" : undefined,
     level: role === "student" ? "300" : undefined,
     graduationYear: role === "alumni" ? 2024 : undefined,
@@ -95,7 +95,7 @@ describe("P3 profiles", () => {
     await updateProfile(filledAccount, {
       phone: "0800",
       programme: "BSc",
-      department: "Computing",
+      department: "Computer Science",
       level: "200",
       qualification: "BSc",
       matricNumber: "NDA222",
@@ -124,7 +124,7 @@ describe("P3 profiles", () => {
       academicStatus: "graduated",
       phone: "0800",
       programme: "BSc",
-      department: "Computing",
+      department: "Computer Science",
       qualification: "BSc",
       matricNumber: "NDA333",
       skills: ["SQL"],
@@ -279,7 +279,7 @@ describe("P3 profiles", () => {
       role: "casec_admin",
     })
     await fillProfile("search-me@example.edu", "student")
-    const found = await searchProfiles({ department: "Computing", maxCompleteness: 99 })
+    const found = await searchProfiles({ department: "Computer Science", maxCompleteness: 99 })
     expect(found.total).toBeGreaterThan(0)
     const headers = await signInHeaders(admin.email, PASSWORD)
     const response = await getAdminProfiles(

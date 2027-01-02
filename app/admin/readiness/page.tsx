@@ -47,13 +47,13 @@ export default async function AdminReadinessPage({ searchParams }: { searchParam
       />
       <div className="space-y-8">
         <section className="space-y-4">
-          <h2 className="text-base font-semibold text-[var(--color-heading)]">Department readiness roll-up</h2>
+          <h2 className="text-base font-semibold text-[var(--color-heading)]">Faculty and department readiness roll-up</h2>
           <div className="grid gap-4 sm:grid-cols-3">
             <StatCard label="School average readiness" value={`${readiness.schoolAverage}%`} icon={<BarChart3 size={20} aria-hidden="true" />} />
             <StatCard label="Departments measured" value={readiness.departments.length} icon={<GraduationCap size={20} aria-hidden="true" />} />
             <StatCard label="Students scored" value={totalStudents} icon={<Users size={20} aria-hidden="true" />} />
           </div>
-          <Table headers={["Department", "Students", "Average score"]}>
+          <Table headers={["Faculty and department", "Students", "Average score"]}>
             {departments.length === 0 ? (
               <tr>
                 <td colSpan={3} className="px-3 py-6 text-center type-help">

@@ -3,7 +3,10 @@ import { listAtRisk, listCaseSubjects, listFollowUps } from "@/server/services/c
 import { AtRiskManager } from "@/ui/at-risk-manager"
 import { CaseNoteForm } from "@/ui/counselling-forms"
 import { formatDateTime } from "@/ui/format"
+import { academicSummary } from "@/ui/academic-summary"
+import { facultyDepartmentFields } from "@/ui/campus-filters"
 import { FilterToolbar } from "@/ui/filter-toolbar"
+import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { textParam, type SearchParams } from "@/ui/query"
 import { RoleShell } from "@/ui/role-shell"
 import { Table } from "@/ui/table"
@@ -17,12 +20,36 @@ export default async function CounsellorCasesPage({ searchParams }: { searchPara
     query: textParam(params, "query"),
     status: textParam(params, "status"),
     reason: textParam(params, "reason"),
+    faculty: textParam(params, "faculty"),
+    department: textParam(params, "department"),
+    level: textParam(params, "level"),
+    graduationYear: textParam(params, "graduationYear"),
   }
-  const [flags, tasks, subjects] = await Promise.all([
-    listAtRisk(session.account, { query: filters.query, reason: filters.reason }),
+  const year = filters.graduationYear ? Number(filters.graduationYear) : undefined
+  const [school, flags, tasks, subjects] = await Promise.all([
+    getLiveSchoolConfig(),
+    listAtRisk(session.account, {
+      query: filters.query,
+      reason: filters.reason,
+      faculty: filters.faculty,
+      department: filters.department,
+      level: filters.level,
+      graduationYear: year,
+    }),
     listFollowUps(session.account, { query: filters.query, status: filters.status }),
     listCaseSubjects(session.account),
   ])
+  const visibleSubjects = subjects.filter((subject) => {
+    if (filters.faculty && subject.faculty !== filters.faculty) return false
+    if (filters.department && subject.department !== filters.department) return false
+    if (filters.level && subject.level !== filters.level) return false
+    if (year && subject.graduationYear !== year) return false
+    if (filters.query) {
+      const term = filters.query.toLowerCase()
+      if (!subject.fullName.toLowerCase().includes(term) && !subject.email.toLowerCase().includes(term)) return false
+    }
+    return true
+  })
   return (
     <RoleShell
       title="Case notes and at-risk list"
@@ -57,13 +84,16 @@ export default async function CounsellorCasesPage({ searchParams }: { searchPara
               { value: "staff_judgement", label: "Staff judgement" },
             ],
           },
+          ...facultyDepartmentFields(school),
+          { key: "level", label: "Level", type: "text", emptyLabel: "Any", placeholder: "For example 400" },
+          { key: "graduationYear", label: "Graduation year", type: "text", emptyLabel: "Any", placeholder: "YYYY" },
         ]}
       />
       <AtRiskManager
         initialFlags={flags.map((flag) => ({
           id: flag.id,
           subjectAccountId: flag.subjectAccountId,
-          fullName: flag.fullName,
+          fullName: `${flag.fullName} · ${academicSummary(flag)}`,
           reasonCategory: flag.reasonCategory,
           source: flag.source,
           note: flag.note,
@@ -87,7 +117,7 @@ export default async function CounsellorCasesPage({ searchParams }: { searchPara
           ))
         )}
       </Table>
-      <CaseNoteForm subjects={subjects} />
+      <CaseNoteForm subjects={visibleSubjects} />
     </RoleShell>
   )
 }

@@ -17,7 +17,12 @@ export const GET = async (request: Request) => {
       return NextResponse.json({
         rows: await searchSiwes({
           actor: session.account,
+          faculty: url.searchParams.get("faculty") ?? undefined,
           department: url.searchParams.get("department") ?? undefined,
+          level: url.searchParams.get("level") ?? undefined,
+          graduationYear: url.searchParams.get("graduationYear")
+            ? Number(url.searchParams.get("graduationYear"))
+            : undefined,
           status: url.searchParams.get("status") ?? undefined,
           session: url.searchParams.get("session") ?? undefined,
         }),

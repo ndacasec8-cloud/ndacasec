@@ -3,6 +3,7 @@ import { manageCategories } from "@/server/services/opportunities"
 import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { buildReport, REPORT_TITLES, type ReportKey } from "@/server/services/reports"
 import { AdminReportsViewer } from "@/ui/admin-reports-viewer"
+import { facultyDepartmentFields } from "@/ui/campus-filters"
 import { FilterToolbar } from "@/ui/filter-toolbar"
 import { textParam, type SearchParams } from "@/ui/query"
 import { RoleShell } from "@/ui/role-shell"
@@ -22,7 +23,9 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
     query: textParam(params, "query"),
     from: textParam(params, "from"),
     to: textParam(params, "to"),
+    faculty: textParam(params, "faculty"),
     department: textParam(params, "department"),
+    level: textParam(params, "level"),
     category: textParam(params, "category"),
     status: textParam(params, "status"),
     year: textParam(params, "year"),
@@ -31,7 +34,9 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
     buildReport(session.account, key, {
       from: filters.from,
       to: filters.to,
+      faculty: filters.faculty,
       department: filters.department,
+      level: filters.level,
       category: filters.category,
       status: filters.status ?? filters.query,
       year: filters.year,
@@ -61,13 +66,8 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
           },
           { key: "from", label: "From date", type: "date", emptyLabel: "Any start" },
           { key: "to", label: "To date", type: "date", emptyLabel: "Any end" },
-          {
-            key: "department",
-            label: "Department",
-            type: "select",
-            emptyLabel: "All departments",
-            options: school.departments.map((department) => ({ value: department, label: department })),
-          },
+          ...facultyDepartmentFields(school),
+          { key: "level", label: "Level", type: "text", emptyLabel: "Any", placeholder: "For example 400" },
           {
             key: "category",
             label: "Opportunity type",
@@ -92,7 +92,9 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
           key,
           from: filters.from,
           to: filters.to,
+          faculty: filters.faculty,
           department: filters.department,
+          level: filters.level,
           category: filters.category,
           status: filters.status ?? filters.query,
           year: filters.year,

@@ -13,6 +13,8 @@ import { LinkedCell } from "@/ui/linked-cell"
 import { Pagination } from "@/ui/pagination"
 import { buildHref, pageParam, textParam, type SearchParams } from "@/ui/query"
 import { RoleShell } from "@/ui/role-shell"
+import { academicSummary } from "@/ui/academic-summary"
+import { departmentsForFaculty } from "@/school/campus"
 import { StatusBadge } from "@/ui/status-badge"
 import { Table } from "@/ui/table"
 
@@ -40,7 +42,10 @@ export default async function EmployerInboxPage({
   const filters = {
     query: textParam(queryParams, "query"),
     status: textParam(queryParams, "status"),
+    faculty: textParam(queryParams, "faculty"),
     department: textParam(queryParams, "department"),
+    level: textParam(queryParams, "level"),
+    graduationYear: textParam(queryParams, "graduationYear"),
     sort: textParam(queryParams, "sort"),
   }
   const sort = filters.sort === "status" || filters.sort === "department" ? filters.sort : "date"
@@ -51,7 +56,10 @@ export default async function EmployerInboxPage({
       opportunityId: id,
       query: filters.query,
       status: filters.status,
+      faculty: filters.faculty,
       department: filters.department,
+      level: filters.level,
+      graduationYear: filters.graduationYear ? Number(filters.graduationYear) : undefined,
       sort,
       page: pageParam(queryParams),
       pageSize: 20,
@@ -64,7 +72,8 @@ export default async function EmployerInboxPage({
     statusLabels && typeof statusLabels === "object" && !Array.isArray(statusLabels)
       ? (statusLabels as Record<string, string>)
       : {}
-  const filtered = Boolean(filters.query || filters.status || filters.department || (filters.sort && filters.sort !== "date"))
+  const filtered = Boolean(filters.query || filters.status || filters.faculty || filters.department || filters.level || filters.graduationYear || (filters.sort && filters.sort !== "date"))
+  const departmentOptions = departmentsForFaculty(school.faculties, filters.faculty)
 
   return (
     <RoleShell
@@ -90,15 +99,31 @@ export default async function EmployerInboxPage({
             ))}
           </Select>
         </Field>
+        <Field id="faculty" label="Faculty">
+          <Select id="faculty" name="faculty" defaultValue={filters.faculty ?? ""}>
+            <option value="">All faculties</option>
+            {school.faculties.map((faculty) => (
+              <option key={faculty.name} value={faculty.name}>
+                {faculty.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
         <Field id="department" label="Department">
           <Select id="department" name="department" defaultValue={filters.department ?? ""}>
             <option value="">All departments</option>
-            {school.departments.map((department) => (
+            {departmentOptions.map((department) => (
               <option key={department} value={department}>
                 {department}
               </option>
             ))}
           </Select>
+        </Field>
+        <Field id="level" label="Level">
+          <Input id="level" name="level" defaultValue={filters.level ?? ""} placeholder="For example 400" />
+        </Field>
+        <Field id="graduationYear" label="Graduation year">
+          <Input id="graduationYear" name="graduationYear" defaultValue={filters.graduationYear ?? ""} placeholder="YYYY" />
         </Field>
         <Field id="sort" label="Sort">
           <Select id="sort" name="sort" defaultValue={sort}>
@@ -113,11 +138,11 @@ export default async function EmployerInboxPage({
           {filtered ? "Change or clear the filters to see more." : "Applications appear here when people apply."}
         </EmptyState>
       ) : (
-        <Table headers={["Applicant", "Department", "Status", "Submitted"]}>
+        <Table headers={["Applicant", "Academic details", "Status", "Submitted"]}>
           {inbox.rows.map((row) => (
             <tr key={row.id} className="border-t border-[var(--color-border)]">
               <LinkedCell href={`/applications/${row.id}`} title={row.fullName} detail={row.email} />
-              <td className="px-4 py-3">{row.department ?? "—"}</td>
+              <td className="px-4 py-3">{academicSummary(row)}</td>
               <td className="px-4 py-3">
                 <StatusBadge status={row.status} label={applicationStatusLabel(row.status, labels)} />
               </td>

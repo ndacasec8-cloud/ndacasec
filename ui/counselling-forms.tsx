@@ -285,7 +285,7 @@ export const StudentBookingActions = ({
 export const CaseNoteForm = ({
   subjects,
 }: {
-  subjects: { id: string; fullName: string; email: string; role: string }[]
+  subjects: { id: string; fullName: string; email: string; role: string; faculty?: string | null; department?: string | null; programme?: string | null; level?: string | null; graduationYear?: number | null; academicStatus?: string | null }[]
 }) => {
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
@@ -343,6 +343,7 @@ export const CaseNoteForm = ({
           {subjects.map((subject) => (
             <option key={subject.id} value={subject.id}>
               {subject.fullName} · {subject.email}
+              {subject.faculty || subject.department ? ` · ${[subject.faculty, subject.department, subject.programme, subject.level, subject.graduationYear, subject.academicStatus].filter(Boolean).join(" · ")}` : ""}
             </option>
           ))}
         </select>

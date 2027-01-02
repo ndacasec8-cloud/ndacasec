@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { Field, Input, Select, Textarea } from "@/ui/field"
+import { EligibilityFields } from "@/ui/eligibility-fields"
+import type { FacultyConfig } from "@/school/campus"
 
 const QUESTION_TYPES = [
   ["text", "Short answer"],
@@ -51,6 +53,9 @@ const splitList = (value: string) =>
 const joinList = (value: unknown) =>
   Array.isArray(value) ? value.map((item) => String(item)).join(", ") : ""
 
+const stringList = (value: unknown) =>
+  Array.isArray(value) ? value.map((item) => String(item)).filter(Boolean) : []
+
 const toDatetimeLocal = (value: string) => {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ""
@@ -68,9 +73,11 @@ const draftsFromInitial = (initial?: CentreListingInitial): QuestionDraft[] =>
 
 export const CentreListingForm = ({
   categories,
+  faculties,
   initial,
 }: {
   categories: { slug: string; name: string }[]
+  faculties: FacultyConfig[]
   initial?: CentreListingInitial
 }) => {
   const router = useRouter()
@@ -79,11 +86,14 @@ export const CentreListingForm = ({
   const [saved, setSaved] = useState("")
   const [questions, setQuestions] = useState<QuestionDraft[]>(draftsFromInitial(initial))
   const eligibility = (initial?.eligibility ?? {}) as {
+    faculties?: string[]
     departments?: string[]
     levels?: string[]
     minCgpa?: number
     graduationYear?: number
   }
+  const [eligibleFaculties, setEligibleFaculties] = useState<string[]>(stringList(eligibility.faculties))
+  const [eligibleDepartments, setEligibleDepartments] = useState<string[]>(stringList(eligibility.departments))
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -92,7 +102,6 @@ export const CentreListingForm = ({
     setBusy(true)
     const form = new FormData(event.currentTarget)
     const deadline = String(form.get("deadline") ?? "")
-    const departments = splitList(String(form.get("departments") ?? ""))
     const levels = splitList(String(form.get("levels") ?? ""))
     const minCgpa = String(form.get("minCgpa") ?? "").trim()
     const graduationYear = String(form.get("graduationYear") ?? "").trim()
@@ -107,7 +116,8 @@ export const CentreListingForm = ({
       salaryText: String(form.get("salaryText") ?? "") || undefined,
       deadline: deadline ? new Date(deadline).toISOString() : "",
       eligibility: {
-        ...(departments.length ? { departments } : {}),
+        ...(eligibleFaculties.length ? { faculties: eligibleFaculties } : {}),
+        ...(eligibleDepartments.length ? { departments: eligibleDepartments } : {}),
         ...(levels.length ? { levels } : {}),
         ...(minCgpa ? { minCgpa: Number(minCgpa) } : {}),
         ...(graduationYear ? { graduationYear: Number(graduationYear) } : {}),
@@ -204,9 +214,13 @@ export const CentreListingForm = ({
       <fieldset className="grid gap-4 rounded border border-[var(--color-border)] p-4">
         <legend className="px-1 text-sm font-semibold text-[var(--color-heading)]">Who can apply</legend>
         <p className="type-help">Leave these blank to keep the opening open to every eligible applicant.</p>
-        <Field id="departments" label="Departments" hint="Optional. Separate names with commas.">
-          <Input id="departments" name="departments" defaultValue={joinList(eligibility.departments)} />
-        </Field>
+        <EligibilityFields
+          faculties={faculties}
+          selectedFaculties={eligibleFaculties}
+          selectedDepartments={eligibleDepartments}
+          onFacultiesChange={setEligibleFaculties}
+          onDepartmentsChange={setEligibleDepartments}
+        />
         <Field id="levels" label="Levels" hint="Optional. Separate levels with commas.">
           <Input id="levels" name="levels" defaultValue={joinList(eligibility.levels)} />
         </Field>

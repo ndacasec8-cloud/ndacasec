@@ -104,7 +104,7 @@ const makeStudent = async (email: string, complete = true) => {
   await updateProfile(account, {
     phone: "08001112222",
     programme: "BSc Computing",
-    department: "Computing",
+    department: "Computer Science",
     academicStatus: "current_student",
     level: "300",
     qualification: "BSc",
@@ -243,11 +243,11 @@ describe("P5 applications and recruitment", () => {
       opportunityId: listing.id,
       answers: [],
     })
-    await updateProfile(student, { department: "Business" })
+    await updateProfile(student, { department: "Accounting" })
     const db = getDb()
     const [row] = await db.select().from(applications).where(eq(applications.id, created.id))
     const snapshot = row?.snapshot as { profile: { department: string } }
-    expect(snapshot.profile.department).toBe("Computing")
+    expect(snapshot.profile.department).toBe("Computer Science")
   })
 
   it("FR-APP-07: withdrawal is recorded and refused after selection", async () => {
@@ -390,7 +390,7 @@ describe("P5 applications and recruitment", () => {
     const { account: employer } = await makeEmployer("gate-emp@example.edu")
     const { account: incomplete } = await makeStudent("incomplete@example.edu", false)
     const listing = await publishListing(employer, admin, {
-      eligibility: { departments: ["Business"] },
+      eligibility: { departments: ["Accounting"] },
     })
     await expect(
       submitApplication({ account: incomplete, opportunityId: listing.id, answers: [] }),
@@ -436,7 +436,7 @@ describe("P5 applications and recruitment", () => {
     const inbox = await listOpportunityApplications({
       actor: employer,
       opportunityId: listing.id,
-      department: "Computing",
+      department: "Computer Science",
       sort: "department",
     })
     expect(inbox.total).toBe(1)

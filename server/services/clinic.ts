@@ -1,6 +1,7 @@
 import { and, desc, eq, ilike, or } from "drizzle-orm"
 import { getDb } from "@/server/db/client"
 import { accounts, cvClinicCases, cvClinicEvents, cvs, documents } from "@/server/db/schema"
+import { academicOf, loadAcademicRecords } from "@/server/services/academic"
 import { writeAudit } from "@/server/services/audit"
 import { requireModule } from "@/server/services/configuration"
 import { notifyRecipient } from "@/server/services/notifications"
@@ -95,7 +96,7 @@ export const listOwnClinicCases = async (account: PortalAccount) => {
 
 export const listClinicQueue = async (
   actor: PortalAccount,
-  input: { query?: string; status?: string } = {},
+  input: { query?: string; status?: string; faculty?: string; department?: string; level?: string; graduationYear?: number } = {},
 ) => {
   await requireModule("cvClinic")
   assertReviewer(actor)
@@ -110,6 +111,7 @@ export const listClinicQueue = async (
       cvId: cvClinicCases.cvId,
       pdfDocumentId: cvs.pdfDocumentId,
       createdAt: cvClinicCases.createdAt,
+      accountId: accounts.id,
       fullName: accounts.fullName,
     })
     .from(cvClinicCases)
@@ -122,10 +124,20 @@ export const listClinicQueue = async (
       ),
     )
     .orderBy(desc(cvClinicCases.createdAt))
-  return rows.map((row) => ({
-    ...row,
-    documentId: row.documentId ?? row.pdfDocumentId,
-  }))
+  const academics = await loadAcademicRecords(rows.map((row) => row.accountId))
+  return rows
+    .map((row) => ({
+      ...row,
+      ...academicOf(academics, row.accountId),
+      documentId: row.documentId ?? row.pdfDocumentId,
+    }))
+    .filter((row) => {
+      if (input.faculty && row.faculty !== input.faculty) return false
+      if (input.department && row.department !== input.department) return false
+      if (input.level && row.level !== input.level) return false
+      if (input.graduationYear && row.graduationYear !== input.graduationYear) return false
+      return true
+    })
 }
 
 export const canAccessClinicDocument = async (documentId: string, viewer: PortalAccount) => {

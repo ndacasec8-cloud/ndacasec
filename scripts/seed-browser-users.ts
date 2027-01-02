@@ -55,7 +55,12 @@ const run = async () => {
   await ensureEmployerOrganisation(employer)
   await db
     .update(accounts)
-    .set({ department: "Computing", level: "300", matricNumber: "BRW001" })
+    .set({
+      faculty: "Faculty of Military Science and Interdisciplinary Studies",
+      department: "Computer Science",
+      level: "300",
+      matricNumber: "BRW001",
+    })
     .where(eq(accounts.email, "browser-student@example.edu"))
 }
 

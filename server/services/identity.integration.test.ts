@@ -185,7 +185,7 @@ describe("P2 identity and verification", () => {
     const verified = await verifyEmail("unlisted@example.edu")
     await updateProfile(verified!, {
       matricNumber: "NDA999",
-      department: "Computing",
+      department: "Computer Science",
       level: "100",
       academicStatus: "current_student",
     })
@@ -271,7 +271,7 @@ describe("P2 identity and verification", () => {
     const verified = await verifyEmail("listed@example.edu")
     await updateProfile(verified!, {
       matricNumber: "nda100",
-      department: "Computing",
+      department: "Computer Science",
       level: "100",
       academicStatus: "current_student",
     })

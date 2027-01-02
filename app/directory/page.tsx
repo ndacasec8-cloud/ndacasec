@@ -3,7 +3,6 @@ import { requirePageSession } from "@/server/auth/page-guards"
 import {
   directoryConnectStats,
   getOwnDirectoryPreference,
-  listFacultyOptions,
   listOwnConnections,
   searchAlumniDirectory,
 } from "@/server/services/alumni-connect"
@@ -14,6 +13,8 @@ import { INDUSTRIES, industryLabel, mentoringLabel } from "@/ui/alumni-fields"
 import { Avatar } from "@/ui/avatar"
 import { Button } from "@/ui/button"
 import { ConnectButton } from "@/ui/connect-button"
+import { academicSummary } from "@/ui/academic-summary"
+import { facultyDepartmentFields } from "@/ui/campus-filters"
 import { FilterToolbar } from "@/ui/filter-toolbar"
 import { textParam, type SearchParams } from "@/ui/query"
 import { RoleShell } from "@/ui/role-shell"
@@ -47,7 +48,6 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
     tab,
   }
   const school = await getLiveSchoolConfig()
-  const faculties = await listFacultyOptions()
   const rows = await searchAlumniDirectory({
     viewer: session.account,
     query: filters.query,
@@ -127,21 +127,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
                 emptyLabel: "All industries",
                 options: INDUSTRIES.map((item) => ({ value: item.value, label: item.label })),
               },
-              {
-                key: "faculty",
-                label: "Faculty",
-                type: faculties.length ? "select" : "text",
-                emptyLabel: "All faculties",
-                placeholder: "Faculty",
-                options: faculties.map((faculty) => ({ value: faculty, label: faculty })),
-              },
-              {
-                key: "department",
-                label: "Department",
-                type: "select",
-                emptyLabel: "All departments",
-                options: school.departments.map((department) => ({ value: department, label: department })),
-              },
+              ...facultyDepartmentFields(school),
               { key: "graduationYear", label: "Year", type: "text", emptyLabel: "Any year", placeholder: "2024" },
             ]}
           />
@@ -167,7 +153,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
                     </div>
                   </div>
                   <p className="mt-3 text-sm text-[var(--color-muted-foreground)]">
-                    {[industryLabel(row.industry), row.faculty, row.department, row.programme, row.graduationYear, row.location]
+                    {[industryLabel(row.industry), academicSummary({ ...row, academicStatus: "graduated" }), row.location]
                       .filter(Boolean)
                       .join(" · ")}
                   </p>

@@ -14,6 +14,7 @@ import {
   siwesPlacements,
   traineeSeasons,
 } from "@/server/db/schema"
+import { academicOf, loadAcademicRecords } from "@/server/services/academic"
 import { listPermissionsForRole } from "@/server/services/accounts"
 import { writeAudit } from "@/server/services/audit"
 import type { PortalAccount } from "@/server/services/accounts"
@@ -37,7 +38,9 @@ export type ReportKey = keyof typeof REPORT_TITLES
 export type ReportFilters = {
   from?: string
   to?: string
+  faculty?: string
   department?: string
+  level?: string
   category?: string
   status?: string
   year?: string
@@ -69,6 +72,17 @@ const inRange = (value: Date | null | undefined, filters: ReportFilters) => {
 const matchesDepartment = (department: string | null | undefined, filters: ReportFilters) =>
   !filters.department || department === filters.department
 
+const matchesAcademic = (
+  row: { faculty?: string | null; department?: string | null; level?: string | null; graduationYear?: number | null },
+  filters: ReportFilters,
+) => {
+  if (filters.faculty && row.faculty !== filters.faculty) return false
+  if (!matchesDepartment(row.department, filters)) return false
+  if (filters.level && row.level !== filters.level) return false
+  if (filters.year && String(row.graduationYear ?? "") !== filters.year) return false
+  return true
+}
+
 export const buildReport = async (
   actor: PortalAccount,
   key: ReportKey,
@@ -82,13 +96,17 @@ export const buildReport = async (
     rows = people
       .filter((row) => row.role === "student" || row.role === "alumni")
       .filter((row) => row.status !== "retired")
-      .filter((row) => matchesDepartment(row.department, filters))
+      .filter((row) => matchesAcademic(row, filters))
       .filter((row) => !filters.status || row.status === filters.status)
       .filter((row) => inRange(row.createdAt, filters))
       .map((row) => ({
         name: row.fullName,
         role: row.role,
+        accountId: row.id,
+        faculty: row.faculty,
         department: row.department,
+        level: row.level,
+        graduationYear: row.graduationYear,
         status: row.status,
         joined: row.createdAt.toISOString().slice(0, 10),
       }))
@@ -112,7 +130,11 @@ export const buildReport = async (
         status: applications.status,
         submittedAt: applications.submittedAt,
         name: accounts.fullName,
+        accountId: accounts.id,
+        faculty: accounts.faculty,
         department: accounts.department,
+        level: accounts.level,
+        graduationYear: accounts.graduationYear,
         title: opportunities.title,
         category: opportunities.categorySlug,
       })
@@ -122,12 +144,16 @@ export const buildReport = async (
     rows = apps
       .filter((row) => !filters.status || row.status === filters.status)
       .filter((row) => !filters.category || row.category === filters.category)
-      .filter((row) => matchesDepartment(row.department, filters))
+      .filter((row) => matchesAcademic(row, filters))
       .filter((row) => inRange(row.submittedAt, filters))
       .map((row) => ({
         name: row.name,
         opportunity: row.title,
+        accountId: "accountId" in row ? row.accountId : undefined,
+        faculty: "faculty" in row ? row.faculty : null,
         department: row.department,
+        level: "level" in row ? row.level : null,
+        graduationYear: "graduationYear" in row ? row.graduationYear : null,
         status: row.status,
         submittedAt: row.submittedAt.toISOString().slice(0, 10),
       }))
@@ -137,7 +163,11 @@ export const buildReport = async (
         status: interviews.status,
         scheduledAt: interviews.scheduledAt,
         name: accounts.fullName,
+        accountId: accounts.id,
+        faculty: accounts.faculty,
         department: accounts.department,
+        level: accounts.level,
+        graduationYear: accounts.graduationYear,
         title: opportunities.title,
       })
       .from(interviews)
@@ -146,12 +176,16 @@ export const buildReport = async (
       .innerJoin(opportunities, eq(opportunities.id, applications.opportunityId))
     rows = items
       .filter((row) => !filters.status || row.status === filters.status)
-      .filter((row) => matchesDepartment(row.department, filters))
+      .filter((row) => matchesAcademic(row, filters))
       .filter((row) => inRange(row.scheduledAt, filters))
       .map((row) => ({
         name: row.name,
         opportunity: row.title,
+        accountId: "accountId" in row ? row.accountId : undefined,
+        faculty: "faculty" in row ? row.faculty : null,
         department: row.department,
+        level: "level" in row ? row.level : null,
+        graduationYear: "graduationYear" in row ? row.graduationYear : null,
         status: row.status,
         scheduledAt: row.scheduledAt.toISOString().slice(0, 10),
       }))
@@ -162,17 +196,25 @@ export const buildReport = async (
         purpose: bookings.purpose,
         createdAt: bookings.createdAt,
         name: accounts.fullName,
+        accountId: accounts.id,
+        faculty: accounts.faculty,
         department: accounts.department,
+        level: accounts.level,
+        graduationYear: accounts.graduationYear,
       })
       .from(bookings)
       .leftJoin(accounts, eq(accounts.id, bookings.requesterAccountId))
     rows = items
       .filter((row) => !filters.status || row.status === filters.status)
-      .filter((row) => matchesDepartment(row.department, filters))
+      .filter((row) => matchesAcademic(row, filters))
       .filter((row) => inRange(row.createdAt, filters))
       .map((row) => ({
         name: row.name ?? "Guest",
+        accountId: "accountId" in row ? row.accountId : undefined,
+        faculty: "faculty" in row ? row.faculty : null,
         department: row.department,
+        level: "level" in row ? row.level : null,
+        graduationYear: "graduationYear" in row ? row.graduationYear : null,
         purpose: row.purpose,
         status: row.status,
       }))
@@ -183,17 +225,25 @@ export const buildReport = async (
         status: siwesPlacements.status,
         createdAt: siwesPlacements.createdAt,
         name: accounts.fullName,
+        accountId: accounts.id,
+        faculty: accounts.faculty,
         department: accounts.department,
+        level: accounts.level,
+        graduationYear: accounts.graduationYear,
       })
       .from(siwesPlacements)
       .innerJoin(accounts, eq(accounts.id, siwesPlacements.studentAccountId))
     rows = items
       .filter((row) => !filters.status || row.status === filters.status)
-      .filter((row) => matchesDepartment(row.department, filters))
+      .filter((row) => matchesAcademic(row, filters))
       .filter((row) => inRange(row.createdAt, filters))
       .map((row) => ({
         name: row.name,
+        accountId: "accountId" in row ? row.accountId : undefined,
+        faculty: "faculty" in row ? row.faculty : null,
         department: row.department,
+        level: "level" in row ? row.level : null,
+        graduationYear: "graduationYear" in row ? row.graduationYear : null,
         organisation: row.organisation,
         status: row.status,
       }))
@@ -209,17 +259,25 @@ export const buildReport = async (
         status: cvClinicCases.status,
         createdAt: cvClinicCases.createdAt,
         name: accounts.fullName,
+        accountId: accounts.id,
+        faculty: accounts.faculty,
         department: accounts.department,
+        level: accounts.level,
+        graduationYear: accounts.graduationYear,
       })
       .from(cvClinicCases)
       .innerJoin(accounts, eq(accounts.id, cvClinicCases.accountId))
     rows = items
       .filter((row) => !filters.status || row.status === filters.status)
-      .filter((row) => matchesDepartment(row.department, filters))
+      .filter((row) => matchesAcademic(row, filters))
       .filter((row) => inRange(row.createdAt, filters))
       .map((row) => ({
         name: row.name,
+        accountId: "accountId" in row ? row.accountId : undefined,
+        faculty: "faculty" in row ? row.faculty : null,
         department: row.department,
+        level: "level" in row ? row.level : null,
+        graduationYear: "graduationYear" in row ? row.graduationYear : null,
         status: row.status,
         submitted: row.createdAt.toISOString().slice(0, 10),
       }))
@@ -229,16 +287,28 @@ export const buildReport = async (
         score: readinessScores.score,
         updatedAt: readinessScores.updatedAt,
         name: accounts.fullName,
+        accountId: accounts.id,
+        faculty: accounts.faculty,
         department: accounts.department,
+        level: accounts.level,
+        graduationYear: accounts.graduationYear,
         status: accounts.status,
       })
       .from(readinessScores)
       .innerJoin(accounts, eq(accounts.id, readinessScores.accountId))
     rows = items
       .filter((row) => row.status !== "retired")
-      .filter((row) => matchesDepartment(row.department, filters))
+      .filter((row) => matchesAcademic(row, filters))
       .filter((row) => inRange(row.updatedAt, filters))
-      .map((row) => ({ name: row.name, department: row.department, score: row.score }))
+      .map((row) => ({
+        name: row.name,
+        accountId: row.accountId,
+        faculty: row.faculty,
+        department: row.department,
+        level: row.level,
+        graduationYear: row.graduationYear,
+        score: row.score,
+      }))
   } else if (key === "outcomes") {
     const items = await db
       .select({
@@ -247,24 +317,51 @@ export const buildReport = async (
         submittedAt: outcomeSurveys.submittedAt,
         createdAt: outcomeSurveys.createdAt,
         name: accounts.fullName,
+        accountId: accounts.id,
+        faculty: accounts.faculty,
         department: accounts.department,
+        level: accounts.level,
+        graduationYear: accounts.graduationYear,
         year: accounts.graduationYear,
       })
       .from(outcomeSurveys)
       .innerJoin(accounts, eq(accounts.id, outcomeSurveys.accountId))
     rows = items
       .filter((row) => !filters.status || row.destination === filters.status)
-      .filter((row) => matchesDepartment(row.department, filters))
+      .filter((row) => matchesAcademic(row, filters))
       .filter((row) => !filters.year || String(row.year ?? "") === filters.year)
       .filter((row) => inRange(row.submittedAt ?? row.createdAt, filters))
       .map((row) => ({
         name: row.name,
+        accountId: "accountId" in row ? row.accountId : undefined,
+        faculty: "faculty" in row ? row.faculty : null,
         department: row.department,
+        level: "level" in row ? row.level : null,
+        graduationYear: "graduationYear" in row ? row.graduationYear : null,
         year: row.year,
         wave: row.wave,
         destination: row.destination,
       }))
   }
+  const academics = await loadAcademicRecords(
+    rows.map((row) => (typeof row.accountId === "string" ? row.accountId : "")).filter(Boolean),
+  )
+  rows = rows.map((row) => {
+    const academic = typeof row.accountId === "string" ? academicOf(academics, row.accountId) : null
+    const rest = { ...row }
+    delete rest.accountId
+    return academic
+      ? {
+          ...rest,
+          faculty: academic.faculty,
+          department: academic.department,
+          programme: academic.programme,
+          level: academic.level,
+          graduationYear: academic.graduationYear,
+          academicStatus: academic.academicStatus,
+        }
+      : rest
+  })
   const summary =
     key === "outcomes"
       ? Object.values(

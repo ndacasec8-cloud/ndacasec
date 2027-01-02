@@ -1,3 +1,4 @@
+import { flattenDepartments, normaliseFaculties, type FacultyConfig } from "@/school/campus"
 import { aboutContent } from "@/school/content/about"
 import { contactContent } from "@/school/content/contact"
 import { faqContent } from "@/school/content/faq"
@@ -181,6 +182,7 @@ export type OverlayDocument = {
     publicEmployerSignup: boolean
   }
   campus: {
+    faculties: FacultyConfig[]
     departments: string[]
     levels: string[]
     gradingScale: string
@@ -402,6 +404,10 @@ export const defaultOverlayDocument = (): OverlayDocument => ({
     publicEmployerSignup: schoolConfig.publicEmployerSignup,
   },
   campus: {
+    faculties: schoolConfig.faculties.map((faculty) => ({
+      name: faculty.name,
+      departments: [...faculty.departments],
+    })),
     departments: [...schoolConfig.departments],
     levels: [...schoolConfig.levels],
     gradingScale: schoolConfig.gradingScale,
@@ -452,6 +458,7 @@ export const defaultOverlayDocument = (): OverlayDocument => ({
       biography: "Biography",
       address: "Address",
       programme: "Programme",
+      faculty: "Faculty",
       department: "Department",
       level: "Level",
       qualification: "Qualification",
@@ -511,6 +518,13 @@ export const mergeOverlayDocument = (
   for (const role of Object.keys(next.sidebar) as (keyof typeof next.sidebar)[]) {
     next.sidebar[role] = withoutRetiredNav(next.sidebar[role] ?? [])
   }
+  const campusPatch = isRecord(patch) && isRecord(patch.campus) ? patch.campus : null
+  const legacyDepartments =
+    campusPatch && !campusPatch.faculties && Array.isArray(campusPatch.departments)
+      ? (campusPatch.departments as string[])
+      : undefined
+  next.campus.faculties = normaliseFaculties(legacyDepartments ? undefined : next.campus.faculties, legacyDepartments ?? next.campus.departments)
+  next.campus.departments = flattenDepartments(next.campus.faculties)
   return next
 }
 
@@ -536,7 +550,8 @@ export const legacyPatchToDocument = (payload: Record<string, unknown>): Record<
     }
   }
   if (payload.modules) patch.modules = payload.modules
-  if (payload.departments) patch.campus = { departments: payload.departments }
+  if (payload.faculties) patch.campus = { faculties: payload.faculties }
+  else if (payload.departments) patch.campus = { departments: payload.departments }
   if (payload.nav) patch.nav = payload.nav
   if (payload.dashboardAdminTitle) {
     patch.dashboardTitles = { casec_admin: payload.dashboardAdminTitle }

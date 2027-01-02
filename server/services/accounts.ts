@@ -14,6 +14,7 @@ export type PortalAccount = {
   fullName: string
   email: string
   matricNumber: string | null
+  faculty: string | null
   department: string | null
   level: string | null
   graduationYear: number | null
@@ -35,6 +36,7 @@ const toPortalAccount = (row: typeof accounts.$inferSelect): PortalAccount => {
     fullName: row.fullName,
     email: row.email,
     matricNumber: row.matricNumber,
+    faculty: row.faculty,
     department: row.department,
     level: row.level,
     graduationYear: row.graduationYear,

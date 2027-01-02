@@ -93,12 +93,14 @@ export default async function AdminOpportunityPage({ params }: { params: Promise
   ])
   const { listing, organisation, questions } = detail
   const eligibility = (listing.eligibility ?? {}) as {
+    faculties?: string[]
     departments?: string[]
     levels?: string[]
     minCgpa?: number
     graduationYear?: number
   }
   const eligibilityText = [
+    eligibility.faculties?.length ? `Faculties: ${eligibility.faculties.join(", ")}` : "",
     eligibility.departments?.length ? `Departments: ${eligibility.departments.join(", ")}` : "",
     eligibility.levels?.length ? `Levels: ${eligibility.levels.join(", ")}` : "",
     eligibility.minCgpa != null ? `Minimum CGPA: ${eligibility.minCgpa}` : "",
@@ -168,6 +170,7 @@ export default async function AdminOpportunityPage({ params }: { params: Promise
           ) : (
             <CentreListingForm
               categories={categories.map((category) => ({ slug: category.slug, name: category.name }))}
+              faculties={school.faculties}
               initial={{
                 id: listing.id,
                 categorySlug: listing.categorySlug,

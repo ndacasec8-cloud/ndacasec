@@ -28,7 +28,12 @@ export const GET = async (
         actor: session.account,
         opportunityId: id,
         status: url.searchParams.get("status") ?? undefined,
+        faculty: url.searchParams.get("faculty") ?? undefined,
         department: url.searchParams.get("department") ?? undefined,
+        level: url.searchParams.get("level") ?? undefined,
+        graduationYear: url.searchParams.get("graduationYear")
+          ? Number(url.searchParams.get("graduationYear"))
+          : undefined,
         query: url.searchParams.get("query") ?? undefined,
         sort:
           url.searchParams.get("sort") === "status" || url.searchParams.get("sort") === "department"

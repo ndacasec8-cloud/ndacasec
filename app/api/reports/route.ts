@@ -22,7 +22,9 @@ export const GET = async (request: Request) => {
     const filters = {
       from: url.searchParams.get("from") ?? undefined,
       to: url.searchParams.get("to") ?? undefined,
+      faculty: url.searchParams.get("faculty") ?? undefined,
       department: url.searchParams.get("department") ?? undefined,
+      level: url.searchParams.get("level") ?? undefined,
       category: url.searchParams.get("category") ?? undefined,
       status: url.searchParams.get("status") ?? undefined,
       year: url.searchParams.get("year") ?? undefined,

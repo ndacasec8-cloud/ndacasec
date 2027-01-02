@@ -1424,9 +1424,84 @@ export const CustomiserForm = ({
 
         {tab === "Campus" ? (
           <div className="grid gap-4">
-            <Field id="departments" label="Departments">
-              <Textarea id="departments" value={document.campus.departments.join("\n")} onChange={(event) => setDocument({ ...document, campus: { ...document.campus, departments: event.target.value.split("\n").map((item) => item.trim()).filter(Boolean) } })} />
-            </Field>
+            <div className="space-y-4">
+              <p className="text-sm font-medium text-[var(--color-heading)]">Faculties and departments</p>
+              {document.campus.faculties.map((faculty, index) => (
+                <div key={`${faculty.name}-${index}`} className="grid gap-3 rounded-lg border border-[var(--color-border)] p-3">
+                  <Field id={`faculty-${index}`} label="Faculty name">
+                    <Input
+                      id={`faculty-${index}`}
+                      value={faculty.name}
+                      onChange={(event) => {
+                        const faculties = document.campus.faculties.map((item, itemIndex) =>
+                          itemIndex === index ? { ...item, name: event.target.value } : item,
+                        )
+                        setDocument({
+                          ...document,
+                          campus: {
+                            ...document.campus,
+                            faculties,
+                            departments: faculties.flatMap((item) => item.departments),
+                          },
+                        })
+                      }}
+                    />
+                  </Field>
+                  <Field id={`faculty-departments-${index}`} label="Departments" hint="One department per line.">
+                    <Textarea
+                      id={`faculty-departments-${index}`}
+                      value={faculty.departments.join("\n")}
+                      onChange={(event) => {
+                        const departments = event.target.value.split("\n").map((item) => item.trim()).filter(Boolean)
+                        const faculties = document.campus.faculties.map((item, itemIndex) =>
+                          itemIndex === index ? { ...item, departments } : item,
+                        )
+                        setDocument({
+                          ...document,
+                          campus: {
+                            ...document.campus,
+                            faculties,
+                            departments: faculties.flatMap((item) => item.departments),
+                          },
+                        })
+                      }}
+                    />
+                  </Field>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => {
+                      const faculties = document.campus.faculties.filter((_, itemIndex) => itemIndex !== index)
+                      setDocument({
+                        ...document,
+                        campus: {
+                          ...document.campus,
+                          faculties,
+                          departments: faculties.flatMap((item) => item.departments),
+                        },
+                      })
+                    }}
+                  >
+                    Remove faculty
+                  </Button>
+                </div>
+              ))}
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() =>
+                  setDocument({
+                    ...document,
+                    campus: {
+                      ...document.campus,
+                      faculties: [...document.campus.faculties, { name: "New faculty", departments: ["New department"] }],
+                    },
+                  })
+                }
+              >
+                Add faculty
+              </Button>
+            </div>
             <Field id="levels" label="Levels">
               <Input id="levels" value={document.campus.levels.join(", ")} onChange={(event) => setDocument({ ...document, campus: { ...document.campus, levels: event.target.value.split(",").map((item) => item.trim()).filter(Boolean) } })} />
             </Field>

@@ -93,7 +93,7 @@ const makeStudent = async (email: string) => {
   await updateProfile(account, {
     phone: "08001112222",
     programme: "BSc Computing",
-    department: "Computing",
+    department: "Computer Science",
     academicStatus: "current_student",
     level: "300",
     qualification: "BSc",
@@ -347,7 +347,7 @@ describe("P6 notifications, saved jobs, recommendations", () => {
     const open = await publishListing(employer, admin, { title: "Open Analyst" })
     const ineligible = await publishListing(employer, admin, {
       title: "Business only",
-      eligibility: { departments: ["Business"] },
+      eligibility: { departments: ["Accounting"] },
     })
     const applied = await publishListing(employer, admin, { title: "Already applied" })
     const expired = await publishListing(employer, admin, { title: "Expired role" })

@@ -95,8 +95,10 @@ export default async function AdminVerificationCasePage({ params }: { params: Pr
                 { label: "Full name", value: account.fullName },
                 { label: "Checked as", value: roleLabel(verification.kind, roleLabels) },
                 { label: "Matric number", value: account.matricNumber ?? profile?.matricNumber },
+                { label: "Faculty", value: profile?.faculty ?? account.faculty },
                 { label: "Department", value: account.department ?? profile?.department },
                 { label: "Programme", value: profile?.programme },
+                { label: "Academic status", value: profile?.academicStatus },
                 ...(verification.kind === "student"
                   ? [{ label: "Level", value: account.level }]
                   : [{ label: "Qualification", value: profile?.qualification }]),

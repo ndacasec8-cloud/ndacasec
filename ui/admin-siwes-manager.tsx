@@ -5,13 +5,19 @@ import { Button } from "@/ui/button"
 import { DocumentLinks } from "@/ui/document-links"
 import { Field, Input, Select } from "@/ui/field"
 import { SiwesStaffActions } from "@/ui/siwes-forms"
+import { academicSummary } from "@/ui/academic-summary"
 import { StatusBadge } from "@/ui/status-badge"
 
 export type SiwesRow = {
   id: string
   fullName: string
   organisationName: string
+  faculty?: string | null
   department: string | null
+  programme?: string | null
+  level?: string | null
+  graduationYear?: number | null
+  academicStatus?: string | null
   sessionLabel: string | null
   status: string
   remarks?: string | null
@@ -137,7 +143,7 @@ export const AdminSiwesManager = ({
                 <StatusBadge status={row.status} />
               </div>
               <p className="mb-3 type-help">
-                {row.department ?? "No department"} {row.sessionLabel ? `· Session ${row.sessionLabel}` : ""}
+                {academicSummary(row)} {row.sessionLabel ? `· Session ${row.sessionLabel}` : ""}
               </p>
               {row.remarks ? <p className="mb-3 text-sm text-[var(--color-foreground)]">Remarks: {row.remarks}</p> : null}
               {row.files && row.files.length > 0 ? (

@@ -5,10 +5,13 @@ import { useState } from "react"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { Field, Input } from "@/ui/field"
+import { EligibilityFields } from "@/ui/eligibility-fields"
+import type { FacultyConfig } from "@/school/campus"
 import { StatusBadge } from "@/ui/status-badge"
 import { Table } from "@/ui/table"
 
 export type SeasonEligibility = {
+  faculties?: string[]
   departments?: string[]
   levels?: string[]
   minCgpa?: number
@@ -37,14 +40,19 @@ const joinList = (value: unknown) =>
 
 const dateValue = (value: string) => String(value).slice(0, 10)
 
+const stringList = (value: unknown) =>
+  Array.isArray(value) ? value.map((item) => String(item)).filter(Boolean) : []
+
 const eligibilityPayload = (input: {
-  departments: string
+  faculties: string[]
+  departments: string[]
   levels: string
   minCgpa: string
   graduationYear: string
   roles: string[]
 }) => ({
-  ...(splitList(input.departments).length ? { departments: splitList(input.departments) } : {}),
+  ...(input.faculties.length ? { faculties: input.faculties } : {}),
+  ...(input.departments.length ? { departments: input.departments } : {}),
   ...(splitList(input.levels).length ? { levels: splitList(input.levels) } : {}),
   ...(input.minCgpa ? { minCgpa: Number(input.minCgpa) } : {}),
   ...(input.graduationYear ? { graduationYear: Number(input.graduationYear) } : {}),
@@ -54,16 +62,19 @@ const eligibilityPayload = (input: {
 export const AdminSeasonsManager = ({
   initialRows,
   employers,
+  faculties,
 }: {
   initialRows: SeasonRow[]
   employers: { id: string; name: string }[]
+  faculties: FacultyConfig[]
 }) => {
   const [rows, setRows] = useState(initialRows)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [name, setName] = useState("")
   const [startsAt, setStartsAt] = useState("")
   const [endsAt, setEndsAt] = useState("")
-  const [departments, setDepartments] = useState("")
+  const [eligibleFaculties, setEligibleFaculties] = useState<string[]>([])
+  const [departments, setDepartments] = useState<string[]>([])
   const [levels, setLevels] = useState("")
   const [minCgpa, setMinCgpa] = useState("")
   const [graduationYear, setGraduationYear] = useState("")
@@ -77,7 +88,8 @@ export const AdminSeasonsManager = ({
     setName("")
     setStartsAt("")
     setEndsAt("")
-    setDepartments("")
+    setEligibleFaculties([])
+    setDepartments([])
     setLevels("")
     setMinCgpa("")
     setGraduationYear("")
@@ -91,7 +103,8 @@ export const AdminSeasonsManager = ({
     setName(row.name)
     setStartsAt(dateValue(row.startsAt))
     setEndsAt(dateValue(row.endsAt))
-    setDepartments(joinList(eligibility.departments))
+    setEligibleFaculties(stringList(eligibility.faculties))
+    setDepartments(stringList(eligibility.departments))
     setLevels(joinList(eligibility.levels))
     setMinCgpa(eligibility.minCgpa != null ? String(eligibility.minCgpa) : "")
     setGraduationYear(eligibility.graduationYear != null ? String(eligibility.graduationYear) : "")
@@ -106,7 +119,14 @@ export const AdminSeasonsManager = ({
     startsAt: startsAt ? new Date(startsAt).toISOString() : new Date().toISOString(),
     endsAt: endsAt ? new Date(endsAt).toISOString() : new Date(Date.now() + 30 * 86400000).toISOString(),
     organisationIds,
-    eligibility: eligibilityPayload({ departments, levels, minCgpa, graduationYear, roles }),
+    eligibility: eligibilityPayload({
+      faculties: eligibleFaculties,
+      departments,
+      levels,
+      minCgpa,
+      graduationYear,
+      roles,
+    }),
   })
 
   const create = async () => {
@@ -227,9 +247,15 @@ export const AdminSeasonsManager = ({
               onChange={(e) => setEndsAt(e.target.value)}
             />
           </Field>
-          <Field id="season-depts" label="Eligible departments (comma-separated)" hint="Optional. Leave blank to include every department.">
-            <Input id="season-depts" placeholder="Optional" value={departments} onChange={(e) => setDepartments(e.target.value)} />
-          </Field>
+          <div className="md:col-span-3">
+            <EligibilityFields
+              faculties={faculties}
+              selectedFaculties={eligibleFaculties}
+              selectedDepartments={departments}
+              onFacultiesChange={setEligibleFaculties}
+              onDepartmentsChange={setDepartments}
+            />
+          </div>
           <Field id="season-levels" label="Eligible levels (comma-separated)" hint="Optional. Leave blank to include every level.">
             <Input id="season-levels" placeholder="Optional" value={levels} onChange={(e) => setLevels(e.target.value)} />
           </Field>

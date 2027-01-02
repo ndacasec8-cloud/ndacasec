@@ -29,6 +29,7 @@ export default async function AlumniProfilePage() {
       <MentorProfileForm initial={mentor} />
       <ProfileForm
         role="alumni"
+        faculties={school.faculties}
         departments={school.departments}
         levels={school.levels}
         copy={document.profile}

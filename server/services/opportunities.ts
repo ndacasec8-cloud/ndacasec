@@ -394,6 +394,7 @@ export const getPublicOpportunity = async (id: string) => {
 export const checkEligibility = (
   eligibility: Record<string, unknown>,
   profile: {
+    faculty?: string | null
     department?: string | null
     level?: string | null
     cgpa?: string | null
@@ -401,6 +402,10 @@ export const checkEligibility = (
   },
 ) => {
   const reasons: string[] = []
+  const faculties = eligibility.faculties as string[] | undefined
+  if (faculties?.length && profile.faculty && !faculties.includes(profile.faculty)) {
+    reasons.push("Faculty is not eligible")
+  }
   const departments = eligibility.departments as string[] | undefined
   if (departments?.length && profile.department && !departments.includes(profile.department)) {
     reasons.push("Department is not eligible")

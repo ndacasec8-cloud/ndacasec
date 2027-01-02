@@ -20,10 +20,12 @@ const scoreListing = (
 ) => {
   const reasons: string[] = []
   let score = 0
-  if (profile.department && listing.eligibility && typeof listing.eligibility === "object") {
-    const departments = (listing.eligibility as { departments?: string[] }).departments
-    if (!departments?.length || departments.includes(profile.department)) {
-      reasons.push(`Matches department ${profile.department}`)
+  if (listing.eligibility && typeof listing.eligibility === "object") {
+    const eligibility = listing.eligibility as { departments?: string[]; faculties?: string[] }
+    const facultyOk = !eligibility.faculties?.length || (profile.faculty != null && eligibility.faculties.includes(profile.faculty))
+    const departmentOk = !eligibility.departments?.length || (profile.department != null && eligibility.departments.includes(profile.department))
+    if (facultyOk && departmentOk && (profile.faculty || profile.department)) {
+      reasons.push(`Matches ${[profile.faculty, profile.department].filter(Boolean).join(" · ")}`)
       score += 3
     }
   } else if (profile.department) {

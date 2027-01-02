@@ -7,6 +7,7 @@ import { VerificationImport } from "@/ui/verification-import"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { EmptyState } from "@/ui/empty-state"
+import { academicSummary } from "@/ui/academic-summary"
 import { FilterToolbar } from "@/ui/filter-toolbar"
 import { formatDate } from "@/ui/format"
 import { roleLabel, statusLabel } from "@/ui/labels"
@@ -102,10 +103,10 @@ export default async function AdminVerificationPage({ searchParams }: { searchPa
       ) : (
         <RecordsTable
           exportFilename="verification-selected.csv"
-          exportHeaders={["Name", "Matric", "Department", "Kind", "Status", "Since"]}
+          exportHeaders={["Name", "Matric", "Faculty", "Department", "Programme", "Level", "Graduation year", "Academic status", "Kind", "Status", "Since"]}
           headers={[
             "Person",
-            { label: "Department", className: WIDE },
+            { label: "Academic details", className: WIDE },
             { label: "Checked as", className: WIDE },
             "Status",
             { label: "Since", className: WIDE },
@@ -115,7 +116,12 @@ export default async function AdminVerificationPage({ searchParams }: { searchPa
             exportValues: [
               row.fullName,
               row.matricNumber ?? "No matric number",
+              row.faculty || "Not provided",
               row.department || "Not provided",
+              row.programme || "Not provided",
+              row.level || "Not provided",
+              row.graduationYear == null ? "Not provided" : String(row.graduationYear),
+              row.academicStatus || "Not provided",
               roleLabel(row.kind, roleLabels),
               row.status,
               formatDate(row.createdAt),
@@ -128,7 +134,7 @@ export default async function AdminVerificationPage({ searchParams }: { searchPa
                 detail={row.matricNumber ?? "No matric number"}
                 badge={row.status === "pending" ? { status: "pending_review", label: "Waiting" } : undefined}
               />,
-              <span key="department" className={WIDE}>{row.department || "Not provided"}</span>,
+              <span key="academic" className={WIDE}>{academicSummary(row)}</span>,
               <span key="kind" className={WIDE}>{roleLabel(row.kind, roleLabels)}</span>,
               <StatusBadge key="status" status={row.status} />,
               <span key="since" className={`whitespace-nowrap ${WIDE}`}>{formatDate(row.createdAt)}</span>,

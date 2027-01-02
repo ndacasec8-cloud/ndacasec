@@ -20,11 +20,11 @@ export const GET = async (request: Request) => {
         return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
       }
       const lines = result.rows.map((row) =>
-        [row.fullName, row.matricNumber, row.department, row.kind, row.status, row.createdAt.toISOString()]
+        [row.fullName, row.matricNumber, row.faculty, row.department, row.programme, row.level, row.graduationYear, row.academicStatus, row.kind, row.status, row.createdAt.toISOString()]
           .map((value) => cell(value == null ? null : String(value)))
           .join(","),
       )
-      return new NextResponse(["Name,Matric number,Department,Kind,Status,Opened", ...lines].join("\n"), {
+      return new NextResponse(["Name,Matric number,Faculty,Department,Programme,Level,Graduation year,Academic status,Kind,Status,Opened", ...lines].join("\n"), {
         headers: {
           "content-type": "text/csv; charset=utf-8",
           "content-disposition": "attachment; filename=verification-queue.csv",

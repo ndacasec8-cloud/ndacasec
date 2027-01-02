@@ -8,6 +8,7 @@ import {
   opportunities,
   organisations,
 } from "@/server/db/schema"
+import { academicOf, loadAcademicRecords } from "@/server/services/academic"
 import { writeAudit } from "@/server/services/audit"
 import { isApprovedOrganisation } from "@/server/services/employers"
 import { notifyRecipient } from "@/server/services/notifications"
@@ -61,7 +62,10 @@ export const listOpportunityApplications = async (input: {
   actor: PortalAccount
   opportunityId: string
   status?: string
+  faculty?: string
   department?: string
+  level?: string
+  graduationYear?: number
   query?: string
   sort?: "date" | "status" | "department"
   page?: number
@@ -90,7 +94,10 @@ export const listOpportunityApplications = async (input: {
   const filtered = rows.filter((row) => {
     const snapshot = row.snapshot as ApplicationSnapshot
     if (input.status && row.status !== input.status) return false
+    if (input.faculty && snapshot.profile.faculty !== input.faculty) return false
     if (input.department && snapshot.profile.department !== input.department) return false
+    if (input.level && snapshot.profile.level !== input.level) return false
+    if (input.graduationYear && snapshot.profile.graduationYear !== input.graduationYear) return false
     if (input.query) {
       const term = input.query.toLowerCase()
       if (
@@ -122,7 +129,12 @@ export const listOpportunityApplications = async (input: {
       applicantAccountId: row.applicantAccountId,
       fullName: row.fullName,
       email: row.email,
+      faculty: (row.snapshot as ApplicationSnapshot).profile.faculty,
       department: (row.snapshot as ApplicationSnapshot).profile.department,
+      programme: (row.snapshot as ApplicationSnapshot).profile.programme,
+      level: (row.snapshot as ApplicationSnapshot).profile.level,
+      graduationYear: (row.snapshot as ApplicationSnapshot).profile.graduationYear,
+      academicStatus: (row.snapshot as ApplicationSnapshot).profile.academicStatus,
     })),
     total: filtered.length,
     page,
@@ -150,17 +162,23 @@ export const exportOpportunityApplicationsCsv = async (
     .innerJoin(accounts, eq(accounts.id, applications.applicantAccountId))
     .where(eq(applications.opportunityId, opportunityId))
     .orderBy(desc(applications.submittedAt))
-  const header = "application_id,full_name,email,department,status,submitted_at"
-  const lines = rows.map((row) =>
-    [
+  const header = "application_id,full_name,email,faculty,department,programme,level,graduation_year,academic_status,status,submitted_at"
+  const lines = rows.map((row) => {
+    const profile = (row.snapshot as ApplicationSnapshot).profile
+    return [
       row.id,
       csvCell(row.fullName),
       csvCell(row.email),
-      csvCell((row.snapshot as ApplicationSnapshot).profile.department ?? ""),
+      csvCell(profile.faculty ?? ""),
+      csvCell(profile.department ?? ""),
+      csvCell(profile.programme ?? ""),
+      csvCell(profile.level ?? ""),
+      csvCell(profile.graduationYear == null ? "" : String(profile.graduationYear)),
+      csvCell(profile.academicStatus ?? ""),
       row.status,
       row.submittedAt.toISOString(),
-    ].join(","),
-  )
+    ].join(",")
+  })
   await writeAudit({
     actorAccountId: actor.id,
     actorUserId: actor.userId,
@@ -466,6 +484,10 @@ export const listAdminApplications = async (input: {
   employer?: string
   opportunity?: string
   opportunityId?: string
+  faculty?: string
+  department?: string
+  level?: string
+  graduationYear?: number
   from?: string
   to?: string
   page?: number
@@ -499,6 +521,10 @@ export const listAdminApplications = async (input: {
       )!,
     )
   }
+  if (input.faculty) filters.push(eq(accounts.faculty, input.faculty))
+  if (input.department) filters.push(eq(accounts.department, input.department))
+  if (input.level) filters.push(eq(accounts.level, input.level))
+  if (input.graduationYear) filters.push(eq(accounts.graduationYear, input.graduationYear))
   const where = filters.length ? and(...filters) : undefined
   const rows = await db
     .select({
@@ -510,6 +536,7 @@ export const listAdminApplications = async (input: {
       organisationId: opportunities.organisationId,
       fullName: accounts.fullName,
       email: accounts.email,
+      applicantAccountId: applications.applicantAccountId,
       centreNote: applications.centreNote,
     })
     .from(applications)
@@ -527,7 +554,17 @@ export const listAdminApplications = async (input: {
     .innerJoin(accounts, eq(accounts.id, applications.applicantAccountId))
     .leftJoin(organisations, eq(organisations.id, opportunities.organisationId))
     .where(where)
-  return { rows, total: Number(count), page, pageSize }
+  const academics = await loadAcademicRecords(rows.map((row) => row.applicantAccountId))
+  const enriched = rows
+    .map((row) => ({ ...row, ...academicOf(academics, row.applicantAccountId) }))
+    .filter((row) => {
+      if (input.faculty && row.faculty !== input.faculty) return false
+      if (input.department && row.department !== input.department) return false
+      if (input.level && row.level !== input.level) return false
+      if (input.graduationYear && row.graduationYear !== input.graduationYear) return false
+      return true
+    })
+  return { rows: enriched, total: Number(count), page, pageSize }
 }
 
 export const recordCentreNote = async (input: {

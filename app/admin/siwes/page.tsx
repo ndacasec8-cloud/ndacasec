@@ -2,6 +2,7 @@ import { requirePagePermission } from "@/server/auth/page-guards"
 import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { searchSiwes } from "@/server/services/siwes"
 import { AdminSiwesManager } from "@/ui/admin-siwes-manager"
+import { facultyDepartmentFields } from "@/ui/campus-filters"
 import { FilterToolbar } from "@/ui/filter-toolbar"
 import { textParam, type SearchParams } from "@/ui/query"
 import { RoleShell } from "@/ui/role-shell"
@@ -25,7 +26,10 @@ export default async function AdminSiwesPage({ searchParams }: { searchParams: P
   const params = await searchParams
   const filters = {
     query: textParam(params, "query"),
+    faculty: textParam(params, "faculty"),
     department: textParam(params, "department"),
+    level: textParam(params, "level"),
+    graduationYear: textParam(params, "graduationYear"),
     status: textParam(params, "status"),
     session: textParam(params, "session"),
   }
@@ -33,7 +37,10 @@ export default async function AdminSiwesPage({ searchParams }: { searchParams: P
     searchSiwes({
       actor: session.account,
       query: filters.query,
+      faculty: filters.faculty,
       department: filters.department,
+      level: filters.level,
+      graduationYear: filters.graduationYear ? Number(filters.graduationYear) : undefined,
       status: filters.status,
       session: filters.session,
     }),
@@ -51,13 +58,9 @@ export default async function AdminSiwesPage({ searchParams }: { searchParams: P
         resultCount={rows.length}
         resultLabel="records"
         fields={[
-          {
-            key: "department",
-            label: "Department",
-            type: "select",
-            emptyLabel: "All departments",
-            options: school.departments.map((department) => ({ value: department, label: department })),
-          },
+          ...facultyDepartmentFields(school),
+          { key: "level", label: "Level", type: "text", emptyLabel: "Any", placeholder: "For example 400" },
+          { key: "graduationYear", label: "Graduation year", type: "text", emptyLabel: "Any", placeholder: "YYYY" },
           {
             key: "status",
             label: "Status",
@@ -76,7 +79,12 @@ export default async function AdminSiwesPage({ searchParams }: { searchParams: P
           id: row.id,
           fullName: row.fullName,
           organisationName: row.organisationName,
+          faculty: row.faculty,
           department: row.department,
+          programme: row.programme,
+          level: row.level,
+          graduationYear: row.graduationYear,
+          academicStatus: row.academicStatus,
           sessionLabel: row.sessionLabel,
           status: row.status,
           remarks: row.remarks,

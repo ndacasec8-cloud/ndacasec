@@ -2,6 +2,7 @@ import { and, asc, eq, gt, ilike, inArray, or, sql } from "drizzle-orm"
 import { getDb, getSql } from "@/server/db/client"
 import { accounts, availabilitySlots, bookings, notificationJobs, rateLimits } from "@/server/db/schema"
 import { enqueueJob } from "@/server/jobs/queue"
+import { academicOf, loadAcademicRecords } from "@/server/services/academic"
 import { writeAudit } from "@/server/services/audit"
 import { requireModule } from "@/server/services/configuration"
 import { notifyRecipient } from "@/server/services/notifications"
@@ -275,13 +276,13 @@ export const listOwnBookings = async (account: PortalAccount) => {
 
 export const listStaffBookings = async (
   actor: PortalAccount,
-  input: { query?: string; status?: string } = {},
+  input: { query?: string; status?: string; faculty?: string; department?: string; level?: string; graduationYear?: number } = {},
 ) => {
   await requireModule("counselling")
   assertStaff(actor)
   const db = getDb()
   const term = input.query?.trim() ? `%${input.query.trim()}%` : null
-  return db
+  const rows = await db
     .select({
       id: bookings.id,
       status: bookings.status,
@@ -314,6 +315,16 @@ export const listStaffBookings = async (
       ),
     )
     .orderBy(asc(availabilitySlots.startsAt))
+  const academics = await loadAcademicRecords(rows.map((row) => row.requesterAccountId).filter((id): id is string => Boolean(id)))
+  return rows
+    .map((row) => ({ ...row, ...academicOf(academics, row.requesterAccountId) }))
+    .filter((row) => {
+      if (input.faculty && row.faculty !== input.faculty) return false
+      if (input.department && row.department !== input.department) return false
+      if (input.level && row.level !== input.level) return false
+      if (input.graduationYear && row.graduationYear !== input.graduationYear) return false
+      return true
+    })
 }
 
 const loadBooking = async (bookingId: string) => {
@@ -436,6 +447,7 @@ export const reviewBooking = async (input: {
         fullName: account.fullName,
         email: account.email,
         matricNumber: account.matricNumber,
+        faculty: account.faculty,
         department: account.department,
         level: account.level,
         graduationYear: account.graduationYear,

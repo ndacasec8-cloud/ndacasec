@@ -34,6 +34,7 @@ export const classifyStudentFromProfile = async (accountId: string) => {
       .update(accounts)
       .set({
         matricNumber: profile.matricNumber,
+        faculty: profile.faculty,
         department: profile.department,
         level: profile.level,
         graduationYear: profile.graduationYear,

@@ -2,7 +2,10 @@ import { requirePagePermission } from "@/server/auth/page-guards"
 import { listClinicQueue } from "@/server/services/clinic"
 import { ClinicReviewQueue } from "@/ui/clinic-review-queue"
 import { formatDate } from "@/ui/format"
+import { academicSummary } from "@/ui/academic-summary"
+import { facultyDepartmentFields } from "@/ui/campus-filters"
 import { FilterToolbar } from "@/ui/filter-toolbar"
+import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { textParam, type SearchParams } from "@/ui/query"
 import { RoleShell } from "@/ui/role-shell"
 
@@ -14,8 +17,22 @@ export default async function CounsellorClinicPage({ searchParams }: { searchPar
   const filters = {
     query: textParam(params, "query"),
     status: textParam(params, "status"),
+    faculty: textParam(params, "faculty"),
+    department: textParam(params, "department"),
+    level: textParam(params, "level"),
+    graduationYear: textParam(params, "graduationYear"),
   }
-  const rows = await listClinicQueue(session.account, filters)
+  const [school, rows] = await Promise.all([
+    getLiveSchoolConfig(),
+    listClinicQueue(session.account, {
+      query: filters.query,
+      status: filters.status,
+      faculty: filters.faculty,
+      department: filters.department,
+      level: filters.level,
+      graduationYear: filters.graduationYear ? Number(filters.graduationYear) : undefined,
+    }),
+  ])
   return (
     <RoleShell
       title="CV clinic queue"
@@ -40,12 +57,15 @@ export default async function CounsellorClinicPage({ searchParams }: { searchPar
               { value: "accepted", label: "Accepted" },
             ],
           },
+          ...facultyDepartmentFields(school),
+          { key: "level", label: "Level", type: "text", emptyLabel: "Any", placeholder: "For example 400" },
+          { key: "graduationYear", label: "Graduation year", type: "text", emptyLabel: "Any", placeholder: "YYYY" },
         ]}
       />
       <ClinicReviewQueue
         initialRows={rows.map((row) => ({
           id: row.id,
-          fullName: row.fullName,
+          fullName: `${row.fullName} · ${academicSummary(row)}`,
           status: row.status,
           note: row.note,
           reviewComments: null,

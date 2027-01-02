@@ -23,6 +23,7 @@ export default async function StudentProfilePage() {
       />
       <ProfileForm
         role="student"
+        faculties={school.faculties}
         departments={school.departments}
         levels={school.levels}
         copy={document.profile}

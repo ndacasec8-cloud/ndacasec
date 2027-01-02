@@ -56,7 +56,12 @@ export default async function AdminApplicationPage({ params }: { params: Promise
           <FactList
             facts={[
               { label: "Applicant", value: profile?.fullName ?? "Applicant" },
+              { label: "Faculty", value: profile?.faculty },
               { label: "Department", value: profile?.department },
+              { label: "Programme", value: profile?.programme },
+              { label: "Level", value: profile?.level },
+              { label: "Graduation year", value: profile?.graduationYear },
+              { label: "Academic status", value: profile?.academicStatus },
               { label: "Opportunity", value: <Link href={`/admin/opportunities/${detail.listing.id}`} className="text-[var(--color-primary)] underline">{detail.listing.title}</Link> },
               { label: "Submitted", value: formatDateTime(detail.application.submittedAt) },
               { label: "Listing", value: detail.listing.centreOwned ? "Centre opportunity" : "Employer opportunity" },

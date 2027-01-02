@@ -47,10 +47,10 @@ export const parseCsv = (text: string): CsvRow[] => {
 }
 
 export const STUDENT_TEMPLATE =
-  "matric_number,full_name,department,level,email\n"
+  "matric_number,full_name,faculty,department,level,programme,email\n"
 
 export const ALUMNI_TEMPLATE =
-  "matric_number,full_name,graduation_year,department,email\n"
+  "matric_number,full_name,graduation_year,faculty,department,programme,email\n"
 
 export const normaliseName = (value: string): string =>
   value.trim().toLowerCase().replace(/\s+/g, " ")

@@ -25,6 +25,7 @@ export default async function StudentCompleteProfilePage() {
       />
       <ProfileForm
         role="student"
+        faculties={school.faculties}
         departments={school.departments}
         levels={school.levels}
         copy={document.profile}

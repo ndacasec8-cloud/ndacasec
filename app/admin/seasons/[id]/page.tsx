@@ -37,6 +37,7 @@ export default async function AdminSeasonPage({ params }: { params: Promise<{ id
             facts={[
               { label: "Opens", value: formatDateTime(detail.season.startsAt) },
               { label: "Closes", value: formatDateTime(detail.season.endsAt) },
+              { label: "Faculties", value: Array.isArray(eligibility.faculties) ? eligibility.faculties.join(", ") : "Any" },
               { label: "Departments", value: Array.isArray(eligibility.departments) ? eligibility.departments.join(", ") : "Any" },
               { label: "Levels", value: Array.isArray(eligibility.levels) ? eligibility.levels.join(", ") : "Any" },
               { label: "Minimum CGPA", value: eligibility.minCgpa == null ? "Any" : String(eligibility.minCgpa) },

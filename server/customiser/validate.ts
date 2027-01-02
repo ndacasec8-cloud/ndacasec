@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { flattenDepartments, normaliseFaculties } from "@/school/campus"
 import { HOME_SECTIONS, SAFE_FONTS, type OverlayDocument } from "@/server/customiser/document"
 
 const hex = z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Use a 6-digit hex colour")
@@ -282,7 +283,16 @@ export const overlayDocumentSchema = z.object({
     publicEmployerSignup: z.boolean(),
   }),
   campus: z.object({
-    departments: z.array(text(80)).min(1).max(40),
+    faculties: z
+      .array(
+        z.object({
+          name: text(80),
+          departments: z.array(text(80)).min(1).max(40),
+        }),
+      )
+      .min(1)
+      .max(20),
+    departments: z.array(text(80)).min(1).max(80),
     levels: z.array(text(20)).min(1).max(20),
     gradingScale: text(10),
     industrialTrainingLabel: text(40),
@@ -356,6 +366,13 @@ export const overlayDocumentSchema = z.object({
 
 export const parseOverlayDocument = (value: unknown): OverlayDocument => {
   const parsed = overlayDocumentSchema.parse(value) as OverlayDocument
+  parsed.campus.faculties = normaliseFaculties(parsed.campus.faculties, parsed.campus.departments)
+  parsed.campus.departments = flattenDepartments(parsed.campus.faculties)
+  const names = new Set<string>()
+  for (const faculty of parsed.campus.faculties) {
+    if (names.has(faculty.name)) throw new Error("Faculty names must be unique")
+    names.add(faculty.name)
+  }
   parsed.theme.customCss = sanitiseCss(parsed.theme.customCss)
   parsed.pages.privacyBody = sanitiseText(parsed.pages.privacyBody)
   parsed.pages.termsBody = sanitiseText(parsed.pages.termsBody)

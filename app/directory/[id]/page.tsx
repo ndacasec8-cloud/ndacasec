@@ -5,6 +5,7 @@ import { industryLabel, jobTypeLabel, mentoringLabel } from "@/ui/alumni-fields"
 import { Avatar } from "@/ui/avatar"
 import { Button } from "@/ui/button"
 import { ConnectButton } from "@/ui/connect-button"
+import { academicSummary } from "@/ui/academic-summary"
 import { RoleShell } from "@/ui/role-shell"
 import { SectionCard } from "@/ui/section-card"
 
@@ -33,7 +34,7 @@ export default async function DirectoryProfilePage({ params }: { params: Promise
           <h2 className="text-2xl font-semibold text-[var(--color-heading)]">{profile.fullName}</h2>
           <p className="mt-1">{roleLine || "Role not listed"}</p>
           <p className="mt-2 type-help">
-            {[industryLabel(profile.industry), jobTypeLabel(profile.jobType), profile.faculty, profile.department, profile.programme, profile.graduationYear, profile.location]
+            {[industryLabel(profile.industry), jobTypeLabel(profile.jobType), academicSummary(profile), profile.location]
               .filter(Boolean)
               .join(" · ")}
           </p>
