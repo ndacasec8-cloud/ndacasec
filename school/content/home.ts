@@ -4,7 +4,7 @@ export const homeContent = {
       eyebrow: "Welcome to",
       title: "Career Services Centre",
       subtitle: "Nigerian Defence Academy, Kaduna",
-      body: "The Career Services Centre supports NDA cadets and graduates as they prepare for service, employment, further study, and professional life after the Academy.",
+      body: "The Career Services Centre supports NDA students and graduates as they prepare for service, employment, further study, and professional life after the Academy.",
       primary: { href: "/about", label: "Read More" },
       secondary: { href: "/opportunities", label: "Career Opportunities" },
       image: "/images/hero-slide-1.jpg",
@@ -13,7 +13,7 @@ export const homeContent = {
       eyebrow: "Get Prepared",
       title: "Build Your Skills",
       subtitle: "Prepare for service and work",
-      body: "Use counselling, CV guidance, and workshops to prepare applications, interviews, and the transition from cadet life to a professional role.",
+      body: "Use counselling, CV guidance, and workshops to prepare applications, interviews, and the transition from student life to a professional role.",
       primary: { href: "/resources", label: "Explore Resources" },
       secondary: { href: "/about", label: "Learn More" },
       image: "/images/hero-slide-2.jpg",
@@ -29,7 +29,7 @@ export const homeContent = {
     },
   ],
   featuresEyebrow: "What we offer",
-  featuresTitle: "Support for cadets and graduates",
+  featuresTitle: "Support for students and graduates",
   features: [
     {
       title: "Career counselling",
@@ -58,7 +58,7 @@ export const homeContent = {
   buildingCaption: "Nigerian Defence Academy, Kaduna",
   visionTitle: "Vision",
   vision:
-    "To help every NDA cadet and graduate move with confidence from Academy training into service, employment, or further study.",
+    "To help every NDA student and graduate move with confidence from Academy training into service, employment, or further study.",
   missionTitle: "Mission",
   mission:
     "To provide career guidance, employer connections, and practical preparation so members of the Nigerian Defence Academy can plan and pursue their next professional step.",
@@ -75,7 +75,7 @@ export const homeContent = {
   heroEyebrow: "Welcome to",
   heroTitle: "Career Services Centre",
   heroBody:
-    "Career support for cadets and graduates of the Nigerian Defence Academy, Kaduna.",
+    "Career support for students and graduates of the Nigerian Defence Academy, Kaduna.",
   primaryCta: { href: "/about", label: "Read More" },
   secondaryCta: { href: "/opportunities", label: "Career Opportunities" },
   roleCards: [

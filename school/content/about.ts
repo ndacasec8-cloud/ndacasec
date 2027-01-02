@@ -2,14 +2,14 @@ export const aboutContent = {
   title: "About the Career Services Centre",
   welcomeTitle: "Career Services Centre, Nigerian Defence Academy (NDA), Kaduna",
   intro:
-    "The Career Services Centre helps cadets and graduates of the Nigerian Defence Academy prepare for service, employment, further study, and professional life after the Academy.",
+    "The Career Services Centre helps students and graduates of the Nigerian Defence Academy prepare for service, employment, further study, and professional life after the Academy.",
   team: [] as { name: string; role: string; photo?: string }[],
   support:
     "The centre offers counselling, CV and interview preparation, employer connections, and guidance on placements, scholarships, and graduate opportunities.",
   sections: [
     {
       title: "Vision",
-      body: "To help every NDA cadet and graduate move with confidence from Academy training into service, employment, or further study.",
+      body: "To help every NDA student and graduate move with confidence from Academy training into service, employment, or further study.",
     },
     {
       title: "Mission",
@@ -25,7 +25,7 @@ export const aboutContent = {
     },
     {
       title: "Preparation workshops",
-      body: "Sessions on CVs, interviews, and the move from cadet training into professional roles.",
+      body: "Sessions on CVs, interviews, and the move from academic training into professional roles.",
     },
     {
       title: "Alumni network",

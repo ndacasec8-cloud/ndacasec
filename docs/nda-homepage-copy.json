@@ -27,7 +27,7 @@
     },
     "home.slides.0.body": {
       "old": "Welcome to the career services centre, your gateway to professional success. Whether you're exploring career options, searching for internships, or preparing for life after graduation, we are here to support you.",
-      "new": "The Career Services Centre supports NDA cadets and graduates as they prepare for service, employment, further study, and professional life after the Academy."
+      "new": "The Career Services Centre supports NDA students and graduates as they prepare for service, employment, further study, and professional life after the Academy."
     },
     "home.slides.1.title": {
       "old": "Build Your Skills &",
@@ -39,7 +39,7 @@
     },
     "home.slides.1.body": {
       "old": "Access workshops, webinars, and CV guidance. Prepare for interviews with expert coaching and career counselling from industry professionals.",
-      "new": "Use counselling, CV guidance, and workshops to prepare applications, interviews, and the transition from cadet life to a professional role."
+      "new": "Use counselling, CV guidance, and workshops to prepare applications, interviews, and the transition from student life to a professional role."
     },
     "home.slides.2.title": {
       "old": "Internships &",
@@ -59,7 +59,7 @@
     },
     "home.featuresTitle": {
       "old": "Our Features",
-      "new": "Support for cadets and graduates"
+      "new": "Support for students and graduates"
     },
     "home.features.0.title": { "old": "Skilled Instructors", "new": "Career counselling" },
     "home.features.0.body": {
@@ -97,7 +97,7 @@
     },
     "home.vision": {
       "old": "To empower students to discover and achieve their professional aspirations by providing comprehensive career development support and facilitating successful transitions into the workforce.",
-      "new": "To help every NDA cadet and graduate move with confidence from Academy training into service, employment, or further study."
+      "new": "To help every NDA student and graduate move with confidence from Academy training into service, employment, or further study."
     },
     "home.mission": {
       "old": "To offer personalized career guidance, connect students with employers, and enhance students' employability through skill development, networking opportunities and resources that foster professional growth.",
@@ -117,7 +117,7 @@
     },
     "pages.aboutIntro": {
       "old": "The career services centre empowers students to discover and achieve their professional aspirations.",
-      "new": "The Career Services Centre helps cadets and graduates of the Nigerian Defence Academy prepare for service, employment, further study, and professional life after the Academy."
+      "new": "The Career Services Centre helps students and graduates of the Nigerian Defence Academy prepare for service, employment, further study, and professional life after the Academy."
     },
     "pages.aboutSupport": {
       "old": "Our team of career professionals, counsellors, and industry partners work collaboratively to deliver personalised guidance, workshops, networking events, and access to internship and employment opportunities.",
