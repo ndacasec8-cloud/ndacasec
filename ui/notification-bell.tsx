@@ -30,7 +30,18 @@ export const NotificationBell = () => {
   }
 
   useEffect(() => {
-    void load()
+    let active = true
+    void fetch("/api/notifications?bell=1")
+      .then(async (response) => {
+        if (!response.ok || !active) return
+        const body = (await response.json()) as { rows: Notice[]; unread: number }
+        setRows(body.rows)
+        setUnread(body.unread)
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
   }, [])
 
   useEffect(() => {

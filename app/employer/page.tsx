@@ -12,6 +12,12 @@ import { SectionCard } from "@/ui/section-card"
 import { StatCard } from "@/ui/stat-card"
 import { StatusBadge } from "@/ui/status-badge"
 
+const isWithinLastWeek = (value: Date) => {
+  const cutoff = new Date()
+  cutoff.setDate(cutoff.getDate() - 7)
+  return value.getTime() >= cutoff.getTime()
+}
+
 export default async function EmployerHomePage() {
   const session = await requirePageRole(["employer"])
   const listings = await listOwnOpportunities(session.account)
@@ -19,8 +25,7 @@ export default async function EmployerHomePage() {
   const applications = await listEmployerApplications({ actor: session.account }).catch(() => ({ rows: [], listings: [] }))
   const seasons = await listOpenSeasons(session.account).catch(() => [])
   const announcements = await listAnnouncements("employer").catch(() => [])
-  const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000
-  const recent = applications.rows.filter((row) => row.submittedAt.getTime() >= weekAgo)
+  const recent = applications.rows.filter((row) => isWithinLastWeek(row.submittedAt))
   const awaiting = listings.filter((row) => row.status === "pending_review")
   return (
     <RoleShell title="Overview" description="Organisation status, active listings, and what still needs centre review.">

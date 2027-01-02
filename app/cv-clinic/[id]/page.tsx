@@ -15,24 +15,25 @@ export default async function CvClinicCasePage({ params }: { params: Promise<{ i
     )
   }
   const { id } = await params
+  let detail: Awaited<ReturnType<typeof getClinicCase>>
   try {
-    const detail = await getClinicCase(session.account, id)
-    return (
-      <RoleShell title="CV clinic case" description="Reviewer comments and resubmission.">
-        <ClinicCaseView
-          caseId={detail.clinicCase.id}
-          status={detail.clinicCase.status}
-          note={detail.clinicCase.note}
-          events={detail.events.map((event) => ({
-            id: event.id,
-            action: event.action,
-            comment: event.comment,
-            createdAt: event.createdAt.toISOString(),
-          }))}
-        />
-      </RoleShell>
-    )
+    detail = await getClinicCase(session.account, id)
   } catch {
     notFound()
   }
+  return (
+    <RoleShell title="CV clinic case" description="Reviewer comments and resubmission.">
+      <ClinicCaseView
+        caseId={detail.clinicCase.id}
+        status={detail.clinicCase.status}
+        note={detail.clinicCase.note}
+        events={detail.events.map((event) => ({
+          id: event.id,
+          action: event.action,
+          comment: event.comment,
+          createdAt: event.createdAt.toISOString(),
+        }))}
+      />
+    </RoleShell>
+  )
 }

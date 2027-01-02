@@ -200,23 +200,23 @@ export const BookingActions = ({
 export const StudentBookingActions = ({
   bookingId,
   status,
-  startsAt,
   noticeHours,
+  canChange,
   openSlots,
 }: {
   bookingId: string
   status: string
   startsAt: string
   noticeHours: number
+  canChange: boolean
   openSlots: { id: string; label: string }[]
 }) => {
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
   const [newSlotId, setNewSlotId] = useState(openSlots[0]?.id ?? "")
   const active = status === "pending" || status === "approved" || status === "rescheduled"
-  const withinNotice = new Date(startsAt).getTime() - Date.now() >= noticeHours * 60 * 60 * 1000
   if (!active) return null
-  if (!withinNotice) {
+  if (!canChange) {
     return <p className="type-help">Cancel and reschedule close {noticeHours} hours before the session.</p>
   }
 

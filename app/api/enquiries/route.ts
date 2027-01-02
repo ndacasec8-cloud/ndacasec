@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { getPortalSession } from "@/server/auth/session"
 import { assertSameOrigin, handleRouteError } from "@/server/http"
-import { followUpEnquiry, listOwnEnquiries, submitEnquiry } from "@/server/services/enquiries"
+import { listOwnEnquiries, submitEnquiry } from "@/server/services/enquiries"
 
 export const GET = async (request: Request) => {
   try {

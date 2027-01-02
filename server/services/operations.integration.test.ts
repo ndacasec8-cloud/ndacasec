@@ -190,7 +190,15 @@ describe("P9 operations", () => {
     expect(fulfilled.exportPayload).toBeTruthy()
     const again = await downloadPrivacyExport(admin, request.id)
     expect(again.exportPayload).toBeTruthy()
-    await expect(downloadPrivacyExport(student, request.id)).rejects.toThrow("Privacy request not found")
+    const own = await downloadPrivacyExport(student, request.id)
+    expect(own.exportPayload).toBeTruthy()
+    const other = await createPortalUser({
+      email: "prv-other@example.edu",
+      password: PASSWORD,
+      fullName: "Other",
+      role: "student",
+    })
+    await expect(downloadPrivacyExport(other, request.id)).rejects.toThrow("Privacy request not found")
   })
 
   it("Document 02 scenario 7: dashboard, approve employer, review listing, export, audit", async () => {

@@ -6,6 +6,9 @@ import { formatDateTime, formatDay, formatTime } from "@/ui/format"
 import { RoleShell } from "@/ui/role-shell"
 import { StatusBadge } from "@/ui/status-badge"
 
+const canChangeBooking = (startsAt: Date, noticeHours: number) =>
+  startsAt.getTime() - new Date().getTime() >= noticeHours * 60 * 60 * 1000
+
 export default async function CounsellingPage() {
   const session = await requirePagePermission("booking.self")
   const [slots, bookings, noticeHours] = await Promise.all([
@@ -63,6 +66,7 @@ export default async function CounsellingPage() {
               status={booking.status}
               startsAt={booking.startsAt.toISOString()}
               noticeHours={Number(noticeHours)}
+              canChange={canChangeBooking(booking.startsAt, Number(noticeHours))}
               openSlots={slots.map((slot) => ({ id: slot.id, label: formatDateTime(slot.startsAt) }))}
             />
           </article>

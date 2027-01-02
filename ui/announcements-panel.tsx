@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useCallback, useMemo, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { formatDate } from "@/ui/format"
 
@@ -13,6 +13,19 @@ export type AnnouncementItem = {
 }
 
 const storageKey = (userKey: string) => `announcements-dismissed:${userKey}`
+const listeners = new Set<() => void>()
+const emit = () => {
+  for (const listener of listeners) listener()
+}
+
+const readDismissed = (userKey: string) => {
+  try {
+    const stored = window.localStorage.getItem(storageKey(userKey))
+    return stored ? (JSON.parse(stored) as string[]) : []
+  } catch {
+    return []
+  }
+}
 
 export const AnnouncementsPanel = ({
   items,
@@ -21,24 +34,34 @@ export const AnnouncementsPanel = ({
   items: AnnouncementItem[]
   userKey: string
 }) => {
-  const [dismissed, setDismissed] = useState<string[]>([])
-
-  useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(storageKey(userKey))
-      setDismissed(stored ? (JSON.parse(stored) as string[]) : [])
-    } catch {
-      setDismissed([])
+  const subscribe = useCallback((onStoreChange: () => void) => {
+    listeners.add(onStoreChange)
+    window.addEventListener("storage", onStoreChange)
+    return () => {
+      listeners.delete(onStoreChange)
+      window.removeEventListener("storage", onStoreChange)
     }
-  }, [userKey])
+  }, [])
+  const snapshot = useSyncExternalStore(
+    subscribe,
+    () => window.localStorage.getItem(storageKey(userKey)) ?? "[]",
+    () => "[]",
+  )
+  const dismissed = useMemo(() => {
+    try {
+      return JSON.parse(snapshot) as string[]
+    } catch {
+      return readDismissed(userKey)
+    }
+  }, [snapshot, userKey])
 
   const visible = items.filter((item) => !dismissed.includes(item.id))
   if (visible.length === 0) return null
 
   const dismiss = (id: string) => {
     const next = [...dismissed, id]
-    setDismissed(next)
     window.localStorage.setItem(storageKey(userKey), JSON.stringify(next))
+    emit()
   }
 
   return (
