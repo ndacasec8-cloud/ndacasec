@@ -478,6 +478,7 @@ export const cancelBooking = async (actor: PortalAccount, bookingId: string) => 
     .update(availabilitySlots)
     .set({ status: "open", updatedAt: new Date() })
     .where(eq(availabilitySlots.id, slot.id))
+  await cancelReminderJobsForBooking(booking.id)
   await writeAudit({
     actorAccountId: actor.id,
     actorUserId: actor.userId,
@@ -511,14 +512,28 @@ export const deliverCounsellingReminder = async (input: {
   bookingId: string
   accountId: string
 }) => {
-  const { booking, slot } = await loadBooking(input.bookingId)
-  if (booking.status !== "approved" && booking.status !== "rescheduled") {
-    return { sent: false }
-  }
-  if (slot.startsAt.getTime() <= Date.now()) return { sent: false }
   const db = getDb()
+  const [booking] = input.bookingId
+    ? await db.select().from(bookings).where(eq(bookings.id, input.bookingId))
+    : []
+  if (!booking) {
+    return { sent: false, reason: "booking_missing" as const }
+  }
+  if (booking.status === "cancelled" || booking.status === "rejected" || booking.status === "completed") {
+    return { sent: false, reason: `booking_${booking.status}` as const }
+  }
+  if (booking.status !== "approved" && booking.status !== "rescheduled") {
+    return { sent: false, reason: `booking_${booking.status}` as const }
+  }
+  const [slot] = await db.select().from(availabilitySlots).where(eq(availabilitySlots.id, booking.slotId))
+  if (!slot) {
+    return { sent: false, reason: "booking_missing" as const }
+  }
+  if (slot.startsAt.getTime() <= Date.now()) return { sent: false, reason: "slot_passed" as const }
   const [account] = await db.select().from(accounts).where(eq(accounts.id, input.accountId))
-  if (!account) return { sent: false }
+  if (!account || account.status === "retired" || account.status === "deactivated" || account.status === "suspended") {
+    return { sent: false, reason: "account_unavailable" as const }
+  }
   await notifyRecipient({
     recipientAccountId: account.id,
     recipientEmail: account.email,
@@ -530,6 +545,33 @@ export const deliverCounsellingReminder = async (input: {
     sendEmail: true,
   })
   return { sent: true }
+}
+
+const cancelReminderJobsForBooking = async (bookingId: string) => {
+  const db = getDb()
+  await db
+    .update(notificationJobs)
+    .set({ status: "completed", lastError: "booking_cancelled", updatedAt: new Date() })
+    .where(
+      and(
+        eq(notificationJobs.jobType, "counselling_reminder"),
+        eq(notificationJobs.status, "pending"),
+        sql`${notificationJobs.payload}->>'bookingId' = ${bookingId}`,
+      ),
+    )
+}
+
+export const cancelPendingJobsForAccount = async (accountId: string) => {
+  const db = getDb()
+  await db
+    .update(notificationJobs)
+    .set({ status: "completed", lastError: "account_unavailable", updatedAt: new Date() })
+    .where(
+      and(
+        eq(notificationJobs.status, "pending"),
+        sql`${notificationJobs.payload}->>'accountId' = ${accountId}`,
+      ),
+    )
 }
 
 export const listActiveBookingsForSlot = async (slotId: string) => {

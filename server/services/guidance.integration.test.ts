@@ -124,6 +124,44 @@ describe("P7 counselling, case notes, CV tools", () => {
     ).toHaveLength(1)
   })
 
+  it("FR-CNS-07: counselling reminders for missing or cancelled bookings complete as a no-op", async () => {
+    const counsellor = await createPortalUser({
+      email: "reminder-miss-counsellor@example.edu",
+      password: PASSWORD,
+      fullName: "Counsellor",
+      role: "counsellor",
+    })
+    const student = await createPortalUser({
+      email: "reminder-miss-student@example.edu",
+      password: PASSWORD,
+      fullName: "Student",
+      role: "student",
+    })
+    const slot = await publishSlot({ actor: counsellor, ...futureSlot(72) })
+    const booking = await bookSlot({
+      account: student,
+      slotId: slot.id,
+      purpose: "Reminder",
+    })
+    await reviewBooking({
+      actor: counsellor,
+      bookingId: booking.id,
+      decision: "approved",
+      meetingLink: "https://meet.example.edu/reminder",
+    })
+    await cancelBooking(counsellor, booking.id)
+    const cancelled = await deliverCounsellingReminder({
+      bookingId: booking.id,
+      accountId: student.id,
+    })
+    expect(cancelled).toEqual({ sent: false, reason: "booking_cancelled" })
+    const missing = await deliverCounsellingReminder({
+      bookingId: "00000000-0000-4000-8000-000000000099",
+      accountId: student.id,
+    })
+    expect(missing).toEqual({ sent: false, reason: "booking_missing" })
+  })
+
   it("FR-CNS-09: cancel inside the notice period is refused and cancel outside frees the slot", async () => {
     const counsellor = await createPortalUser({
       email: "cancel-counsellor@example.edu",

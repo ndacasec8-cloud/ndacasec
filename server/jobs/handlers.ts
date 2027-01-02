@@ -19,10 +19,13 @@ export const handleJob = async (jobType: string, payload: JobPayload): Promise<v
   }
   if (jobType === "counselling_reminder") {
     const { deliverCounsellingReminder } = await import("@/server/services/counselling")
-    await deliverCounsellingReminder({
+    const result = await deliverCounsellingReminder({
       bookingId: String(payload.bookingId ?? ""),
       accountId: String(payload.accountId ?? ""),
     })
+    if (!result.sent && result.reason) {
+      payload.skipReason = result.reason
+    }
     return
   }
   if (jobType === "mentoring_reminder") {

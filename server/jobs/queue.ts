@@ -55,11 +55,16 @@ const scrubbedPayload = sql`case when ${notificationJobs.payload} ->> 'sensitive
   then jsonb_build_object('to', ${notificationJobs.payload} -> 'to', 'title', ${notificationJobs.payload} -> 'title', 'scrubbed', true)
   else ${notificationJobs.payload} end`
 
-export const completeJob = async (id: string) => {
+export const completeJob = async (id: string, note?: string | null) => {
   const db = getDb()
   await db
     .update(notificationJobs)
-    .set({ status: "completed", payload: scrubbedPayload, lastError: null, updatedAt: new Date() })
+    .set({
+      status: "completed",
+      payload: scrubbedPayload,
+      lastError: note ? note.slice(0, 500) : null,
+      updatedAt: new Date(),
+    })
     .where(eq(notificationJobs.id, id))
 }
 

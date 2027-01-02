@@ -101,6 +101,8 @@ export const setAccountStatus = async (input: {
     await tx.update(accounts).set({ status, updatedAt: new Date() }).where(eq(accounts.id, target.id))
     if (input.status !== "active") {
       await tx.delete(sessions).where(eq(sessions.userId, target.userId))
+      const { cancelPendingJobsForAccount } = await import("@/server/services/counselling")
+      await cancelPendingJobsForAccount(target.id)
     }
     await writeAudit(
       {

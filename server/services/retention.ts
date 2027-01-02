@@ -76,6 +76,8 @@ export const disposeExpiredRecords = async () => {
         updatedAt: new Date(),
       })
       .where(eq(alumniProfiles.accountId, account.id))
+    const { cancelPendingJobsForAccount } = await import("@/server/services/counselling")
+    await cancelPendingJobsForAccount(account.id)
     await writeAudit({
       missingActor: "system",
       action: "account.retired",

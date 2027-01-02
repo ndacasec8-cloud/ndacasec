@@ -1,6 +1,6 @@
 import { handleJob } from "@/server/jobs/handlers"
 import { nextWorkerDelay, workerErrorFields } from "@/server/jobs/backoff"
-import { claimDueJobs, completeJob, failJob } from "@/server/jobs/queue"
+import { claimDueJobs, completeJob, failJob, type JobPayload } from "@/server/jobs/queue"
 import { enqueueDailyJobs } from "@/server/jobs/schedule"
 import { log } from "@/server/log"
 
@@ -8,8 +8,13 @@ export const processDueJobs = async (limit = 10): Promise<number> => {
   const jobs = await claimDueJobs(limit)
   for (const job of jobs) {
     try {
-      await handleJob(job.jobType, job.payload as Record<string, unknown>)
-      await completeJob(job.id)
+      const payload = (job.payload ?? {}) as JobPayload
+      await handleJob(job.jobType, payload)
+      const skipReason = typeof payload.skipReason === "string" ? payload.skipReason : null
+      await completeJob(job.id, skipReason)
+      if (skipReason) {
+        log.info("job.skipped", { jobId: job.id, jobType: job.jobType, reason: skipReason })
+      }
       if (job.jobType === "send_email") {
         log.info("email.sent", { jobId: job.id, template: "generic_notice" })
       }
