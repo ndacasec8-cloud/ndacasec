@@ -2,45 +2,85 @@ import Link from "next/link"
 import type { ButtonHTMLAttributes, ReactNode } from "react"
 import { cn } from "@/ui/cn"
 
+type ButtonVariant = "primary" | "secondary" | "ghost" | "danger"
+
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   href?: string
-  variant?: "primary" | "secondary" | "ghost" | "danger"
+  variant?: ButtonVariant
+  loading?: boolean
   children: ReactNode
 }
 
-const styles = {
-  primary:
-    "bg-[var(--color-primary)] text-[var(--color-on-primary)] hover:bg-[var(--color-button-hover)]",
-  secondary:
-    "bg-[var(--color-card)] text-[var(--color-foreground)] border border-[var(--color-border)] hover:bg-[var(--color-muted)]",
-  danger: "bg-[var(--color-destructive)] text-white hover:opacity-95",
-  ghost: "bg-transparent text-[var(--color-foreground)] hover:bg-[var(--color-muted)]",
+const variantClass: Record<ButtonVariant, string> = {
+  primary: "ui-button-primary",
+  secondary: "ui-button-secondary",
+  danger: "ui-button-danger",
+  ghost: "ui-button-ghost",
 }
 
 export const Button = ({
   href,
   variant = "primary",
+  loading = false,
   className,
   children,
+  disabled,
+  type,
   ...props
 }: ButtonProps) => {
-  const classes = cn(
-    "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius)] px-4 py-2 text-base font-semibold transition-opacity duration-200",
-    styles[variant],
-    className,
+  const classes = cn("ui-button", variantClass[variant], className)
+  const content = (
+    <>
+      {loading ? <span className="ui-spinner" aria-hidden="true" /> : null}
+      {children}
+    </>
   )
 
   if (href) {
     return (
-      <Link href={href} className={classes}>
-        {children}
+      <Link href={href} className={classes} aria-disabled={disabled || loading || undefined}>
+        {content}
       </Link>
     )
   }
 
   return (
-    <button className={classes} {...props}>
-      {children}
+    <button
+      type={type}
+      className={classes}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      {...props}
+    >
+      {content}
     </button>
   )
 }
+
+export const IconButton = ({
+  label,
+  variant = "secondary",
+  loading = false,
+  className,
+  children,
+  disabled,
+  type,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  label: string
+  variant?: ButtonVariant
+  loading?: boolean
+  children: ReactNode
+}) => (
+  <button
+    type={type ?? "button"}
+    aria-label={label}
+    title={label}
+    className={cn("ui-button ui-button-icon", variantClass[variant], className)}
+    disabled={disabled || loading}
+    aria-busy={loading || undefined}
+    {...props}
+  >
+    {loading ? <span className="ui-spinner" aria-hidden="true" /> : children}
+  </button>
+)

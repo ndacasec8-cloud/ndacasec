@@ -1,6 +1,6 @@
 import { desc, eq } from "drizzle-orm"
 import { schoolConfig, type SchoolConfig } from "@/school/school.config"
-import { schoolTheme } from "@/school/theme"
+import { adoptInstitutionalColour, schoolTheme } from "@/school/theme"
 import {
   defaultOverlayDocument,
   legacyPatchToDocument,
@@ -62,6 +62,16 @@ export const getPublishedVersion = async (): Promise<number> => {
   }
 }
 
+const withInstitutionalDefaults = (document: OverlayDocument): OverlayDocument => {
+  const theme = { ...document.theme }
+  for (const [key, value] of Object.entries(theme)) {
+    if (typeof value === "string" && value.startsWith("#")) {
+      theme[key as keyof typeof theme] = adoptInstitutionalColour(value) as never
+    }
+  }
+  return { ...document, theme }
+}
+
 const withCurrentSidebar = (document: OverlayDocument): OverlayDocument => ({
   ...document,
   sidebar: Object.fromEntries(
@@ -76,7 +86,7 @@ export const getPublishedDocument = async (): Promise<OverlayDocument> => {
     if (!row) return resolveAutoColours(defaults)
     const raw = (row.payload ?? {}) as Record<string, unknown>
     const source = raw.identity ? raw : legacyPatchToDocument(raw)
-    const merged = mergeOverlayDocument(defaults, source)
+    const merged = withInstitutionalDefaults(mergeOverlayDocument(defaults, source))
     return withCurrentSidebar(
       parseOverlayDocument(withoutPlaceholderFavicon(applyPublishedHeaderFallback(merged, source))),
     )
@@ -90,7 +100,9 @@ export const getDraftDocument = async (): Promise<OverlayDocument> => {
   if (row?.draft) {
     return withCurrentSidebar(
       parseOverlayDocument(
-        withoutPlaceholderFavicon(applyPublishedHeaderFallback(mergeOverlayDocument(defaultOverlayDocument(), row.draft), row.draft)),
+        withoutPlaceholderFavicon(
+          applyPublishedHeaderFallback(withInstitutionalDefaults(mergeOverlayDocument(defaultOverlayDocument(), row.draft)), row.draft),
+        ),
       ),
     )
   }

@@ -1,0 +1,12 @@
+# Deferred checks
+
+Speed-mode pushes skip these until a later pass. Each entry names the commit step and what was not run.
+
+## Institutional palette, type scale, and buttons
+
+- Full test suite
+- End-to-end tests
+- Accessibility scan
+- Screenshots
+- Continuous integration wait
+- Lint

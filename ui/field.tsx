@@ -11,13 +11,13 @@ type FieldProps = {
 
 export const Field = ({ id, label, error, hint, children }: FieldProps) => (
   <div className="space-y-1">
-    <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-gray-700">
+    <label htmlFor={id} className="type-label mb-1 block">
       {label}
     </label>
     {children}
-    {hint ? <p className="text-sm text-[var(--color-secondary)]">{hint}</p> : null}
+    {hint ? <p className="type-help">{hint}</p> : null}
     {error ? (
-      <p id={`${id}-error`} className="text-sm text-[var(--color-destructive)]" role="alert">
+      <p id={`${id}-error`} className="text-xs text-[var(--color-destructive)]" role="alert">
         {error}
       </p>
     ) : null}
@@ -25,7 +25,7 @@ export const Field = ({ id, label, error, hint, children }: FieldProps) => (
 )
 
 const controlClass =
-  "min-h-11 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+  "min-h-11 w-full rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm text-[var(--color-heading)] transition-colors duration-150 placeholder:text-[var(--color-foreground)] focus:border-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-60"
 
 export const Input = ({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) => (
   <input className={cn(controlClass, className)} {...props} />
