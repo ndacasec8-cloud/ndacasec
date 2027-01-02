@@ -28,6 +28,8 @@ export const PublishSlotForm = () => {
       body: JSON.stringify({
         startsAt: new Date(String(form.get("startsAt") ?? "")).toISOString(),
         endsAt: new Date(String(form.get("endsAt") ?? "")).toISOString(),
+        mode: String(form.get("mode") ?? "in_person"),
+        locationOrLink: String(form.get("locationOrLink") ?? ""),
       }),
     })
     const body = (await response.json()) as { error?: string }
@@ -43,11 +45,25 @@ export const PublishSlotForm = () => {
       <h2 className="text-2xl font-semibold">Publish a slot</h2>
       {message ? <Alert tone="success">{message}</Alert> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
-      <Field id="startsAt" label="Starts">
+      <Field id="startsAt" label="Starts" required>
         <Input id="startsAt" name="startsAt" type="datetime-local" required />
       </Field>
-      <Field id="endsAt" label="Ends">
+      <Field id="endsAt" label="Ends" required>
         <Input id="endsAt" name="endsAt" type="datetime-local" required />
+      </Field>
+      <Field id="mode" label="Mode" required>
+        <Select id="mode" name="mode" required defaultValue="in_person">
+          <option value="in_person">In person</option>
+          <option value="online">Online</option>
+        </Select>
+      </Field>
+      <Field
+        id="locationOrLink"
+        label="Location or meeting link"
+        required
+        hint="For in-person slots, enter the room or campus location. For online slots, enter the meeting link."
+      >
+        <Input id="locationOrLink" name="locationOrLink" required />
       </Field>
       <Button type="submit">Publish slot</Button>
     </form>

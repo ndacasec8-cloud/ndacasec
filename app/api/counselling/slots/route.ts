@@ -22,7 +22,12 @@ export const POST = async (request: Request) => {
   try {
     assertSameOrigin(request)
     const session = await requirePermission("booking.manage", request.headers)
-    const body = (await request.json()) as { startsAt?: string; endsAt?: string }
+    const body = (await request.json()) as {
+      startsAt?: string
+      endsAt?: string
+      mode?: string
+      locationOrLink?: string
+    }
     if (!body.startsAt || !body.endsAt) {
       return NextResponse.json({ error: "Slot times are required" }, { status: 400 })
     }
@@ -31,6 +36,8 @@ export const POST = async (request: Request) => {
         actor: session.account,
         startsAt: body.startsAt,
         endsAt: body.endsAt,
+        mode: body.mode === "online" || body.mode === "in_person" ? body.mode : undefined,
+        locationOrLink: body.locationOrLink,
       }),
       { status: 201 },
     )
