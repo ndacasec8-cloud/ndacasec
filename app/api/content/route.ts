@@ -3,6 +3,7 @@ import { requirePermission } from "@/server/auth/session"
 import { assertSameOrigin, handleRouteError } from "@/server/http"
 import {
   getPublishedPage,
+  listAdminPages,
   listAnnouncements,
   saveAnnouncement,
   saveContentPage,
@@ -13,6 +14,10 @@ export const GET = async (request: Request) => {
     const url = new URL(request.url)
     const slug = url.searchParams.get("slug")
     if (slug) return NextResponse.json({ page: await getPublishedPage(slug) })
+    if (url.searchParams.get("admin") === "1") {
+      const session = await requirePermission("content.manage", request.headers)
+      return NextResponse.json({ rows: await listAdminPages(session.account) })
+    }
     return NextResponse.json({
       rows: await listAnnouncements(url.searchParams.get("audience") ?? undefined),
     })
@@ -32,18 +37,22 @@ export const POST = async (request: Request) => {
       title?: string
       body?: string
       audience?: string
+      linkUrl?: string
       status?: "draft" | "published" | "archived"
     }
     if (body.kind === "page" && body.slug && body.title && body.body) {
+      const status =
+        body.status === "draft" || body.status === "archived" ? body.status : "published"
       return NextResponse.json(
         await saveContentPage({
           actor: session.account,
+          id: body.id,
           slug: body.slug,
           title: body.title,
           body: body.body,
-          status: body.status === "draft" ? "draft" : "published",
+          status,
         }),
-        { status: 201 },
+        { status: body.id ? 200 : 201 },
       )
     }
     if (body.kind === "announcement" && body.title && body.body && body.audience) {
@@ -54,6 +63,7 @@ export const POST = async (request: Request) => {
           title: body.title,
           body: body.body,
           audience: body.audience,
+          linkUrl: body.linkUrl,
           status: body.status === "draft" || body.status === "archived" ? body.status : "published",
         }),
         { status: body.id ? 200 : 201 },

@@ -30,6 +30,7 @@ export default async function CounsellorHomePage() {
             title: item.title,
             body: item.body,
             createdAt: item.createdAt.toISOString(),
+            href: item.linkUrl,
           }))}
         />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

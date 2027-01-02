@@ -1,11 +1,20 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
 import {
+  listAdminPages,
   searchAdminAnnouncements,
   searchAdminEvents,
   searchAdminResources,
 } from "@/server/services/content"
+import { listActiveCategories } from "@/server/services/opportunities"
 import { AnnouncementAdminNav } from "@/ui/admin-section-nav"
 import { AdminContentManager } from "@/ui/admin-content-manager"
+import {
+  mapAdminAnnouncement,
+  mapAdminEvent,
+  mapAdminPage,
+  mapAdminResource,
+  mapCategoryOptions,
+} from "@/ui/admin-content-mappers"
 import { FilterToolbar } from "@/ui/filter-toolbar"
 import { textParam, type SearchParams } from "@/ui/query"
 import { RoleShell } from "@/ui/role-shell"
@@ -20,10 +29,13 @@ export default async function AdminContentPage({ searchParams }: { searchParams:
     status: textParam(params, "status"),
     audience: textParam(params, "audience"),
   }
-  const [events, resources, announcements] = await Promise.all([
+  const [events, resources, announcements, pages, eventCategories, resourceCategories] = await Promise.all([
     searchAdminEvents(session.account, { query: filters.query, status: filters.status }),
     searchAdminResources(session.account, { query: filters.query, status: filters.status }),
     searchAdminAnnouncements(session.account, filters),
+    listAdminPages(session.account),
+    listActiveCategories("event"),
+    listActiveCategories("resource"),
   ])
   return (
     <RoleShell
@@ -67,31 +79,12 @@ export default async function AdminContentPage({ searchParams }: { searchParams:
       />
       <AdminContentManager
         initialTab="Announcements"
-        initialEvents={events.map((row) => ({
-          id: row.id,
-          title: row.title,
-          description: row.description,
-          startsAt: row.startsAt.toISOString(),
-          location: row.location,
-          organiser: row.organiser,
-          status: row.status,
-        }))}
-        initialResources={resources.map((row) => ({
-          id: row.id,
-          title: row.title,
-          description: row.description,
-          categorySlug: row.categorySlug,
-          externalUrl: row.externalUrl,
-          documentId: row.documentId,
-          status: row.status,
-        }))}
-        initialAnnouncements={announcements.map((row) => ({
-          id: row.id,
-          title: row.title,
-          body: row.body,
-          audience: row.audience,
-          status: row.status,
-        }))}
+        initialEvents={events.map(mapAdminEvent)}
+        initialResources={resources.map(mapAdminResource)}
+        initialAnnouncements={announcements.map(mapAdminAnnouncement)}
+        initialPages={pages.map(mapAdminPage)}
+        eventCategories={mapCategoryOptions(eventCategories)}
+        resourceCategories={mapCategoryOptions(resourceCategories)}
       />
     </RoleShell>
   )

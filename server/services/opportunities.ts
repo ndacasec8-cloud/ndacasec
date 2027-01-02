@@ -468,6 +468,8 @@ export const listOwnOpportunities = async (account: PortalAccount) => {
     .orderBy(desc(opportunities.createdAt))
 }
 
+const CATEGORY_KINDS = new Set(["opportunity", "resource", "event"])
+
 export const listActiveOpportunityCategories = async () => {
   const db = getDb()
   return db
@@ -477,29 +479,45 @@ export const listActiveOpportunityCategories = async () => {
     .orderBy(asc(categories.name))
 }
 
+export const listActiveCategories = async (kind: "opportunity" | "resource" | "event") => {
+  const db = getDb()
+  return db
+    .select()
+    .from(categories)
+    .where(and(eq(categories.kind, kind), eq(categories.active, true)))
+    .orderBy(asc(categories.name))
+}
+
 export const manageCategories = {
-  list: async () => {
+  list: async (kind?: "opportunity" | "resource" | "event") => {
     const db = getDb()
-    return db.select().from(categories).where(eq(categories.kind, "opportunity")).orderBy(asc(categories.name))
+    if (kind) {
+      return db.select().from(categories).where(eq(categories.kind, kind)).orderBy(asc(categories.name))
+    }
+    return db.select().from(categories).orderBy(asc(categories.kind), asc(categories.name))
   },
-  add: async (name: string, slug: string, actor: PortalAccount) => {
+  add: async (
+    name: string,
+    slug: string,
+    actor: PortalAccount,
+    kind: "opportunity" | "resource" | "event" = "opportunity",
+  ) => {
+    if (!CATEGORY_KINDS.has(kind)) throw new Error("Category kind is invalid")
     const db = getDb()
-    const [created] = await db.insert(categories).values({ kind: "opportunity", name, slug }).returning()
+    const [created] = await db.insert(categories).values({ kind, name, slug }).returning()
     await writeAudit({
       actorAccountId: actor.id,
       actorUserId: actor.userId,
       action: "category.created",
       entityType: "category",
       entityId: slug,
+      newValue: { kind },
     })
     return created
   },
   update: async (input: { id: string; name?: string; active?: boolean; actor: PortalAccount }) => {
     const db = getDb()
-    const [current] = await db
-      .select()
-      .from(categories)
-      .where(and(eq(categories.id, input.id), eq(categories.kind, "opportunity")))
+    const [current] = await db.select().from(categories).where(eq(categories.id, input.id))
     if (!current) throw new Error("Category not found")
     const name = input.name?.trim()
     if (input.name !== undefined && !name) throw new Error("Category name is required")

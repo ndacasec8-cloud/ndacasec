@@ -42,6 +42,7 @@ export default async function EventsPage({
             title: item.title,
             body: item.body,
             createdAt: item.createdAt.toISOString(),
+            href: item.linkUrl,
           }))}
         />
       </div>

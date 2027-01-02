@@ -30,7 +30,7 @@ export default async function AdminCategoriesPage({ searchParams }: { searchPara
   return (
     <RoleShell
       title="Categories & Status Labels"
-      description="Opportunity categories and the status labels used across the portal."
+      description="Managed categories for opportunities, resources, and events, plus application status labels."
     >
       <AnnouncementAdminNav current="/admin/categories" />
       <FilterToolbar
@@ -54,7 +54,13 @@ export default async function AdminCategoriesPage({ searchParams }: { searchPara
       />
       <AdminCategoriesManager
         key={`${filters.query ?? ""}:${filters.status ?? ""}`}
-        initialCategories={filtered.map((cat) => ({ id: cat.id, name: cat.name, slug: cat.slug, active: cat.active }))}
+        initialCategories={filtered.map((cat) => ({
+          id: cat.id,
+          name: cat.name,
+          slug: cat.slug,
+          kind: cat.kind,
+          active: cat.active,
+        }))}
         initialStatusLabels={
           statusLabels && typeof statusLabels === "object" && !Array.isArray(statusLabels)
             ? (statusLabels as Record<string, string>)

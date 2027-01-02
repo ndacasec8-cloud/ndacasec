@@ -1006,6 +1006,7 @@ export const announcements = pgTable(
     title: text("title").notNull(),
     body: text("body").notNull(),
     audience: text("audience").notNull(),
+    linkUrl: text("link_url"),
     status: text("status").notNull(),
     createdBy: uuid("created_by")
       .notNull()

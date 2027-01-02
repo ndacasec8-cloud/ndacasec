@@ -7,8 +7,16 @@ import { getSetting, updateSetting } from "@/server/services/settings"
 export const GET = async (request: Request) => {
   try {
     await requirePermission("categories.manage", request.headers)
+    const kind = new URL(request.url).searchParams.get("kind") as
+      | "opportunity"
+      | "resource"
+      | "event"
+      | null
     const statusLabels = await getSetting("applicationStatusLabels")
-    return NextResponse.json({ rows: await manageCategories.list(), statusLabels })
+    return NextResponse.json({
+      rows: await manageCategories.list(kind ?? undefined),
+      statusLabels,
+    })
   } catch (error) {
     return handleRouteError(error)
   }
@@ -18,11 +26,28 @@ export const POST = async (request: Request) => {
   try {
     assertSameOrigin(request)
     const session = await requirePermission("categories.manage", request.headers)
-    const body = (await request.json()) as { name?: string; slug?: string }
-    if (!body.name || !body.slug) {
-      return NextResponse.json({ error: "Name and slug are required" }, { status: 400 })
+    const body = (await request.json()) as {
+      name?: string
+      slug?: string
+      kind?: "opportunity" | "resource" | "event"
     }
-    const created = await manageCategories.add(body.name, body.slug, session.account)
+    if (!body.name?.trim()) {
+      return NextResponse.json({ error: "Name is required" }, { status: 400 })
+    }
+    const cleanSlug = (body.slug || body.name)
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+    if (!cleanSlug) {
+      return NextResponse.json({ error: "Slug is required" }, { status: 400 })
+    }
+    const created = await manageCategories.add(
+      body.name.trim(),
+      cleanSlug,
+      session.account,
+      body.kind ?? "opportunity",
+    )
     return NextResponse.json(created, { status: 201 })
   } catch (error) {
     return handleRouteError(error)

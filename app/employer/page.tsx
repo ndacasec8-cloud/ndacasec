@@ -38,6 +38,7 @@ export default async function EmployerHomePage() {
             title: item.title,
             body: item.body,
             createdAt: item.createdAt.toISOString(),
+            href: item.linkUrl,
           }))}
         />
         {onboarding.organisation.status !== "approved" ? (

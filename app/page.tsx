@@ -75,6 +75,7 @@ export default async function HomePage() {
             title: item.title,
             body: item.body,
             createdAt: item.createdAt.toISOString(),
+            href: item.linkUrl,
           }))}
         />
       </div>

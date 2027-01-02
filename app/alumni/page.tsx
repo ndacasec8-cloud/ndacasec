@@ -50,6 +50,7 @@ export default async function AlumniHomePage() {
             title: item.title,
             body: item.body,
             createdAt: item.createdAt.toISOString(),
+            href: item.linkUrl,
           }))}
         />
         <div className={`grid grid-cols-1 gap-4 ${alumniCounsellingEnabled ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
