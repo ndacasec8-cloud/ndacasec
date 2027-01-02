@@ -17,6 +17,7 @@ import { notifyRecipient } from "@/server/services/notifications"
 import { getSetting } from "@/server/services/settings"
 import { assertEmployerCanPublish } from "@/server/services/employers"
 import type { PortalAccount } from "@/server/services/accounts"
+import { isCentreAdmin } from "@/server/auth/roles"
 import { isUuid } from "@/ui/query"
 
 export type OpportunityInput = {
@@ -120,6 +121,67 @@ export const createOpportunity = async (
     entityId: created.id,
   })
   return created
+}
+
+export const updateOpportunity = async (
+  actor: PortalAccount,
+  opportunityId: string,
+  input: OpportunityInput,
+) => {
+  const db = getDb()
+  const [listing] = isUuid(opportunityId)
+    ? await db.select().from(opportunities).where(eq(opportunities.id, opportunityId))
+    : []
+  if (!listing) throw new Error("Opportunity not found")
+  if (listing.centreOwned) {
+    if (!isCentreAdmin(actor.role)) throw new Error("Opportunity not found")
+  } else if (!isCentreAdmin(actor.role)) {
+    await assertEmployerCanPublish(actor)
+    if (listing.organisationId !== actor.organisationId) {
+      throw new Error("Opportunity not found")
+    }
+  }
+  await assertCategory(input.categorySlug)
+  const deadline = new Date(input.deadline)
+  if (Number.isNaN(deadline.getTime()) || deadline.getTime() <= Date.now()) {
+    throw new Error("Deadline must be in the future")
+  }
+  const [updated] = await db
+    .update(opportunities)
+    .set({
+      categorySlug: input.categorySlug,
+      title: input.title,
+      description: input.description,
+      requirements: input.requirements,
+      qualifications: input.qualifications,
+      location: input.location,
+      applicationInstructions: input.applicationInstructions,
+      salaryText: input.salaryText ?? null,
+      deadline,
+      eligibility: input.eligibility ?? {},
+      updatedAt: new Date(),
+    })
+    .where(eq(opportunities.id, listing.id))
+    .returning()
+  await saveQuestions(listing.id, input.questions)
+  await writeAudit({
+    actorAccountId: actor.id,
+    actorUserId: actor.userId,
+    action: "opportunity.updated",
+    entityType: "opportunity",
+    entityId: listing.id,
+    previousValue: {
+      title: listing.title,
+      categorySlug: listing.categorySlug,
+      deadline: listing.deadline.toISOString(),
+    },
+    newValue: {
+      title: updated.title,
+      categorySlug: updated.categorySlug,
+      deadline: updated.deadline.toISOString(),
+    },
+  })
+  return updated
 }
 
 export const submitOpportunity = async (actor: PortalAccount, opportunityId: string) => {

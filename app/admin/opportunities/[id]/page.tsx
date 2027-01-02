@@ -4,9 +4,10 @@ import { CircleCheck, CircleX, EyeOff, Pause } from "lucide-react"
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { opportunityDecisions, type OpportunityDecision } from "@/server/review/transitions"
 import { listDeadlineExceptions } from "@/server/services/applications"
-import { getOpportunityForReview } from "@/server/services/opportunities"
+import { getOpportunityForReview, listActiveOpportunityCategories } from "@/server/services/opportunities"
 import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { getSetting } from "@/server/services/settings"
+import { CentreListingForm } from "@/ui/centre-listing-form"
 import { DeadlineExceptionForm } from "@/ui/deadline-exception-form"
 import { Alert } from "@/ui/alert"
 import { DecisionActions, type DecisionAction } from "@/ui/decision-actions"
@@ -80,7 +81,7 @@ const decisionAction = (decision: OpportunityDecision, id: string, current: stri
 export default async function AdminOpportunityPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await requirePagePermission("opportunities.manage")
   const { id } = await params
-  const [detail, school, exceptionsOn, exceptions] = await Promise.all([
+  const [detail, school, exceptionsOn, exceptions, categories] = await Promise.all([
     getOpportunityForReview(id).catch((error: unknown) => {
       if (error instanceof Error && error.message === "Opportunity not found") notFound()
       throw error
@@ -88,6 +89,7 @@ export default async function AdminOpportunityPage({ params }: { params: Promise
     getLiveSchoolConfig(),
     getSetting("deadlineExceptionEnabled"),
     listDeadlineExceptions(id),
+    listActiveOpportunityCategories(),
   ])
   const { listing, organisation, questions } = detail
   const eligibility = (listing.eligibility ?? {}) as {
@@ -159,6 +161,34 @@ export default async function AdminOpportunityPage({ params }: { params: Promise
               { label: "Added on", value: formatDate(listing.createdAt) },
             ]}
           />
+        </SectionCard>
+        <SectionCard title="Edit listing">
+          {categories.length === 0 ? (
+            <p className="type-help">Add an opportunity type under Categories before you edit this listing.</p>
+          ) : (
+            <CentreListingForm
+              categories={categories.map((category) => ({ slug: category.slug, name: category.name }))}
+              initial={{
+                id: listing.id,
+                categorySlug: listing.categorySlug,
+                title: listing.title,
+                description: listing.description,
+                requirements: listing.requirements,
+                qualifications: listing.qualifications,
+                location: listing.location,
+                applicationInstructions: listing.applicationInstructions,
+                salaryText: listing.salaryText,
+                deadline: listing.deadline.toISOString(),
+                eligibility: (listing.eligibility ?? {}) as Record<string, unknown>,
+                questions: questions.map((question) => ({
+                  prompt: question.prompt,
+                  questionType: question.questionType,
+                  options: Array.isArray(question.options) ? (question.options as string[]) : [],
+                  required: question.required,
+                })),
+              }}
+            />
+          )}
         </SectionCard>
         <SectionCard title="What applicants read">
           <div className="space-y-5">

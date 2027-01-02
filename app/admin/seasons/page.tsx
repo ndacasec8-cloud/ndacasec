@@ -51,6 +51,8 @@ export default async function AdminSeasonsPage({ searchParams }: { searchParams:
           status: row.status,
           startsAt: row.startsAt.toISOString(),
           endsAt: row.endsAt.toISOString(),
+          eligibility: (row.eligibility ?? {}) as Record<string, unknown>,
+          organisationIds: row.organisationIds,
         }))}
       />
     </RoleShell>

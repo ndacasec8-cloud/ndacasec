@@ -57,6 +57,67 @@ export const createSeason = async (input: {
   return created
 }
 
+export const updateSeason = async (input: {
+  actor: PortalAccount
+  seasonId: string
+  name: string
+  startsAt: string
+  endsAt: string
+  eligibility?: Record<string, unknown>
+  organisationIds?: string[]
+}) => {
+  await requireModule("traineeSeasons")
+  if (!isCentreAdmin(input.actor.role)) throw new Error("Season not found")
+  const db = getDb()
+  const [current] = await db.select().from(traineeSeasons).where(eq(traineeSeasons.id, input.seasonId))
+  if (!current) throw new Error("Season not found")
+  const startsAt = new Date(input.startsAt)
+  const endsAt = new Date(input.endsAt)
+  if (!input.name.trim() || Number.isNaN(startsAt.getTime()) || endsAt <= startsAt) {
+    throw new Error("Season details are invalid")
+  }
+  const [updated] = await db
+    .update(traineeSeasons)
+    .set({
+      name: input.name.trim(),
+      startsAt,
+      endsAt,
+      eligibility: input.eligibility ?? {},
+      updatedAt: new Date(),
+    })
+    .where(eq(traineeSeasons.id, current.id))
+    .returning()
+  if (input.organisationIds) {
+    await db.delete(traineeSeasonEmployers).where(eq(traineeSeasonEmployers.seasonId, current.id))
+    for (const organisationId of input.organisationIds) {
+      await db.insert(traineeSeasonEmployers).values({
+        seasonId: current.id,
+        organisationId,
+      })
+    }
+  }
+  await writeAudit({
+    actorAccountId: input.actor.id,
+    actorUserId: input.actor.userId,
+    action: "season.updated",
+    entityType: "trainee_season",
+    entityId: current.id,
+    previousValue: {
+      name: current.name,
+      startsAt: current.startsAt.toISOString(),
+      endsAt: current.endsAt.toISOString(),
+      status: current.status,
+    },
+    newValue: {
+      name: updated.name,
+      startsAt: updated.startsAt.toISOString(),
+      endsAt: updated.endsAt.toISOString(),
+      status: updated.status,
+    },
+  })
+  return updated
+}
+
 export const attachOpportunityToSeason = async (input: {
   actor: PortalAccount
   seasonId: string
@@ -138,7 +199,7 @@ export const listAdminSeasons = async (
   if (!isCentreAdmin(account.role)) throw new Error("Season not found")
   const db = getDb()
   const term = input.query?.trim() ? `%${input.query.trim()}%` : null
-  return db
+  const seasons = await db
     .select()
     .from(traineeSeasons)
     .where(
@@ -148,6 +209,18 @@ export const listAdminSeasons = async (
       ),
     )
     .orderBy(desc(traineeSeasons.createdAt))
+  if (seasons.length === 0) return []
+  const links = await db.select().from(traineeSeasonEmployers)
+  const employersBySeason = new Map<string, string[]>()
+  for (const link of links) {
+    const current = employersBySeason.get(link.seasonId) ?? []
+    current.push(link.organisationId)
+    employersBySeason.set(link.seasonId, current)
+  }
+  return seasons.map((season) => ({
+    ...season,
+    organisationIds: employersBySeason.get(season.id) ?? [],
+  }))
 }
 
 export const listApprovedSeasonEmployers = async (account: PortalAccount) => {

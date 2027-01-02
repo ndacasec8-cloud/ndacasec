@@ -6,6 +6,7 @@ import {
   closeSeason,
   listSeasonOpportunities,
   seasonReport,
+  updateSeason,
 } from "@/server/services/seasons"
 
 export const GET = async (
@@ -32,7 +33,15 @@ export const PATCH = async (
     assertSameOrigin(request)
     const session = await requireSession(request.headers)
     const { id } = await context.params
-    const body = (await request.json()) as { action?: "close" | "attach"; opportunityId?: string }
+    const body = (await request.json()) as {
+      action?: "close" | "attach" | "update"
+      opportunityId?: string
+      name?: string
+      startsAt?: string
+      endsAt?: string
+      eligibility?: Record<string, unknown>
+      organisationIds?: string[]
+    }
     if (body.action === "close") {
       return NextResponse.json(await closeSeason(session.account, id))
     }
@@ -42,6 +51,22 @@ export const PATCH = async (
           actor: session.account,
           seasonId: id,
           opportunityId: body.opportunityId,
+        }),
+      )
+    }
+    if (body.action === "update") {
+      if (!body.name || !body.startsAt || !body.endsAt) {
+        return NextResponse.json({ error: "Season details are required" }, { status: 400 })
+      }
+      return NextResponse.json(
+        await updateSeason({
+          actor: session.account,
+          seasonId: id,
+          name: body.name,
+          startsAt: body.startsAt,
+          endsAt: body.endsAt,
+          eligibility: body.eligibility,
+          organisationIds: body.organisationIds,
         }),
       )
     }

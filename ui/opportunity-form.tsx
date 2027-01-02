@@ -21,16 +21,65 @@ type QuestionDraft = {
   required: boolean
 }
 
+export type OpportunityFormInitial = {
+  id: string
+  categorySlug: string
+  title: string
+  description: string
+  requirements: string
+  qualifications: string
+  location: string
+  applicationInstructions: string
+  salaryText?: string | null
+  deadline: string
+  eligibility?: Record<string, unknown>
+  questions?: {
+    prompt: string
+    questionType: string
+    options?: string[] | unknown
+    required?: boolean
+  }[]
+}
+
 const splitList = (value: string) =>
   value
     .split(",")
     .map((item) => item.trim())
     .filter(Boolean)
 
-export const OpportunityForm = ({ disabledReason }: { disabledReason?: string }) => {
+const joinList = (value: unknown) =>
+  Array.isArray(value) ? value.map((item) => String(item)).join(", ") : ""
+
+const toDatetimeLocal = (value: string) => {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ""
+  const pad = (part: number) => String(part).padStart(2, "0")
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+export const OpportunityForm = ({
+  disabledReason,
+  initial,
+}: {
+  disabledReason?: string
+  initial?: OpportunityFormInitial
+}) => {
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
-  const [questions, setQuestions] = useState<QuestionDraft[]>([])
+  const [questions, setQuestions] = useState<QuestionDraft[]>(
+    (initial?.questions ?? []).map((question) => ({
+      prompt: question.prompt,
+      questionType: question.questionType,
+      options: joinList(question.options),
+      required: question.required ?? true,
+    })),
+  )
+  const eligibility = (initial?.eligibility ?? {}) as {
+    departments?: string[]
+    levels?: string[]
+    minCgpa?: number
+    graduationYear?: number
+  }
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -45,34 +94,49 @@ export const OpportunityForm = ({ disabledReason }: { disabledReason?: string })
     const levels = splitList(String(form.get("levels") ?? ""))
     const minCgpa = String(form.get("minCgpa") ?? "").trim()
     const graduationYear = String(form.get("graduationYear") ?? "").trim()
+    const payload = {
+      categorySlug: String(form.get("categorySlug") ?? ""),
+      title: String(form.get("title") ?? ""),
+      description: String(form.get("description") ?? ""),
+      requirements: String(form.get("requirements") ?? ""),
+      qualifications: String(form.get("qualifications") ?? ""),
+      location: String(form.get("location") ?? ""),
+      applicationInstructions: String(form.get("applicationInstructions") ?? ""),
+      salaryText: String(form.get("salaryText") ?? "") || undefined,
+      deadline: new Date(String(form.get("deadline") ?? "")).toISOString(),
+      eligibility: {
+        ...(departments.length ? { departments } : {}),
+        ...(levels.length ? { levels } : {}),
+        ...(minCgpa ? { minCgpa: Number(minCgpa) } : {}),
+        ...(graduationYear ? { graduationYear: Number(graduationYear) } : {}),
+      },
+      questions: questions
+        .filter((question) => question.prompt.trim())
+        .map((question) => ({
+          prompt: question.prompt.trim(),
+          questionType: question.questionType,
+          options: splitList(question.options),
+          required: question.required,
+        })),
+    }
+    if (initial) {
+      const updated = await fetch(`/api/opportunities/${initial.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "update", ...payload }),
+      })
+      const updatedBody = (await updated.json()) as { error?: string }
+      if (!updated.ok) {
+        setError(updatedBody.error ?? "Listing could not be saved")
+        return
+      }
+      setMessage("Listing saved.")
+      return
+    }
     const created = await fetch("/api/opportunities", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        categorySlug: String(form.get("categorySlug") ?? ""),
-        title: String(form.get("title") ?? ""),
-        description: String(form.get("description") ?? ""),
-        requirements: String(form.get("requirements") ?? ""),
-        qualifications: String(form.get("qualifications") ?? ""),
-        location: String(form.get("location") ?? ""),
-        applicationInstructions: String(form.get("applicationInstructions") ?? ""),
-        salaryText: String(form.get("salaryText") ?? "") || undefined,
-        deadline: new Date(String(form.get("deadline") ?? "")).toISOString(),
-        eligibility: {
-          ...(departments.length ? { departments } : {}),
-          ...(levels.length ? { levels } : {}),
-          ...(minCgpa ? { minCgpa: Number(minCgpa) } : {}),
-          ...(graduationYear ? { graduationYear: Number(graduationYear) } : {}),
-        },
-        questions: questions
-          .filter((question) => question.prompt.trim())
-          .map((question) => ({
-            prompt: question.prompt.trim(),
-            questionType: question.questionType,
-            options: splitList(question.options),
-            required: question.required,
-          })),
-      }),
+      body: JSON.stringify(payload),
     })
     const body = (await created.json()) as { id?: string; error?: string }
     if (!created.ok || !body.id) {
@@ -104,51 +168,71 @@ export const OpportunityForm = ({ disabledReason }: { disabledReason?: string })
     <form className="mt-6 grid max-w-2xl gap-4" onSubmit={(event) => void submit(event)}>
       {message ? <Alert tone="success">{message}</Alert> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
-      <Field id="title" label="Title">
-        <Input id="title" name="title" required />
+      <Field id="title" label="Title" required>
+        <Input id="title" name="title" required aria-required="true" defaultValue={initial?.title ?? ""} />
       </Field>
-      <Field id="categorySlug" label="Category">
-        <Select id="categorySlug" name="categorySlug" defaultValue="employment">
+      <Field id="categorySlug" label="Category" required hint="Choose the type that best describes this opening.">
+        <Select
+          id="categorySlug"
+          name="categorySlug"
+          defaultValue={initial?.categorySlug ?? "employment"}
+          required
+          aria-required="true"
+        >
           <option value="employment">Employment</option>
           <option value="internship">Internship</option>
           <option value="graduate-programme">Graduate programme</option>
           <option value="trainee-place">Trainee place</option>
         </Select>
       </Field>
-      <Field id="description" label="Description">
-        <Textarea id="description" name="description" required />
+      <Field id="description" label="Description" required>
+        <Textarea id="description" name="description" required aria-required="true" defaultValue={initial?.description ?? ""} />
       </Field>
-      <Field id="requirements" label="Requirements">
-        <Textarea id="requirements" name="requirements" required />
+      <Field id="requirements" label="Requirements" required>
+        <Textarea id="requirements" name="requirements" required aria-required="true" defaultValue={initial?.requirements ?? ""} />
       </Field>
-      <Field id="qualifications" label="Qualifications">
-        <Textarea id="qualifications" name="qualifications" required />
+      <Field id="qualifications" label="Qualifications" required>
+        <Textarea id="qualifications" name="qualifications" required aria-required="true" defaultValue={initial?.qualifications ?? ""} />
       </Field>
-      <Field id="location" label="Location">
-        <Input id="location" name="location" required />
+      <Field id="location" label="Location" required>
+        <Input id="location" name="location" required aria-required="true" defaultValue={initial?.location ?? ""} />
       </Field>
       <Field id="salaryText" label="Pay" hint="Optional. Leave blank if you do not want to show pay.">
-        <Input id="salaryText" name="salaryText" />
+        <Input id="salaryText" name="salaryText" defaultValue={initial?.salaryText ?? ""} />
       </Field>
-      <Field id="applicationInstructions" label="How to apply">
-        <Textarea id="applicationInstructions" name="applicationInstructions" required />
+      <Field id="applicationInstructions" label="How to apply" required>
+        <Textarea
+          id="applicationInstructions"
+          name="applicationInstructions"
+          required
+          aria-required="true"
+          defaultValue={initial?.applicationInstructions ?? ""}
+        />
       </Field>
-      <Field id="deadline" label="Deadline">
-        <Input id="deadline" name="deadline" type="datetime-local" required />
+      <Field id="deadline" label="Deadline" required>
+        <Input
+          id="deadline"
+          name="deadline"
+          type="datetime-local"
+          required
+          aria-required="true"
+          defaultValue={initial?.deadline ? toDatetimeLocal(initial.deadline) : ""}
+        />
       </Field>
       <fieldset className="grid gap-4 rounded border border-[var(--color-border)] p-4">
         <legend className="px-1 text-sm font-semibold text-[var(--color-heading)]">Who can apply</legend>
+        <p className="type-help">Leave these blank to keep the opening open to every eligible applicant.</p>
         <Field id="departments" label="Departments" hint="Optional. Separate names with commas.">
-          <Input id="departments" name="departments" />
+          <Input id="departments" name="departments" defaultValue={joinList(eligibility.departments)} />
         </Field>
         <Field id="levels" label="Levels" hint="Optional. Separate levels with commas.">
-          <Input id="levels" name="levels" />
+          <Input id="levels" name="levels" defaultValue={joinList(eligibility.levels)} />
         </Field>
         <Field id="minCgpa" label="Minimum CGPA" hint="Optional.">
-          <Input id="minCgpa" name="minCgpa" type="number" step="0.1" />
+          <Input id="minCgpa" name="minCgpa" type="number" step="0.1" defaultValue={eligibility.minCgpa ?? ""} />
         </Field>
         <Field id="graduationYear" label="Graduation year" hint="Optional.">
-          <Input id="graduationYear" name="graduationYear" type="number" />
+          <Input id="graduationYear" name="graduationYear" type="number" defaultValue={eligibility.graduationYear ?? ""} />
         </Field>
       </fieldset>
       <fieldset className="grid gap-4 rounded border border-[var(--color-border)] p-4">
@@ -238,7 +322,7 @@ export const OpportunityForm = ({ disabledReason }: { disabledReason?: string })
           Add question
         </Button>
       </fieldset>
-      <Button type="submit">Submit listing</Button>
+      <Button type="submit">{initial ? "Save listing" : "Submit listing"}</Button>
     </form>
   )
 }
