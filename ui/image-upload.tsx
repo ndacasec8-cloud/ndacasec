@@ -86,7 +86,7 @@ export const ImageUpload = ({
   }
 
   return (
-    <div role="group" aria-labelledby={labelId} aria-describedby={helpId} className="rounded border border-gray-200 bg-white p-4 md:col-span-2">
+    <div id={slot === "logo" ? "logo" : undefined} role="group" aria-labelledby={labelId} aria-describedby={helpId} className="rounded border border-gray-200 bg-white p-4 md:col-span-2">
       <p id={labelId} className="text-sm font-semibold text-gray-900">{label}</p>
       <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start">
         <div className={`flex h-24 flex-shrink-0 items-center justify-center overflow-hidden rounded border border-gray-200 bg-gray-50 ${wide ? "w-40" : "w-24"}`}>

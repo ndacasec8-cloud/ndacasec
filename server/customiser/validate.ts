@@ -2,6 +2,7 @@ import { z } from "zod"
 import { HOME_SECTIONS, SAFE_FONTS, type OverlayDocument } from "@/server/customiser/document"
 
 const hex = z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Use a 6-digit hex colour")
+const faviconBackground = z.union([hex, z.literal("transparent")])
 const text = (max: number) => z.string().trim().min(1).max(max)
 const optionalText = (max: number) => z.string().trim().max(max)
 
@@ -95,7 +96,7 @@ export const overlayDocumentSchema = z.object({
     showCentreName: z.boolean(),
     faviconSrc: optionalText(300),
     useLogoAsFavicon: z.boolean(),
-    faviconBackground: hex,
+    faviconBackground,
     address: optionalText(200),
     phone: optionalText(40),
     supportEmail: z.string().email(),
@@ -113,10 +114,33 @@ export const overlayDocumentSchema = z.object({
     footerMuted: hex,
     headerBackground: hex,
     headerText: hex,
+    headerHoverBackground: hex,
+    headerHoverText: hex,
     headerActiveBackground: hex,
     headerActiveText: hex,
     headerButtonBackground: hex,
     headerButtonText: hex,
+    buttonHover: hex,
+    focusRing: hex,
+    link: hex,
+    bannerBackground: hex,
+    bannerText: hex,
+    colourAuto: z.object({
+      primaryDark: z.boolean(),
+      headerBackground: z.boolean(),
+      headerText: z.boolean(),
+      headerHoverBackground: z.boolean(),
+      headerHoverText: z.boolean(),
+      headerActiveBackground: z.boolean(),
+      headerActiveText: z.boolean(),
+      headerButtonBackground: z.boolean(),
+      headerButtonText: z.boolean(),
+      buttonHover: z.boolean(),
+      focusRing: z.boolean(),
+      link: z.boolean(),
+      bannerBackground: z.boolean(),
+      bannerText: z.boolean(),
+    }),
     heading: hex,
     fontFamily: z.enum(SAFE_FONTS),
     radius: z.string().regex(/^\d+(\.\d+)?(rem|px)$/),

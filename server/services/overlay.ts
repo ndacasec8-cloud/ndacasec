@@ -7,6 +7,7 @@ import {
   mergeOverlayDocument,
   type OverlayDocument,
 } from "@/server/customiser/document"
+import { readableText, resolveAutoColours } from "@/server/brand/derive"
 import { applyPublishedHeaderFallback } from "@/server/brand/tokens"
 import { contrastWarnings, parseOverlayDocument } from "@/server/customiser/validate"
 import { getDb } from "@/server/db/client"
@@ -63,7 +64,7 @@ export const getPublishedDocument = async (): Promise<OverlayDocument> => {
   try {
     const row = await readRow()
     const defaults = defaultOverlayDocument()
-    if (!row) return defaults
+    if (!row) return resolveAutoColours(defaults)
     const raw = (row.payload ?? {}) as Record<string, unknown>
     const source = raw.identity ? raw : legacyPatchToDocument(raw)
     const merged = mergeOverlayDocument(defaults, source)
@@ -159,7 +160,8 @@ export const getLiveTheme = async () => {
       heading: document.theme.heading,
       footer: document.theme.footer,
       footerMuted: document.theme.footerMuted,
-      ring: document.theme.primary,
+      onPrimary: readableText(document.theme.primary),
+      ring: document.theme.focusRing,
     },
     fonts: {
       sans: document.theme.fontFamily,
@@ -226,9 +228,8 @@ const persistPublished = async (actor: PortalAccount, document: OverlayDocument,
 
 export const saveOverlayDraft = async (actor: PortalAccount, payload: unknown) => {
   requireWriter(actor)
-  const document = parseOverlayDocument(
-    mergeOverlayDocument(await getDraftDocument(), payload),
-  )
+  const merged = mergeOverlayDocument(await getDraftDocument(), payload)
+  const document = parseOverlayDocument(applyPublishedHeaderFallback(merged, payload))
   const db = getDb()
   await db
     .insert(overlayConfig)
@@ -251,7 +252,8 @@ export const saveOverlayDraft = async (actor: PortalAccount, payload: unknown) =
 export const publishOverlay = async (actor: PortalAccount, payload?: unknown) => {
   requireWriter(actor)
   const source = payload ?? (await getDraftDocument())
-  const document = parseOverlayDocument(mergeOverlayDocument(defaultOverlayDocument(), source))
+  const merged = mergeOverlayDocument(defaultOverlayDocument(), source)
+  const document = parseOverlayDocument(applyPublishedHeaderFallback(merged, source))
   return persistPublished(actor, document, "overlay.published")
 }
 
@@ -261,7 +263,7 @@ export const updateOverlay = async (actor: PortalAccount, payload: OverlayPayloa
     await getPublishedDocument(),
     payload.identity ? payload : legacyPatchToDocument(payload as Record<string, unknown>),
   )
-  const document = parseOverlayDocument(merged)
+  const document = parseOverlayDocument(applyPublishedHeaderFallback(merged, payload.identity ? payload : legacyPatchToDocument(payload as Record<string, unknown>)))
   const result = await persistPublished(actor, document, "overlay.updated")
   return {
     ...result.document,

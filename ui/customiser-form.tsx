@@ -2,14 +2,16 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Alert } from "@/ui/alert"
+import { AutoColourField } from "@/ui/auto-colour-field"
 import { Button } from "@/ui/button"
-import { BrandLogo } from "@/ui/brand-logo"
+import { CustomiserPreview, type PreviewJump } from "@/ui/customiser-preview"
 import { Field, Input, Textarea } from "@/ui/field"
 import { ImageUpload } from "@/ui/image-upload"
 import type { OverlayDocument } from "@/server/customiser/document"
 import { defaultOverlayDocument, HOME_SECTIONS, SAFE_FONTS, uploadedLogo } from "@/server/customiser/document"
+import { defaultColourAuto, resolveAutoColours, type ColourAutoKey } from "@/server/brand/derive"
 
 import { contrastRatio, suggestDarkerHex } from "@/server/customiser/validate"
 
@@ -98,18 +100,34 @@ export const CustomiserForm = ({
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
   const [liveWarnings, setLiveWarnings] = useState(warnings)
+  const [baseline, setBaseline] = useState(() => JSON.stringify(initial))
+  const [highlight, setHighlight] = useState<string | null>(null)
+  const [previewOpen, setPreviewOpen] = useState(false)
 
   const logo = uploadedLogo(document.identity)
+  const resolved = useMemo(() => resolveAutoColours(document), [document])
+  const unsaved = JSON.stringify(document) !== baseline
 
-  const previewStyle = useMemo(
-    () => ({
-      background: document.theme.background,
-      color: document.theme.text,
-      borderRadius: document.theme.radius,
-      fontFamily: document.theme.fontFamily,
-    }),
-    [document],
-  )
+  useEffect(() => {
+    if (!highlight) return
+    const field = window.document.getElementById(highlight)
+    field?.scrollIntoView({ block: "center", behavior: "smooth" })
+    if (field instanceof HTMLElement) {
+      field.focus()
+      field.classList.add("ring-2", "ring-amber-400", "ring-offset-2")
+    }
+    const timer = window.setTimeout(() => {
+      field?.classList.remove("ring-2", "ring-amber-400", "ring-offset-2")
+      setHighlight(null)
+    }, 1800)
+    return () => window.clearTimeout(timer)
+  }, [highlight, tab])
+
+  const jumpTo = (jump: PreviewJump) => {
+    setTab(jump.tab)
+    setHighlight(jump.fieldId)
+    setPreviewOpen(false)
+  }
 
   const send = async (action: string, payload: Record<string, unknown> = {}) => {
     setError("")
@@ -127,9 +145,14 @@ export const CustomiserForm = ({
     }
     if (!response.ok) {
       setError(body.error ?? "The customiser could not save")
-      return
+      return false
     }
-    if (body.document) setDocument(body.document)
+    if (body.document) {
+      setDocument(body.document)
+      setBaseline(JSON.stringify(body.document))
+    } else {
+      setBaseline(JSON.stringify(document))
+    }
     if (body.warnings) setLiveWarnings(body.warnings)
     setMessage(
       action === "publish"
@@ -141,6 +164,33 @@ export const CustomiserForm = ({
             : "Reset to the school defaults.",
     )
     router.refresh()
+    return true
+  }
+
+  const previewFullPage = async () => {
+    const saved = unsaved ? await send("draft", resolved as unknown as Record<string, unknown>) : true
+    if (!saved) return
+    window.open(`/system/customiser/preview?view=home`, "_blank", "noopener,noreferrer")
+  }
+
+  const setAuto = (key: ColourAutoKey, auto: boolean) => {
+    setDocument((current) =>
+      resolveAutoColours({
+        ...current,
+        theme: { ...current.theme, colourAuto: { ...current.theme.colourAuto, [key]: auto } },
+      }),
+    )
+  }
+
+  const setManualColour = (key: ColourAutoKey, value: string) => {
+    setDocument((current) => ({
+      ...current,
+      theme: {
+        ...current.theme,
+        [key]: value,
+        colourAuto: { ...current.theme.colourAuto, [key]: false },
+      },
+    }))
   }
 
   const setIdentityImage = (key: "logoSrc" | "faviconSrc", src: string) =>
@@ -156,8 +206,19 @@ export const CustomiserForm = ({
     }))
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)]">
       <div>
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          {unsaved ? <p className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900">Unsaved changes</p> : null}
+          <button type="button" className="min-h-11 rounded-lg border border-gray-300 px-3 text-sm font-semibold xl:hidden" onClick={() => setPreviewOpen((open) => !open)}>
+            {previewOpen ? "Hide preview" : "Show preview"}
+          </button>
+        </div>
+        {previewOpen ? (
+          <div className="mb-4 rounded-2xl border border-gray-200 bg-white p-4 xl:hidden">
+            <CustomiserPreview document={resolved} publishedName={publishedName} publishedVersion={publishedVersion} unsaved={unsaved} onJump={jumpTo} onPreviewFullPage={() => void previewFullPage()} />
+          </div>
+        ) : null}
         <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Customiser sections">
           {TABS.map((item) => (
             <button
@@ -307,24 +368,42 @@ export const CustomiserForm = ({
               Use logo as favicon
             </label>
             <Field id="faviconBackground" label="Favicon background">
-              <div className="flex gap-2">
+              <label className="mb-2 flex min-h-11 items-center gap-2 text-sm text-gray-800">
                 <input
-                  aria-label="Favicon background colour picker"
-                  type="color"
-                  value={document.identity.faviconBackground}
+                  type="checkbox"
+                  checked={document.identity.faviconBackground === "transparent"}
                   onChange={(event) =>
-                    setDocument({ ...document, identity: { ...document.identity, faviconBackground: event.target.value } })
-                  }
-                  className="h-11 w-14 rounded border border-gray-300"
-                />
-                <Input
-                  id="faviconBackground"
-                  value={document.identity.faviconBackground}
-                  onChange={(event) =>
-                    setDocument({ ...document, identity: { ...document.identity, faviconBackground: event.target.value } })
+                    setDocument({
+                      ...document,
+                      identity: {
+                        ...document.identity,
+                        faviconBackground: event.target.checked ? "transparent" : document.theme.primary,
+                      },
+                    })
                   }
                 />
-              </div>
+                Transparent background
+              </label>
+              {document.identity.faviconBackground === "transparent" ? null : (
+                <div className="flex gap-2">
+                  <input
+                    aria-label="Favicon background colour picker"
+                    type="color"
+                    value={document.identity.faviconBackground}
+                    onChange={(event) =>
+                      setDocument({ ...document, identity: { ...document.identity, faviconBackground: event.target.value } })
+                    }
+                    className="h-11 w-14 rounded border border-gray-300"
+                  />
+                  <Input
+                    id="faviconBackground"
+                    value={document.identity.faviconBackground}
+                    onChange={(event) =>
+                      setDocument({ ...document, identity: { ...document.identity, faviconBackground: event.target.value } })
+                    }
+                  />
+                </div>
+              )}
             </Field>
           </div>
         ) : null}
@@ -354,40 +433,58 @@ export const CustomiserForm = ({
                           text: preset.text,
                           background: preset.background,
                           headerBackground: preset.primary,
-                          headerText: "#FFFFFF",
-                          headerActiveBackground: preset.primaryDark,
-                          headerActiveText: "#FFFFFF",
-                          headerButtonBackground: preset.primaryDark,
-                          headerButtonText: "#FFFFFF",
+                          colourAuto: defaultColourAuto(),
                         },
                       })
                     }
                     className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-800 hover:bg-gray-50"
                   >
-                    <span className="h-4 w-4 rounded-full border border-black/10" style={{ background: preset.primary }} />
-                    <span className="h-4 w-4 rounded-full border border-black/10" style={{ background: preset.accent }} />
-                    {preset.name}
-                  </button>
-                ))}
+                  <span className="h-4 w-4 rounded-full border border-black/10" style={{ background: preset.primary }} />
+                  <span className="h-4 w-4 rounded-full border border-black/10" style={{ background: preset.accent }} />
+                  {preset.name}
+                </button>
+              ))}
               </div>
             </div>
             <div className="grid gap-4 md:grid-cols-2">
               {(
                 [
-                  ["primary", "Primary"],
                   ["primaryDark", "Primary dark"],
+                  ["headerBackground", "Header background"],
+                  ["headerText", "Header text"],
+                  ["headerHoverBackground", "Menu hover background"],
+                  ["headerHoverText", "Menu hover text"],
+                  ["headerActiveBackground", "Menu active background"],
+                  ["headerActiveText", "Menu active text"],
+                  ["headerButtonBackground", "Login button background"],
+                  ["headerButtonText", "Login button text"],
+                  ["buttonHover", "Button hover"],
+                  ["focusRing", "Focus ring"],
+                  ["link", "Links"],
+                  ["bannerBackground", "Page banner"],
+                  ["bannerText", "Page banner text"],
+                ] as const
+              ).map(([key, label]) => (
+                <AutoColourField
+                  key={key}
+                  id={key}
+                  label={label}
+                  value={resolved.theme[key]}
+                  auto={document.theme.colourAuto[key]}
+                  onAuto={(auto) => setAuto(key, auto)}
+                  onValue={(value) => setManualColour(key, value)}
+                />
+              ))}
+              {(
+                [
+                  ["primary", "Primary"],
                   ["accent", "Accent"],
                   ["heading", "Headings"],
                   ["text", "Body text"],
                   ["background", "Page background"],
                   ["sidebar", "Dashboard sidebar"],
                   ["footer", "Footer background"],
-                  ["headerBackground", "Header background"],
-                  ["headerText", "Header text"],
-                  ["headerActiveBackground", "Menu active background"],
-                  ["headerActiveText", "Menu active text"],
-                  ["headerButtonBackground", "Login button background"],
-                  ["headerButtonText", "Login button text"],
+                  ["footerMuted", "Footer text"],
                 ] as const
               ).map(([key, label]) => (
                 <Field key={key} id={key} label={label}>
@@ -561,7 +658,7 @@ export const CustomiserForm = ({
           <div className="space-y-3">
             {document.nav.map((item, index) => (
               <div key={`${item.href}-${index}`} className="grid gap-2 md:grid-cols-2">
-                <Input value={item.label} aria-label={`Nav label ${index + 1}`} onChange={(event) => {
+                <Input id={`nav-label-${index}`} value={item.label} aria-label={`Nav label ${index + 1}`} onChange={(event) => {
                   const nav = document.nav.map((entry, entryIndex) => entryIndex === index ? { ...entry, label: event.target.value } : entry)
                   setDocument({ ...document, nav })
                 }} />
@@ -811,70 +908,15 @@ export const CustomiserForm = ({
         ) : null}
 
         <div className="mt-6 flex flex-wrap gap-3">
-          <Button type="button" onClick={() => void send("draft", document as unknown as Record<string, unknown>)}>Save draft</Button>
-          <Button type="button" onClick={() => void send("publish", { document })}>Publish</Button>
+          <Button type="button" onClick={() => void send("draft", resolved as unknown as Record<string, unknown>)}>Save draft</Button>
+          <Button type="button" onClick={() => void send("publish", { document: resolved })}>Publish</Button>
+          <Button type="button" variant="secondary" onClick={() => void previewFullPage()}>Preview full page</Button>
           <Button type="button" variant="secondary" onClick={() => void send("revert")}>Revert to previous version</Button>
           <Button type="button" variant="secondary" onClick={() => void send("reset")}>Reset to school defaults</Button>
         </div>
       </div>
-      <aside className="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm" style={previewStyle}>
-        <p className="text-xs font-bold uppercase tracking-[0.2em]">Live preview</p>
-        <div className="overflow-hidden rounded-xl border border-gray-200 shadow-sm">
-          {/* Mini header */}
-          <div className="flex items-center justify-between gap-2 px-3 py-2.5" style={{ background: document.theme.headerBackground, color: document.theme.headerText }}>
-            <div className="flex min-w-0 items-center gap-2">
-              {logo ? (
-                <BrandLogo logo={logo} logoStyle={document.identity.logoStyle} className="h-8 max-w-[72px] shrink-0 md:h-8" />
-              ) : (
-                <span className="text-[10px] font-black">{document.identity.shortName}</span>
-              )}
-              {document.identity.showCentreName ? (
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-bold">{document.identity.centreName}</p>
-                  <p className="truncate text-[10px] opacity-80">{document.identity.schoolName}</p>
-                </div>
-              ) : null}
-            </div>
-            <span className="rounded px-2 py-0.5 text-[10px] font-semibold" style={{ background: document.theme.headerButtonBackground, color: document.theme.headerButtonText }}>Login</span>
-          </div>
-          <div className="flex gap-1 px-3 py-1.5" style={{ background: document.theme.headerBackground }}>
-            <span className="rounded px-2 py-0.5 text-[10px] font-semibold" style={{ background: document.theme.headerActiveBackground, color: document.theme.headerActiveText }}>Home</span>
-            <span className="rounded px-2 py-0.5 text-[10px] font-semibold" style={{ color: document.theme.headerText }}>Jobs</span>
-          </div>
-          {/* Mini hero */}
-          <div className="relative p-4 text-white" style={{ background: document.theme.primaryDark }}>
-            <p className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: document.theme.accent }}>
-              {document.home.slides[0]?.eyebrow ?? "Career Portal"}
-            </p>
-            <p className="mt-1 text-sm font-bold leading-snug">{document.home.slides[0]?.title ?? document.identity.centreName}</p>
-            <span className="mt-2 inline-block rounded px-2.5 py-1 text-[11px] font-semibold text-white" style={{ background: document.theme.primary, borderRadius: document.theme.radius }}>
-              Explore opportunities
-            </span>
-          </div>
-          {/* Mini content & sidebar sample */}
-          <div className="grid grid-cols-[72px_1fr]" style={{ background: document.theme.background, color: document.theme.text }}>
-            <div className="p-2 text-[10px] text-white" style={{ background: document.theme.sidebar }}>
-              <p className="font-bold opacity-80">Sidebar</p>
-              <p className="mt-1 truncate opacity-90">Overview</p>
-              <p className="truncate opacity-70">Jobs</p>
-            </div>
-            <div className="p-3">
-              <p className="text-xs font-bold" style={{ color: document.theme.heading }}>Sample card</p>
-              <p className="mt-1 text-[11px] opacity-80">Body text preview on your selected background.</p>
-            </div>
-          </div>
-          {/* Mini footer */}
-          <div className="px-3 py-2 text-[10px]" style={{ background: document.theme.footer, color: document.theme.footerMuted }}>
-            {document.identity.centreName} · {document.identity.supportEmail}
-          </div>
-        </div>
-        <div className="text-xs text-gray-600">
-          <p>Published centre: <span className="font-medium text-gray-900">{publishedName}</span></p>
-          <p>Published version: <span className="font-medium text-gray-900">{publishedVersion}</span></p>
-        </div>
-        <Link href="/" className="inline-flex min-h-11 items-center text-sm font-semibold underline" style={{ color: document.theme.primary }}>
-          Open home page
-        </Link>
+      <aside className="hidden xl:sticky xl:top-4 xl:block xl:max-h-[calc(100dvh-2rem)] xl:self-start xl:overflow-y-auto rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+        <CustomiserPreview document={resolved} publishedName={publishedName} publishedVersion={publishedVersion} unsaved={unsaved} onJump={jumpTo} onPreviewFullPage={() => void previewFullPage()} />
       </aside>
     </div>
   )

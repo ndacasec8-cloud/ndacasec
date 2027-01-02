@@ -69,7 +69,7 @@ export const PublicHeader = ({
                   className={`inline-flex min-h-11 items-center rounded-lg px-3 text-base font-bold ${
                     active
                       ? "bg-[var(--color-header-active)] text-[var(--color-header-active-text)]"
-                      : "text-[var(--color-header-text)] hover:bg-[var(--color-header-active)] hover:text-[var(--color-header-active-text)]"
+                      : "text-[var(--color-header-text)] hover:bg-[var(--color-header-hover)] hover:text-[var(--color-header-hover-text)]"
                   }`}
                 >
                   {item.label}
@@ -79,7 +79,7 @@ export const PublicHeader = ({
           </nav>
           <Link
             href="/login"
-            className="hidden min-h-11 items-center rounded-md bg-[var(--color-header-button)] px-6 text-sm font-bold text-[var(--color-header-button-text)] md:inline-flex"
+            className="hidden min-h-11 items-center rounded-md bg-[var(--color-header-button)] px-6 text-sm font-bold text-[var(--color-header-button-text)] hover:bg-[var(--color-button-hover)] md:inline-flex"
           >
             Login
           </Link>

@@ -21,26 +21,24 @@ export const monogramSvg = (shortName: string, background: string, foreground = 
   )
 }
 
-const squarePng = async (source: Buffer, size: number, background?: string) => {
-  const image = sharp(source, { failOn: "none" }).rotate().resize(size, size, {
-    fit: "contain",
-    background: background ?? { r: 0, g: 0, b: 0, alpha: 0 },
-  })
-  return image.png().toBuffer()
-}
+const canvasBackground = (background?: string) =>
+  !background || background === "transparent" ? { r: 0, g: 0, b: 0, alpha: 0 } : background
 
-const paddedPng = async (source: Buffer, size: number, background: string) => {
-  const inner = Math.round(size * 0.72)
-  const pad = Math.round((size - inner) / 2)
+const paddedPng = async (source: Buffer, size: number, background?: string, inset = 0.12) => {
+  const pad = Math.max(1, Math.round(size * inset))
+  const inner = Math.max(1, size - pad * 2)
   const logo = await sharp(source, { failOn: "none" })
     .rotate()
     .resize(inner, inner, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
     .png()
     .toBuffer()
+  const placed = await sharp(logo).metadata()
+  const width = placed.width ?? inner
+  const height = placed.height ?? inner
   return sharp({
-    create: { width: size, height: size, channels: 4, background },
+    create: { width: size, height: size, channels: 4, background: canvasBackground(background) },
   })
-    .composite([{ input: logo, top: pad, left: pad }])
+    .composite([{ input: logo, top: Math.round((size - height) / 2), left: Math.round((size - width) / 2) }])
     .png()
     .toBuffer()
 }
@@ -70,15 +68,16 @@ const pngToIco = (images: { size: number; png: Buffer }[]) => {
 
 export const buildIconSet = async (input: {
   source: Buffer
-  background: string
+  background?: string
 }): Promise<IconSet> => {
+  const background = input.background
   const [png16, png32, png48, icon192, icon512, apple] = await Promise.all([
-    squarePng(input.source, 16),
-    squarePng(input.source, 32),
-    squarePng(input.source, 48),
-    squarePng(input.source, 192),
-    squarePng(input.source, 512),
-    paddedPng(input.source, 180, input.background),
+    paddedPng(input.source, 16, background, 0.08),
+    paddedPng(input.source, 32, background, 0.1),
+    paddedPng(input.source, 48, background, 0.1),
+    paddedPng(input.source, 192, background, 0.12),
+    paddedPng(input.source, 512, background, 0.12),
+    paddedPng(input.source, 180, background, 0.14),
   ])
   return {
     favicon: pngToIco([
