@@ -22,6 +22,8 @@ export default async function AdminSiwesPage() {
           department: row.department,
           sessionLabel: row.sessionLabel,
           status: row.status,
+          remarks: row.remarks,
+          files: row.files,
         }))}
         departments={school.departments}
       />

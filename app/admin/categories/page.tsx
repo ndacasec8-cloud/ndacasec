@@ -15,7 +15,7 @@ export default async function AdminCategoriesPage() {
     <RoleShell title="Categories & Status Labels">
       <AnnouncementAdminNav current="/admin/categories" />
       <AdminCategoriesManager
-        initialCategories={categories.map((cat) => ({ id: cat.id, name: cat.name, slug: cat.slug }))}
+        initialCategories={categories.map((cat) => ({ id: cat.id, name: cat.name, slug: cat.slug, active: cat.active }))}
         initialStatusLabels={
           statusLabels && typeof statusLabels === "object" && !Array.isArray(statusLabels)
             ? (statusLabels as Record<string, string>)

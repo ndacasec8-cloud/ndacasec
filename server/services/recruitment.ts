@@ -50,7 +50,7 @@ const assertEmployerOwnsListing = async (account: PortalAccount, opportunityId: 
 
 const assertCanRecruit = async (account: PortalAccount, opportunityId: string) => {
   const listing = await loadListing(opportunityId)
-  if (account.role === "casec_admin" && listing.centreOwned) {
+  if (isCentreAdmin(account.role) && listing.centreOwned) {
     return listing
   }
   return assertEmployerOwnsListing(account, opportunityId)
@@ -461,6 +461,7 @@ export const listAdminApplications = async (input: {
   query?: string
   status?: string
   organisationId?: string
+  opportunityId?: string
   page?: number
   pageSize?: number
 }) => {
@@ -470,6 +471,7 @@ export const listAdminApplications = async (input: {
   const filters = []
   if (input.status) filters.push(eq(applications.status, input.status))
   if (input.organisationId) filters.push(eq(opportunities.organisationId, input.organisationId))
+  if (input.opportunityId) filters.push(eq(applications.opportunityId, input.opportunityId))
   if (input.query) {
     filters.push(
       or(

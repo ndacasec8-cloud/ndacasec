@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { Button } from "@/ui/button"
+import { DocumentLinks } from "@/ui/document-links"
 import { Field, Input, Select } from "@/ui/field"
 import { SiwesStaffActions } from "@/ui/siwes-forms"
 import { StatusBadge } from "@/ui/status-badge"
@@ -13,17 +14,21 @@ export type SiwesRow = {
   department: string | null
   sessionLabel: string | null
   status: string
+  remarks?: string | null
+  files?: { documentId: string; kind: string; filename: string }[]
 }
 
 const SIWES_STATUSES = [
   "requested",
-  "approved",
-  "rejected",
-  "placed",
-  "midpoint_checked",
+  "request_approved",
+  "placement_submitted",
+  "placement_confirmed",
+  "in_progress",
+  "midpoint_done",
   "final_submitted",
   "evaluated",
   "completed",
+  "rejected",
 ] as const
 
 export const AdminSiwesManager = ({
@@ -120,6 +125,17 @@ export const AdminSiwesManager = ({
               <p className="mb-3 text-xs text-gray-500">
                 {row.department ?? "No department"} {row.sessionLabel ? `· Session ${row.sessionLabel}` : ""}
               </p>
+              {row.remarks ? <p className="mb-3 text-sm text-gray-800">Remarks: {row.remarks}</p> : null}
+              {row.files && row.files.length > 0 ? (
+                <div className="mb-3">
+                  <DocumentLinks
+                    files={row.files}
+                    labels={{ request: "Request form", placement: "Placement document", report: "Final report" }}
+                  />
+                </div>
+              ) : (
+                <p className="mb-3 text-sm text-gray-700">No placement files uploaded yet.</p>
+              )}
               <SiwesStaffActions placementId={row.id} status={row.status} />
             </li>
           ))}

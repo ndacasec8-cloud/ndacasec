@@ -1,6 +1,6 @@
 import { Briefcase } from "lucide-react"
 import { requirePagePermission } from "@/server/auth/page-guards"
-import { manageCategories, searchAdminOpportunities } from "@/server/services/opportunities"
+import { listActiveOpportunityCategories, searchAdminOpportunities } from "@/server/services/opportunities"
 import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { Button } from "@/ui/button"
 import { EmptyState } from "@/ui/empty-state"
@@ -30,7 +30,7 @@ export default async function AdminOpportunitiesPage({ searchParams }: { searchP
   }
   const [school, categories, result] = await Promise.all([
     getLiveSchoolConfig(),
-    manageCategories.list(),
+    listActiveOpportunityCategories(),
     searchAdminOpportunities({ ...filters, page: pageParam(params), pageSize: 20 }),
   ])
   const filtered = Object.values(filters).some(Boolean)

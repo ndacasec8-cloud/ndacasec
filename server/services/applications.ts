@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull, ne, or } from "drizzle-orm"
+import { and, desc, eq, gt, inArray, isNull, ne, or } from "drizzle-orm"
 import { getDb } from "@/server/db/client"
 import {
   accounts,
@@ -363,8 +363,16 @@ export const getApplicationForViewer = async (applicationId: string, viewer: Por
   }
   const listing = await loadListing(application.opportunityId)
   const answers = await db
-    .select()
+    .select({
+      id: applicationAnswers.id,
+      questionId: applicationAnswers.questionId,
+      answerText: applicationAnswers.answerText,
+      documentId: applicationAnswers.documentId,
+      prompt: opportunityQuestions.prompt,
+      questionType: opportunityQuestions.questionType,
+    })
     .from(applicationAnswers)
+    .innerJoin(opportunityQuestions, eq(opportunityQuestions.id, applicationAnswers.questionId))
     .where(eq(applicationAnswers.applicationId, application.id))
   const events = await db
     .select()
@@ -461,6 +469,7 @@ export const grantDeadlineException = async (input: {
   actor: PortalAccount
   opportunityId: string
   applicantAccountId?: string
+  applicantEmail?: string
   expiresAt: string
   reason: string
 }) => {
@@ -480,11 +489,26 @@ export const grantDeadlineException = async (input: {
   }
   await loadListing(input.opportunityId)
   const db = getDb()
+  let applicantAccountId = input.applicantAccountId?.trim() || undefined
+  const applicantEmail = input.applicantEmail?.trim().toLowerCase()
+  if (applicantEmail) {
+    const [applicant] = await db.select().from(accounts).where(eq(accounts.email, applicantEmail))
+    if (!applicant || (applicant.role !== "student" && applicant.role !== "alumni")) {
+      throw new Error("No student or graduate uses that email")
+    }
+    applicantAccountId = applicant.id
+  }
+  if (applicantAccountId) {
+    const [applicant] = await db.select().from(accounts).where(eq(accounts.id, applicantAccountId))
+    if (!applicant || (applicant.role !== "student" && applicant.role !== "alumni")) {
+      throw new Error("No student or graduate uses that account")
+    }
+  }
   const [created] = await db
     .insert(deadlineExceptions)
     .values({
       opportunityId: input.opportunityId,
-      applicantAccountId: input.applicantAccountId ?? null,
+      applicantAccountId: applicantAccountId ?? null,
       grantedBy: input.actor.id,
       expiresAt,
       reason: input.reason.trim(),
@@ -498,10 +522,46 @@ export const grantDeadlineException = async (input: {
     entityId: created.id,
     newValue: {
       opportunityId: input.opportunityId,
-      applicantAccountId: input.applicantAccountId ?? null,
+      applicantAccountId: applicantAccountId ?? null,
     },
   })
   return created
+}
+
+export const listDeadlineExceptions = async (opportunityId: string) => {
+  const db = getDb()
+  const rows = await db
+    .select({
+      id: deadlineExceptions.id,
+      applicantAccountId: deadlineExceptions.applicantAccountId,
+      expiresAt: deadlineExceptions.expiresAt,
+      reason: deadlineExceptions.reason,
+      createdAt: deadlineExceptions.createdAt,
+      applicantName: accounts.fullName,
+      applicantEmail: accounts.email,
+    })
+    .from(deadlineExceptions)
+    .leftJoin(accounts, eq(accounts.id, deadlineExceptions.applicantAccountId))
+    .where(eq(deadlineExceptions.opportunityId, opportunityId))
+    .orderBy(desc(deadlineExceptions.createdAt))
+  return rows
+}
+
+export const listApplicationDocuments = async (documentIds: string[]) => {
+  if (documentIds.length === 0) return []
+  const db = getDb()
+  const rows = await db
+    .select({
+      documentId: documents.id,
+      kind: documents.purpose,
+      filename: documents.originalFilename,
+      status: documents.status,
+    })
+    .from(documents)
+    .where(inArray(documents.id, documentIds))
+  return rows
+    .filter((row) => row.status === "ready")
+    .map((row) => ({ documentId: row.documentId, kind: row.kind, filename: row.filename }))
 }
 
 export const canAccessApplicationDocument = async (

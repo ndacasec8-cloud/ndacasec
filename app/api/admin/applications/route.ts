@@ -12,6 +12,7 @@ export const GET = async (request: Request) => {
         query: url.searchParams.get("query") ?? undefined,
         status: url.searchParams.get("status") ?? undefined,
         organisationId: url.searchParams.get("organisationId") ?? undefined,
+        opportunityId: url.searchParams.get("opportunityId") ?? undefined,
         page: Number(url.searchParams.get("page") ?? "1"),
         pageSize: Number(url.searchParams.get("pageSize") ?? "20"),
       }),

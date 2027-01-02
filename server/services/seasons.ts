@@ -1,8 +1,9 @@
-import { and, eq } from "drizzle-orm"
+import { and, desc, eq } from "drizzle-orm"
 import { getDb } from "@/server/db/client"
 import {
   applications,
   opportunities,
+  organisations,
   traineeSeasonEmployers,
   traineeSeasons,
 } from "@/server/db/schema"
@@ -127,6 +128,49 @@ export const listOpenSeasons = async (account: PortalAccount) => {
     if (roles?.length && !roles.includes(account.role)) return false
     return checkEligibility(eligibility, profile).eligible
   })
+}
+
+export const listAdminSeasons = async (account: PortalAccount) => {
+  await requireModule("traineeSeasons")
+  if (!isCentreAdmin(account.role)) throw new Error("Season not found")
+  const db = getDb()
+  return db.select().from(traineeSeasons).orderBy(desc(traineeSeasons.createdAt))
+}
+
+export const listApprovedSeasonEmployers = async (account: PortalAccount) => {
+  await requireModule("traineeSeasons")
+  if (!isCentreAdmin(account.role)) throw new Error("Season not found")
+  const db = getDb()
+  return db
+    .select({ id: organisations.id, name: organisations.name })
+    .from(organisations)
+    .where(eq(organisations.status, "approved"))
+    .orderBy(organisations.name)
+}
+
+export const getAdminSeason = async (account: PortalAccount, seasonId: string) => {
+  await requireModule("traineeSeasons")
+  if (!isCentreAdmin(account.role)) throw new Error("Season not found")
+  const db = getDb()
+  const [season] = await db.select().from(traineeSeasons).where(eq(traineeSeasons.id, seasonId))
+  if (!season) throw new Error("Season not found")
+  const employers = await db
+    .select({ id: organisations.id, name: organisations.name })
+    .from(traineeSeasonEmployers)
+    .innerJoin(organisations, eq(organisations.id, traineeSeasonEmployers.organisationId))
+    .where(eq(traineeSeasonEmployers.seasonId, season.id))
+    .orderBy(organisations.name)
+  const listings = await db
+    .select({
+      id: opportunities.id,
+      title: opportunities.title,
+      status: opportunities.status,
+      deadline: opportunities.deadline,
+    })
+    .from(opportunities)
+    .where(eq(opportunities.seasonId, season.id))
+    .orderBy(desc(opportunities.createdAt))
+  return { season, employers, listings, report: await seasonReport(account, season.id) }
 }
 
 export const listSeasonOpportunities = async (seasonId: string) => {

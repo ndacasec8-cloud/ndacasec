@@ -1,12 +1,12 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
-import { manageCategories } from "@/server/services/opportunities"
+import { listActiveOpportunityCategories } from "@/server/services/opportunities"
 import { CentreListingForm } from "@/ui/centre-listing-form"
 import { BackLink, PageIntro } from "@/ui/page-intro"
 import { RoleShell } from "@/ui/role-shell"
 
 export default async function NewCentreOpportunityPage() {
   await requirePagePermission("opportunities.manage")
-  const categories = await manageCategories.list()
+  const categories = await listActiveOpportunityCategories()
   return (
     <RoleShell title="New centre opportunity">
       <BackLink href="/admin/opportunities">All opportunities</BackLink>

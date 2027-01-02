@@ -1,12 +1,16 @@
 import { NextResponse } from "next/server"
 import { requirePermission, requireSession } from "@/server/auth/session"
 import { assertSameOrigin, handleRouteError } from "@/server/http"
-import { createSeason, listOpenSeasons } from "@/server/services/seasons"
+import { createSeason, listAdminSeasons, listOpenSeasons } from "@/server/services/seasons"
+import { isCentreAdmin } from "@/server/auth/roles"
 
 export const GET = async (request: Request) => {
   try {
     const session = await requireSession(request.headers)
-    return NextResponse.json({ rows: await listOpenSeasons(session.account) })
+    const rows = isCentreAdmin(session.account.role)
+      ? await listAdminSeasons(session.account)
+      : await listOpenSeasons(session.account)
+    return NextResponse.json({ rows })
   } catch (error) {
     return handleRouteError(error)
   }

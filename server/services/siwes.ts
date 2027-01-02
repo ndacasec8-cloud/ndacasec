@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm"
+import { and, desc, eq, inArray } from "drizzle-orm"
 import { getDb } from "@/server/db/client"
 import {
   accounts,
@@ -372,6 +372,10 @@ export const searchSiwes = async (input: {
       sessionLabel: siwesPlacements.sessionLabel,
       department: accounts.department,
       fullName: accounts.fullName,
+      remarks: siwesPlacements.remarks,
+      requestDocumentId: siwesPlacements.requestDocumentId,
+      placementDocumentId: siwesPlacements.placementDocumentId,
+      reportDocumentId: siwesPlacements.reportDocumentId,
     })
     .from(siwesPlacements)
     .innerJoin(accounts, eq(accounts.id, siwesPlacements.studentAccountId))
@@ -383,7 +387,29 @@ export const searchSiwes = async (input: {
         input.studentAccountId ? eq(siwesPlacements.studentAccountId, input.studentAccountId) : undefined,
       ),
     )
-  return rows
+  const documentIds = rows.flatMap((row) =>
+    [row.requestDocumentId, row.placementDocumentId, row.reportDocumentId].filter((id): id is string => Boolean(id)),
+  )
+  const files = documentIds.length
+    ? await db
+        .select({ id: documents.id, filename: documents.originalFilename, kind: documents.purpose })
+        .from(documents)
+        .where(inArray(documents.id, documentIds))
+    : []
+  const fileById = new Map(files.map((file) => [file.id, file]))
+  const fileFor = (id: string | null, kind: string) => {
+    if (!id) return null
+    const file = fileById.get(id)
+    return file ? { documentId: file.id, kind, filename: file.filename } : null
+  }
+  return rows.map((row) => ({
+    ...row,
+    files: [
+      fileFor(row.requestDocumentId, "request"),
+      fileFor(row.placementDocumentId, "placement"),
+      fileFor(row.reportDocumentId, "report"),
+    ].filter((file): file is { documentId: string; kind: string; filename: string } => Boolean(file)),
+  }))
 }
 
 export const canAccessSiwesDocument = async (documentId: string, viewer: PortalAccount) => {

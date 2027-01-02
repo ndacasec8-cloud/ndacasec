@@ -19,6 +19,7 @@ export const DeadlineExceptionForm = ({ opportunityId }: { opportunityId: string
     const form = new FormData(event.currentTarget)
     const expiresAt = String(form.get("expiresAt") ?? "")
     const reason = String(form.get("reason") ?? "").trim()
+    const applicantEmail = String(form.get("applicantEmail") ?? "").trim()
     if (!expiresAt || !reason) {
       setError("Enter the date the exception ends and a reason.")
       return
@@ -27,7 +28,11 @@ export const DeadlineExceptionForm = ({ opportunityId }: { opportunityId: string
     const response = await fetch(`/api/admin/opportunities/${opportunityId}/exceptions`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ expiresAt: new Date(expiresAt).toISOString(), reason }),
+      body: JSON.stringify({
+        expiresAt: new Date(expiresAt).toISOString(),
+        reason,
+        ...(applicantEmail ? { applicantEmail } : {}),
+      }),
     })
     const body = (await response.json()) as { error?: string }
     setBusy(false)
@@ -35,7 +40,11 @@ export const DeadlineExceptionForm = ({ opportunityId }: { opportunityId: string
       setError(body.error ?? "The exception could not be saved")
       return
     }
-    setMessage("People can apply to this opportunity until the date you chose.")
+    setMessage(
+      applicantEmail
+        ? "That applicant can apply until the date you chose."
+        : "People can apply to this opportunity until the date you chose.",
+    )
     event.currentTarget.reset()
     router.refresh()
   }
@@ -46,6 +55,13 @@ export const DeadlineExceptionForm = ({ opportunityId }: { opportunityId: string
       {error ? <Alert tone="error">{error}</Alert> : null}
       <Field id="expiresAt" label="Applications allowed until">
         <Input id="expiresAt" name="expiresAt" type="datetime-local" required />
+      </Field>
+      <Field
+        id="applicantEmail"
+        label="Applicant email"
+        hint="Optional. Leave blank to reopen the opportunity for everyone."
+      >
+        <Input id="applicantEmail" name="applicantEmail" type="email" />
       </Field>
       <Field id="reason" label="Reason" hint="Saved in the audit trail. Say why the deadline is being extended.">
         <Textarea id="reason" name="reason" required maxLength={500} />
