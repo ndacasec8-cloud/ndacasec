@@ -20,7 +20,8 @@
     "worker": "tsx scripts/worker.ts",
     "e2e:accounts": "tsx scripts/e2e-accounts.ts",
     "e2e:otp": "tsx scripts/e2e-otp.ts",
-    "e2e:live": "playwright test -c playwright.live.config.ts"
+    "e2e:live": "playwright test -c playwright.live.config.ts",
+    "e2e:admin-filters": "playwright test -c playwright.admin-filters.config.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1200.0",

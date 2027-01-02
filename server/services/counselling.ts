@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, sql } from "drizzle-orm"
+import { and, asc, eq, gt, ilike, inArray, or, sql } from "drizzle-orm"
 import { getDb, getSql } from "@/server/db/client"
 import { accounts, availabilitySlots, bookings, notificationJobs } from "@/server/db/schema"
 import { enqueueJob } from "@/server/jobs/queue"
@@ -244,11 +244,15 @@ export const listOwnBookings = async (account: PortalAccount) => {
     .orderBy(asc(availabilitySlots.startsAt))
 }
 
-export const listStaffBookings = async (actor: PortalAccount) => {
+export const listStaffBookings = async (
+  actor: PortalAccount,
+  input: { query?: string; status?: string } = {},
+) => {
   await requireModule("counselling")
   assertStaff(actor)
   const db = getDb()
-  const query = db
+  const term = input.query?.trim() ? `%${input.query.trim()}%` : null
+  return db
     .select({
       id: bookings.id,
       status: bookings.status,
@@ -265,9 +269,22 @@ export const listStaffBookings = async (actor: PortalAccount) => {
     .from(bookings)
     .innerJoin(availabilitySlots, eq(availabilitySlots.id, bookings.slotId))
     .leftJoin(accounts, eq(accounts.id, bookings.requesterAccountId))
+    .where(
+      and(
+        isCentreAdmin(actor.role) ? undefined : eq(availabilitySlots.providerAccountId, actor.id),
+        input.status ? eq(bookings.status, input.status) : undefined,
+        term
+          ? or(
+              ilike(bookings.purpose, term),
+              ilike(bookings.details, term),
+              ilike(bookings.guestEmail, term),
+              ilike(accounts.fullName, term),
+              ilike(accounts.email, term),
+            )
+          : undefined,
+      ),
+    )
     .orderBy(asc(availabilitySlots.startsAt))
-  if (isCentreAdmin(actor.role)) return query
-  return query.where(eq(availabilitySlots.providerAccountId, actor.id))
 }
 
 const loadBooking = async (bookingId: string) => {
