@@ -33,13 +33,22 @@ export default async function AdminApplicationsPage({ searchParams }: { searchPa
   const filters = {
     query: textParam(params, "query"),
     status: textParam(params, "status"),
-    stage: textParam(params, "stage"),
-    opportunityId: textParam(params, "opportunityId"),
+    opportunity: textParam(params, "opportunity") ?? textParam(params, "opportunityId"),
+    employer: textParam(params, "employer"),
     from: textParam(params, "from"),
     to: textParam(params, "to"),
   }
   const [inbox, statusLabels] = await Promise.all([
-    listAdminApplications({ ...filters, page: pageParam(params), pageSize }),
+    listAdminApplications({
+      query: filters.query,
+      status: filters.status,
+      opportunity: filters.opportunity,
+      employer: filters.employer,
+      from: filters.from,
+      to: filters.to,
+      page: pageParam(params),
+      pageSize,
+    }),
     getSetting("applicationStatusLabels"),
   ])
   const labels =
@@ -68,8 +77,8 @@ export default async function AdminApplicationsPage({ searchParams }: { searchPa
         resultLabel="records"
         fields={[
           { key: "status", label: "Status", type: "select", emptyLabel: "All", options: statusOptions },
-          { key: "opportunityId", label: "Opportunity", type: "text", emptyLabel: "Any", placeholder: "Opportunity id" },
-          { key: "stage", label: "Stage", type: "select", emptyLabel: "Any", options: statusOptions },
+          { key: "opportunity", label: "Opportunity", type: "text", emptyLabel: "Any", placeholder: "Listing title" },
+          { key: "employer", label: "Employer", type: "text", emptyLabel: "Any", placeholder: "Organisation name" },
           { key: "from", label: "Submitted from", type: "date", emptyLabel: "Any" },
           { key: "to", label: "Submitted to", type: "date", emptyLabel: "Any" },
         ]}
@@ -78,7 +87,6 @@ export default async function AdminApplicationsPage({ searchParams }: { searchPa
         <EmptyState
           icon={<ClipboardList size={28} aria-hidden="true" />}
           title="No applications found"
-          action={filtered ? <Button href={PATH} variant="secondary">Reset filters</Button> : undefined}
         >
           {filtered ? "Change or clear the filters to see more." : "Applications appear here when people apply."}
         </EmptyState>

@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm"
+import { and, desc, eq, ilike, or } from "drizzle-orm"
 import { getDb } from "@/server/db/client"
 import {
   accounts,
@@ -49,9 +49,13 @@ export const listOwnPrivacyRequests = async (account: PortalAccount) => {
     .orderBy(desc(privacyRequests.createdAt))
 }
 
-export const listPrivacyQueue = async (actor: PortalAccount) => {
+export const listPrivacyQueue = async (
+  actor: PortalAccount,
+  input: { query?: string; status?: string; kind?: string } = {},
+) => {
   if (!isCentreAdmin(actor.role)) throw new Error("Privacy request not found")
   const db = getDb()
+  const term = input.query?.trim() ? `%${input.query.trim()}%` : null
   return db
     .select({
       id: privacyRequests.id,
@@ -66,6 +70,13 @@ export const listPrivacyQueue = async (actor: PortalAccount) => {
     })
     .from(privacyRequests)
     .innerJoin(accounts, eq(accounts.id, privacyRequests.accountId))
+    .where(
+      and(
+        input.status ? eq(privacyRequests.status, input.status) : undefined,
+        input.kind ? eq(privacyRequests.kind, input.kind) : undefined,
+        term ? or(ilike(accounts.fullName, term), ilike(accounts.email, term)) : undefined,
+      ),
+    )
     .orderBy(desc(privacyRequests.createdAt))
 }
 

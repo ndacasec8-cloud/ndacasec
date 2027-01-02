@@ -5,8 +5,7 @@ import { searchAccounts } from "@/server/services/account-admin"
 import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { Button } from "@/ui/button"
 import { EmptyState } from "@/ui/empty-state"
-import { Field, Select } from "@/ui/field"
-import { FilterBar } from "@/ui/filter-bar"
+import { FilterToolbar } from "@/ui/filter-toolbar"
 import { formatDate } from "@/ui/format"
 import { roleLabel, statusLabel } from "@/ui/labels"
 import { Pagination } from "@/ui/pagination"
@@ -14,7 +13,6 @@ import { PersonCell } from "@/ui/person-cell"
 import { buildHref, pageParam, pageSizeParam, textParam, type SearchParams } from "@/ui/query"
 import { RecordsTable } from "@/ui/records-table"
 import { RoleShell } from "@/ui/role-shell"
-import { SearchField } from "@/ui/search-field"
 import { StatusBadge } from "@/ui/status-badge"
 
 const PATH = "/admin/users"
@@ -48,31 +46,38 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
         </Button>
       }
     >
-      <FilterBar path={PATH} filtered={filtered}>
-        <SearchField label="Find a person" placeholder="Name, email or matric number" defaultValue={filters.query} />
-        <Field id="role" label="Role">
-          <Select id="role" name="role" defaultValue={filters.role ?? ""}>
-            <option value="">All roles</option>
-            {ROLES.map((role) => (
-              <option key={role} value={role}>{roleLabel(role, roleLabels)}</option>
-            ))}
-          </Select>
-        </Field>
-        <Field id="status" label="Status">
-          <Select id="status" name="status" defaultValue={filters.status ?? ""}>
-            <option value="">All statuses</option>
-            {ACCOUNT_STATUSES.filter((status) => status !== "retired").map((status) => (
-              <option key={status} value={status}>{statusLabel(status)}</option>
-            ))}
-          </Select>
-        </Field>
-        <input type="hidden" name="pageSize" value={String(pageSize)} />
-      </FilterBar>
+      <FilterToolbar
+        path={PATH}
+        searchPlaceholder="Search name, email or matric..."
+        values={filters}
+        preserve={{ pageSize }}
+        resultCount={result.total}
+        resultLabel="people"
+        fields={[
+          {
+            key: "role",
+            label: "Role",
+            type: "select",
+            emptyLabel: "All roles",
+            options: ROLES.map((role) => ({ value: role, label: roleLabel(role, roleLabels) })),
+          },
+          {
+            key: "status",
+            label: "Status",
+            type: "select",
+            emptyLabel: "All statuses",
+            options: ACCOUNT_STATUSES.filter((status) => status !== "retired").map((status) => ({
+              value: status,
+              label: statusLabel(status),
+            })),
+          },
+        ]}
+      />
       {result.rows.length === 0 ? (
         <EmptyState
           icon={<Users size={28} aria-hidden="true" />}
           title="No people found"
-          action={filtered ? <Button href={PATH} variant="secondary">Reset filters</Button> : <Button href="/admin/users/invite">Invite staff</Button>}
+          action={filtered ? undefined : <Button href="/admin/users/invite">Invite staff</Button>}
         >
           {filtered ? "Check the spelling, or clear the filters to see everyone." : "People appear here after they sign up or accept an invitation."}
         </EmptyState>

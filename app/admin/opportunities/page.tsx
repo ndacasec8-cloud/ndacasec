@@ -27,6 +27,7 @@ export default async function AdminOpportunitiesPage({ searchParams }: { searchP
     status: textParam(params, "status"),
     category: textParam(params, "category"),
     employer: textParam(params, "employer"),
+    location: textParam(params, "location"),
     deadlineFrom: textParam(params, "deadlineFrom"),
     deadlineTo: textParam(params, "deadlineTo"),
   }
@@ -72,6 +73,7 @@ export default async function AdminOpportunitiesPage({ searchParams }: { searchP
             options: categories.map((category) => ({ value: category.slug, label: category.name })),
           },
           { key: "employer", label: "Employer", type: "text", emptyLabel: "Any", placeholder: "Organisation name" },
+          { key: "location", label: "Location", type: "text", emptyLabel: "Any", placeholder: "City or remote" },
           { key: "deadlineFrom", label: "Deadline from", type: "date", emptyLabel: "Any" },
           { key: "deadlineTo", label: "Deadline to", type: "date", emptyLabel: "Any" },
         ]}
@@ -81,11 +83,7 @@ export default async function AdminOpportunitiesPage({ searchParams }: { searchP
           icon={<Briefcase size={28} aria-hidden="true" />}
           title="No opportunities found"
           action={
-            filtered ? (
-              <Button href={PATH} variant="secondary">Reset filters</Button>
-            ) : (
-              <Button href="/admin/opportunities/new">Publish a centre opportunity</Button>
-            )
+            filtered ? undefined : <Button href="/admin/opportunities/new">Publish a centre opportunity</Button>
           }
         >
           {filtered ? "Change or clear the filters to see more." : "Opportunities appear here when approved employers submit them."}

@@ -7,8 +7,7 @@ import { VerificationImport } from "@/ui/verification-import"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { EmptyState } from "@/ui/empty-state"
-import { Field, Select } from "@/ui/field"
-import { FilterBar } from "@/ui/filter-bar"
+import { FilterToolbar } from "@/ui/filter-toolbar"
 import { formatDate } from "@/ui/format"
 import { roleLabel, statusLabel } from "@/ui/labels"
 import { Pagination } from "@/ui/pagination"
@@ -17,7 +16,6 @@ import { buildHref, pageParam, pageSizeParam, textParam, type SearchParams } fro
 import { StudentAdminNav } from "@/ui/admin-section-nav"
 import { RecordsTable } from "@/ui/records-table"
 import { RoleShell } from "@/ui/role-shell"
-import { SearchField } from "@/ui/search-field"
 import { StatusBadge } from "@/ui/status-badge"
 
 const PATH = "/admin/verification"
@@ -28,12 +26,13 @@ export default async function AdminVerificationPage({ searchParams }: { searchPa
   const params = await searchParams
   const pageSize = pageSizeParam(params)
   const status = textParam(params, "status") ?? "pending"
-  const filters = { query: textParam(params, "query"), kind: textParam(params, "kind") }
+  const filters = { query: textParam(params, "query"), kind: textParam(params, "kind"), status }
   const [{ roleLabels }, required, result, imports] = await Promise.all([
     getLiveSchoolConfig(),
     getSetting("studentVerificationRequired"),
     searchVerificationCases({
-      ...filters,
+      query: filters.query,
+      kind: filters.kind,
       status: status === "all" ? undefined : status,
       page: pageParam(params),
       pageSize,
@@ -41,9 +40,10 @@ export default async function AdminVerificationPage({ searchParams }: { searchPa
     listImportHistory(),
   ])
   const filtered = Boolean(filters.query || filters.kind || status !== "pending")
-  const queryParams = { ...filters, status, pageSize }
+  const queryParams = { ...filters, pageSize }
   const csvHref = buildHref("/api/admin/verification", {
-    ...filters,
+    query: filters.query,
+    kind: filters.kind,
     status: status === "all" ? undefined : status,
     format: "csv",
   })
@@ -60,31 +60,42 @@ export default async function AdminVerificationPage({ searchParams }: { searchPa
           <Alert>Verification is turned off in the settings, so new people are accepted without a check.</Alert>
         </div>
       )}
-      <FilterBar path={PATH} filtered={filtered}>
-        <SearchField label="Find a person" placeholder="Name, email or matric number" defaultValue={filters.query} />
-        <Field id="status" label="Status">
-          <Select id="status" name="status" defaultValue={status}>
-            {["pending", "approved", "rejected"].map((value) => (
-              <option key={value} value={value}>{value === "pending" ? "Waiting for a decision" : statusLabel(value)}</option>
-            ))}
-            <option value="all">All</option>
-          </Select>
-        </Field>
-        <Field id="kind" label="Checked as">
-          <Select id="kind" name="kind" defaultValue={filters.kind ?? ""}>
-            <option value="">Everyone</option>
-            {["student", "alumni"].map((kind) => (
-              <option key={kind} value={kind}>{roleLabel(kind, roleLabels)}</option>
-            ))}
-          </Select>
-        </Field>
-        <input type="hidden" name="pageSize" value={String(pageSize)} />
-      </FilterBar>
+      <FilterToolbar
+        path={PATH}
+        searchPlaceholder="Search name, email or matric..."
+        values={filters}
+        preserve={{ pageSize }}
+        resultCount={result.total}
+        resultLabel="cases"
+        fields={[
+          {
+            key: "status",
+            label: "Status",
+            type: "select",
+            emptyLabel: "Any status",
+            options: [
+              { value: "pending", label: "Waiting for a decision" },
+              { value: "approved", label: statusLabel("approved") },
+              { value: "rejected", label: statusLabel("rejected") },
+              { value: "all", label: "All" },
+            ],
+          },
+          {
+            key: "kind",
+            label: "Checked as",
+            type: "select",
+            emptyLabel: "Everyone",
+            options: [
+              { value: "student", label: roleLabel("student", roleLabels) },
+              { value: "alumni", label: roleLabel("alumni", roleLabels) },
+            ],
+          },
+        ]}
+      />
       {result.rows.length === 0 ? (
         <EmptyState
           icon={<BadgeCheck size={28} aria-hidden="true" />}
           title={filtered ? "Nobody found" : "Nobody is waiting"}
-          action={filtered ? <Button href={PATH} variant="secondary">Reset filters</Button> : undefined}
         >
           {filtered ? "Change or clear the filters to see more." : "People who need checking appear here."}
         </EmptyState>

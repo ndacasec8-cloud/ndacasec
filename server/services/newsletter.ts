@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto"
-import { desc, eq, sql } from "drizzle-orm"
+import { and, desc, eq, ilike, sql } from "drizzle-orm"
 import { getDb } from "@/server/db/client"
 import { newsletterSubscribers, rateLimits } from "@/server/db/schema"
 import { getAppUrl } from "@/server/config/env"
@@ -134,7 +134,8 @@ export const confirmNewsletter = async (token: string) => {
   return { email: row.email }
 }
 
-export const listNewsletterSubscribers = async () => {
+export const listNewsletterSubscribers = async (input: { query?: string; status?: string } = {}) => {
+  const term = input.query?.trim() ? `%${input.query.trim()}%` : null
   return getDb()
     .select({
       id: newsletterSubscribers.id,
@@ -144,6 +145,12 @@ export const listNewsletterSubscribers = async () => {
       confirmedAt: newsletterSubscribers.confirmedAt,
     })
     .from(newsletterSubscribers)
+    .where(
+      and(
+        input.status ? eq(newsletterSubscribers.status, input.status) : undefined,
+        term ? ilike(newsletterSubscribers.email, term) : undefined,
+      ),
+    )
     .orderBy(desc(newsletterSubscribers.createdAt))
 }
 

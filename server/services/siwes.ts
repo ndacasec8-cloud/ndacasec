@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm"
+import { and, desc, eq, ilike, inArray, or } from "drizzle-orm"
 import { getDb } from "@/server/db/client"
 import {
   accounts,
@@ -394,6 +394,7 @@ export const listOwnSiwes = async (account: PortalAccount) => {
 
 export const searchSiwes = async (input: {
   actor: PortalAccount
+  query?: string
   department?: string
   status?: string
   session?: string
@@ -402,6 +403,7 @@ export const searchSiwes = async (input: {
   await requireModule("siwes")
   if (!isCentreAdmin(input.actor.role)) throw new Error("SIWES record not found")
   const db = getDb()
+  const term = input.query?.trim() ? `%${input.query.trim()}%` : null
   const rows = await db
     .select({
       id: siwesPlacements.id,
@@ -423,6 +425,14 @@ export const searchSiwes = async (input: {
         input.session ? eq(siwesPlacements.sessionLabel, input.session) : undefined,
         input.department ? eq(accounts.department, input.department) : undefined,
         input.studentAccountId ? eq(siwesPlacements.studentAccountId, input.studentAccountId) : undefined,
+        term
+          ? or(
+              ilike(accounts.fullName, term),
+              ilike(accounts.email, term),
+              ilike(siwesPlacements.organisationName, term),
+              ilike(siwesPlacements.sessionLabel, term),
+            )
+          : undefined,
       ),
     )
   const documentIds = rows.flatMap((row) =>

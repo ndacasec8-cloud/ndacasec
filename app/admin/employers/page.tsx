@@ -28,6 +28,8 @@ export default async function AdminEmployersPage({ searchParams }: { searchParam
     status: textParam(params, "status"),
     verification: textParam(params, "verification"),
     sector: textParam(params, "sector") ?? textParam(params, "industry"),
+    from: textParam(params, "from"),
+    to: textParam(params, "to"),
   }
   const [industries, result] = await Promise.all([
     listEmployerIndustries(),
@@ -36,6 +38,8 @@ export default async function AdminEmployersPage({ searchParams }: { searchParam
       status: filters.status,
       verification: filters.verification,
       sector: filters.sector,
+      from: filters.from,
+      to: filters.to,
       page: pageParam(params),
       pageSize,
     }),
@@ -84,13 +88,14 @@ export default async function AdminEmployersPage({ searchParams }: { searchParam
             emptyLabel: "All",
             options: industries.map((industry) => ({ value: industry, label: industry })),
           },
+          { key: "from", label: "Registered from", type: "date", emptyLabel: "Any" },
+          { key: "to", label: "Registered to", type: "date", emptyLabel: "Any" },
         ]}
       />
       {result.rows.length === 0 ? (
         <EmptyState
           icon={<Building2 size={28} aria-hidden="true" />}
           title="No employers found"
-          action={filtered ? <Button href={PATH} variant="secondary">Reset filters</Button> : undefined}
         >
           {filtered ? "Change or clear the filters to see more." : "Employers appear here after they sign up."}
         </EmptyState>

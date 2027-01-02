@@ -113,6 +113,12 @@ export const FilterToolbar = ({
     setDraft(Object.fromEntries(fields.map((field) => [field.key, ""])))
   }
 
+  const cancelPanel = () => {
+    setDraft(Object.fromEntries(fields.map((field) => [field.key, values[field.key] ?? ""])))
+    setOpen(false)
+    triggerRef.current?.focus()
+  }
+
   const clearAll = () => {
     setSearch("")
     setDraft(Object.fromEntries(fields.map((field) => [field.key, ""])))
@@ -155,18 +161,15 @@ export const FilterToolbar = ({
   }
 
   const activeFilterCount = fields.filter((field) => nonEmpty(values[field.key])).length
-  const chips: { key: string; label: string; clearable: boolean }[] = []
+  const chips: { key: string; label: string }[] = []
   if (nonEmpty(values[searchKey])) {
-    chips.push({ key: searchKey, label: `Search: ${values[searchKey]}`, clearable: true })
+    chips.push({ key: searchKey, label: `Search: ${values[searchKey]}` })
   }
   for (const field of fields) {
     const value = values[field.key]
-    if (nonEmpty(value)) {
-      const shown = field.formatValue?.(value!) ?? field.options?.find((option) => option.value === value)?.label ?? value
-      chips.push({ key: field.key, label: `${field.label}: ${shown}`, clearable: true })
-    } else {
-      chips.push({ key: field.key, label: `${field.label}: ${field.emptyLabel}`, clearable: false })
-    }
+    if (!nonEmpty(value)) continue
+    const shown = field.formatValue?.(value!) ?? field.options?.find((option) => option.value === value)?.label ?? value
+    chips.push({ key: field.key, label: `${field.label}: ${shown}` })
   }
 
   const panel: ReactNode = (
@@ -209,9 +212,12 @@ export const FilterToolbar = ({
           ))}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button type="submit">Apply</Button>
+          <Button type="submit">Apply filters</Button>
           <Button type="button" variant="secondary" onClick={resetDraft}>
             Reset
+          </Button>
+          <Button type="button" variant="ghost" onClick={cancelPanel}>
+            Cancel
           </Button>
         </div>
       </form>
@@ -274,14 +280,14 @@ export const FilterToolbar = ({
         {open ? <div className="md:hidden">{panel}</div> : null}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {chips.map((chip) => (
-          <span
-            key={`${chip.key}-${chip.label}`}
-            className="inline-flex min-h-9 items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-muted)] px-3 text-xs font-medium text-[var(--color-heading)]"
-          >
-            {chip.label}
-            {chip.clearable ? (
+      {chips.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {chips.map((chip) => (
+            <span
+              key={`${chip.key}-${chip.label}`}
+              className="inline-flex min-h-9 items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-muted)] px-3 text-xs font-medium text-[var(--color-heading)]"
+            >
+              {chip.label}
               <IconButton
                 label={`Remove ${chip.label}`}
                 variant="ghost"
@@ -290,15 +296,13 @@ export const FilterToolbar = ({
               >
                 <X size={12} aria-hidden="true" />
               </IconButton>
-            ) : null}
-          </span>
-        ))}
-        {(activeFilterCount > 0 || nonEmpty(values[searchKey])) && (
+            </span>
+          ))}
           <Button type="button" variant="ghost" className="text-sm" onClick={clearAll}>
             Clear all
           </Button>
-        )}
-      </div>
+        </div>
+      ) : null}
 
       <p className="type-help">
         Showing {resultCount} {resultLabel}

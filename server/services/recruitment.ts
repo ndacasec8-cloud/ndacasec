@@ -6,6 +6,7 @@ import {
   applications,
   interviews,
   opportunities,
+  organisations,
 } from "@/server/db/schema"
 import { writeAudit } from "@/server/services/audit"
 import { isApprovedOrganisation } from "@/server/services/employers"
@@ -462,6 +463,8 @@ export const listAdminApplications = async (input: {
   status?: string
   stage?: string
   organisationId?: string
+  employer?: string
+  opportunity?: string
   opportunityId?: string
   from?: string
   to?: string
@@ -476,6 +479,8 @@ export const listAdminApplications = async (input: {
   if (status) filters.push(eq(applications.status, status))
   if (input.organisationId) filters.push(eq(opportunities.organisationId, input.organisationId))
   if (input.opportunityId) filters.push(eq(applications.opportunityId, input.opportunityId))
+  if (input.opportunity?.trim()) filters.push(ilike(opportunities.title, `%${input.opportunity.trim()}%`))
+  if (input.employer?.trim()) filters.push(ilike(organisations.name, `%${input.employer.trim()}%`))
   if (input.from) {
     const from = new Date(input.from)
     if (!Number.isNaN(from.getTime())) filters.push(sql`${applications.submittedAt} >= ${from}`)
@@ -490,6 +495,7 @@ export const listAdminApplications = async (input: {
         ilike(accounts.fullName, `%${input.query}%`),
         ilike(accounts.email, `%${input.query}%`),
         ilike(opportunities.title, `%${input.query}%`),
+        ilike(organisations.name, `%${input.query}%`),
       )!,
     )
   }
@@ -509,6 +515,7 @@ export const listAdminApplications = async (input: {
     .from(applications)
     .innerJoin(opportunities, eq(opportunities.id, applications.opportunityId))
     .innerJoin(accounts, eq(accounts.id, applications.applicantAccountId))
+    .leftJoin(organisations, eq(organisations.id, opportunities.organisationId))
     .where(where)
     .orderBy(desc(applications.submittedAt))
     .limit(pageSize)
@@ -518,6 +525,7 @@ export const listAdminApplications = async (input: {
     .from(applications)
     .innerJoin(opportunities, eq(opportunities.id, applications.opportunityId))
     .innerJoin(accounts, eq(accounts.id, applications.applicantAccountId))
+    .leftJoin(organisations, eq(organisations.id, opportunities.organisationId))
     .where(where)
   return { rows, total: Number(count), page, pageSize }
 }

@@ -2,12 +2,22 @@ import { requirePagePermission } from "@/server/auth/page-guards"
 import { listDirectoryForStaff } from "@/server/services/alumni-campus"
 import { listPrivacyQueue } from "@/server/services/privacy"
 import { AdminPrivacyManager } from "@/ui/admin-privacy-manager"
+import { FilterToolbar } from "@/ui/filter-toolbar"
+import { textParam, type SearchParams } from "@/ui/query"
 import { RoleShell } from "@/ui/role-shell"
 
-export default async function AdminPrivacyPage() {
+const PATH = "/admin/privacy"
+
+export default async function AdminPrivacyPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const session = await requirePagePermission("users.manage")
+  const params = await searchParams
+  const filters = {
+    query: textParam(params, "query"),
+    status: textParam(params, "status"),
+    kind: textParam(params, "kind"),
+  }
   const [privacy, directory] = await Promise.all([
-    listPrivacyQueue(session.account).catch(() => []),
+    listPrivacyQueue(session.account, filters).catch(() => []),
     listDirectoryForStaff(session.account).catch(() => []),
   ])
   return (
@@ -15,6 +25,38 @@ export default async function AdminPrivacyPage() {
       title="Privacy and directory"
       description="Review privacy requests and show or hide alumni directory entries."
     >
+      <FilterToolbar
+        path={PATH}
+        searchPlaceholder="Search privacy requests..."
+        values={filters}
+        resultCount={privacy.length}
+        resultLabel="requests"
+        fields={[
+          {
+            key: "status",
+            label: "Status",
+            type: "select",
+            emptyLabel: "All statuses",
+            options: [
+              { value: "submitted", label: "Submitted" },
+              { value: "in_progress", label: "In progress" },
+              { value: "fulfilled", label: "Fulfilled" },
+              { value: "rejected", label: "Rejected" },
+            ],
+          },
+          {
+            key: "kind",
+            label: "Request type",
+            type: "select",
+            emptyLabel: "All types",
+            options: [
+              { value: "export", label: "Export" },
+              { value: "correction", label: "Correction" },
+              { value: "deletion", label: "Deletion" },
+            ],
+          },
+        ]}
+      />
       <AdminPrivacyManager
         initialPrivacy={privacy.map((row) => ({
           id: row.id,

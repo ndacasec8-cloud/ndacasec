@@ -1,15 +1,29 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
-import { listAdminAnnouncements, listAdminEvents, listAdminResources } from "@/server/services/content"
+import {
+  searchAdminAnnouncements,
+  searchAdminEvents,
+  searchAdminResources,
+} from "@/server/services/content"
 import { AnnouncementAdminNav } from "@/ui/admin-section-nav"
 import { AdminContentManager } from "@/ui/admin-content-manager"
+import { FilterToolbar } from "@/ui/filter-toolbar"
+import { textParam, type SearchParams } from "@/ui/query"
 import { RoleShell } from "@/ui/role-shell"
 
-export default async function AdminEventsPage() {
+const PATH = "/admin/events"
+
+export default async function AdminEventsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const session = await requirePagePermission("content.manage")
+  const params = await searchParams
+  const filters = {
+    query: textParam(params, "query"),
+    status: textParam(params, "status"),
+    category: textParam(params, "category"),
+  }
   const [events, resources, announcements] = await Promise.all([
-    listAdminEvents(session.account),
-    listAdminResources(session.account),
-    listAdminAnnouncements(session.account),
+    searchAdminEvents(session.account, filters),
+    searchAdminResources(session.account, { query: filters.query, status: filters.status }),
+    searchAdminAnnouncements(session.account, { query: filters.query, status: filters.status }),
   ])
   return (
     <RoleShell
@@ -17,6 +31,34 @@ export default async function AdminEventsPage() {
       description="Career events students and graduates can register for."
     >
       <AnnouncementAdminNav current="/admin/events" />
+      <FilterToolbar
+        path={PATH}
+        searchPlaceholder="Search events..."
+        values={filters}
+        resultCount={events.length}
+        resultLabel="events"
+        fields={[
+          {
+            key: "status",
+            label: "Status",
+            type: "select",
+            emptyLabel: "All statuses",
+            options: [
+              { value: "draft", label: "Draft" },
+              { value: "published", label: "Published" },
+              { value: "cancelled", label: "Cancelled" },
+              { value: "archived", label: "Archived" },
+            ],
+          },
+          {
+            key: "category",
+            label: "Category",
+            type: "text",
+            emptyLabel: "Any",
+            placeholder: "Category slug",
+          },
+        ]}
+      />
       <AdminContentManager
         initialTab="Events"
         initialEvents={events.map((row) => ({

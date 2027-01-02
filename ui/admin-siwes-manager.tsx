@@ -33,16 +33,24 @@ const SIWES_STATUSES = [
 
 export const AdminSiwesManager = ({
   initialRows,
-  departments,
+  departments: _departments,
+  hideFilters = false,
 }: {
   initialRows: SiwesRow[]
   departments: string[]
+  hideFilters?: boolean
 }) => {
+  const rowsKey = JSON.stringify(initialRows.map((row) => row.id))
   const [rows, setRows] = useState(initialRows)
+  const [syncedKey, setSyncedKey] = useState(rowsKey)
   const [department, setDepartment] = useState("")
   const [status, setStatus] = useState("")
   const [session, setSession] = useState("")
   const [busy, setBusy] = useState(false)
+  if (syncedKey !== rowsKey) {
+    setSyncedKey(rowsKey)
+    setRows(initialRows)
+  }
 
   const filter = async (nextDept = department, nextStatus = status) => {
     setBusy(true)
@@ -58,55 +66,57 @@ export const AdminSiwesManager = ({
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 md:grid-cols-[1fr_1fr_1fr_auto] md:items-end">
-        <Field id="siwes-dept" label="Department">
-          <Select
-            id="siwes-dept"
-            value={department}
-            onChange={(event) => {
-              const next = event.target.value
-              setDepartment(next)
-              void filter(next, status)
-            }}
-          >
-            <option value="">All departments</option>
-            {departments.map((dept) => (
-              <option key={dept} value={dept}>
-                {dept}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field id="siwes-status" label="Status">
-          <Select
-            id="siwes-status"
-            value={status}
-            onChange={(event) => {
-              const next = event.target.value
-              setStatus(next)
-              void filter(department, next)
-            }}
-          >
-            <option value="">All statuses</option>
-            {SIWES_STATUSES.map((item) => (
-              <option key={item} value={item}>
-                {item.replaceAll("_", " ")}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field id="siwes-session" label="Session">
-          <Input
-            id="siwes-session"
-            placeholder="e.g. 2026/2027"
-            value={session}
-            onChange={(event) => setSession(event.target.value)}
-          />
-        </Field>
-        <Button type="button" onClick={() => void filter()} disabled={busy}>
-          {busy ? "Filtering..." : "Filter"}
-        </Button>
-      </div>
+      {hideFilters ? null : (
+        <div className="grid gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 md:grid-cols-[1fr_1fr_1fr_auto] md:items-end">
+          <Field id="siwes-dept" label="Department">
+            <Select
+              id="siwes-dept"
+              value={department}
+              onChange={(event) => {
+                const next = event.target.value
+                setDepartment(next)
+                void filter(next, status)
+              }}
+            >
+              <option value="">All departments</option>
+              {_departments.map((dept) => (
+                <option key={dept} value={dept}>
+                  {dept}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field id="siwes-status" label="Status">
+            <Select
+              id="siwes-status"
+              value={status}
+              onChange={(event) => {
+                const next = event.target.value
+                setStatus(next)
+                void filter(department, next)
+              }}
+            >
+              <option value="">All statuses</option>
+              {SIWES_STATUSES.map((item) => (
+                <option key={item} value={item}>
+                  {item.replaceAll("_", " ")}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field id="siwes-session" label="Session">
+            <Input
+              id="siwes-session"
+              placeholder="e.g. 2026/2027"
+              value={session}
+              onChange={(event) => setSession(event.target.value)}
+            />
+          </Field>
+          <Button type="button" onClick={() => void filter()} disabled={busy}>
+            {busy ? "Filtering..." : "Filter"}
+          </Button>
+        </div>
+      )}
 
       {rows.length === 0 ? (
         <p className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 text-center type-help">

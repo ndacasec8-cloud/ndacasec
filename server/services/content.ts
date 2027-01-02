@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lt } from "drizzle-orm"
+import { and, desc, eq, gte, ilike, lt, or } from "drizzle-orm"
 import { getDb } from "@/server/db/client"
 import { announcements, contentPages, documents, events, resources } from "@/server/db/schema"
 import { getObjectStore } from "@/server/files"
@@ -109,6 +109,33 @@ export const listAdminEvents = async (actor: PortalAccount) => {
   return db.select().from(events).orderBy(desc(events.startsAt))
 }
 
+export const searchAdminEvents = async (
+  actor: PortalAccount,
+  input: { query?: string; status?: string; category?: string } = {},
+) => {
+  assertContentAdmin(actor)
+  const db = getDb()
+  const term = input.query?.trim() ? `%${input.query.trim()}%` : null
+  return db
+    .select()
+    .from(events)
+    .where(
+      and(
+        input.status ? eq(events.status, input.status) : undefined,
+        input.category ? eq(events.categorySlug, input.category) : undefined,
+        term
+          ? or(
+              ilike(events.title, term),
+              ilike(events.description, term),
+              ilike(events.location, term),
+              ilike(events.organiser, term),
+            )
+          : undefined,
+      ),
+    )
+    .orderBy(desc(events.startsAt))
+}
+
 export const saveResource = async (input: {
   actor: PortalAccount
   id?: string
@@ -205,6 +232,27 @@ export const listAdminResources = async (actor: PortalAccount) => {
   assertContentAdmin(actor)
   const db = getDb()
   return db.select().from(resources).orderBy(desc(resources.createdAt))
+}
+
+export const searchAdminResources = async (
+  actor: PortalAccount,
+  input: { query?: string; status?: string; category?: string } = {},
+) => {
+  await requireModule("resources")
+  assertContentAdmin(actor)
+  const db = getDb()
+  const term = input.query?.trim() ? `%${input.query.trim()}%` : null
+  return db
+    .select()
+    .from(resources)
+    .where(
+      and(
+        input.status ? eq(resources.status, input.status) : undefined,
+        input.category ? eq(resources.categorySlug, input.category) : undefined,
+        term ? or(ilike(resources.title, term), ilike(resources.description, term)) : undefined,
+      ),
+    )
+    .orderBy(desc(resources.createdAt))
 }
 
 export const openResourceFile = async (id: string) => {
@@ -381,6 +429,26 @@ export const listAdminAnnouncements = async (actor: PortalAccount) => {
   assertContentAdmin(actor)
   const db = getDb()
   return db.select().from(announcements).orderBy(desc(announcements.createdAt))
+}
+
+export const searchAdminAnnouncements = async (
+  actor: PortalAccount,
+  input: { query?: string; status?: string; audience?: string } = {},
+) => {
+  assertContentAdmin(actor)
+  const db = getDb()
+  const term = input.query?.trim() ? `%${input.query.trim()}%` : null
+  return db
+    .select()
+    .from(announcements)
+    .where(
+      and(
+        input.status ? eq(announcements.status, input.status) : undefined,
+        input.audience ? eq(announcements.audience, input.audience) : undefined,
+        term ? or(ilike(announcements.title, term), ilike(announcements.body, term)) : undefined,
+      ),
+    )
+    .orderBy(desc(announcements.createdAt))
 }
 
 export const listAnnouncements = async (audience?: string) => {

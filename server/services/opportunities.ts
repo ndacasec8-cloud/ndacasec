@@ -366,6 +366,7 @@ export const searchAdminOpportunities = async (input: {
   status?: string
   category?: string
   employer?: string
+  location?: string
   deadlineFrom?: string
   deadlineTo?: string
   page?: number
@@ -377,15 +378,19 @@ export const searchAdminOpportunities = async (input: {
   const pageSize = Math.min(50, Math.max(1, input.pageSize ?? 20))
   const term = `%${input.query}%`
   const employerTerm = `%${input.employer}%`
+  const locationTerm = `%${input.location}%`
   const deadlineFrom = input.deadlineFrom ? new Date(input.deadlineFrom) : null
   const deadlineTo = input.deadlineTo ? new Date(input.deadlineTo) : null
   const where = and(
     input.status ? eq(opportunities.status, input.status) : undefined,
     input.category ? eq(opportunities.categorySlug, input.category) : undefined,
     input.employer ? ilike(organisations.name, employerTerm) : undefined,
+    input.location ? ilike(opportunities.location, locationTerm) : undefined,
     deadlineFrom && !Number.isNaN(deadlineFrom.getTime()) ? sql`${opportunities.deadline} >= ${deadlineFrom}` : undefined,
     deadlineTo && !Number.isNaN(deadlineTo.getTime()) ? sql`${opportunities.deadline} <= ${deadlineTo}` : undefined,
-    input.query ? or(ilike(opportunities.title, term), ilike(organisations.name, term)) : undefined,
+    input.query
+      ? or(ilike(opportunities.title, term), ilike(organisations.name, term), ilike(opportunities.location, term))
+      : undefined,
   )
   const rows = await db
     .select({
