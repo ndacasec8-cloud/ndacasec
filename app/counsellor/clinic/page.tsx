@@ -1,6 +1,7 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { listClinicQueue } from "@/server/services/clinic"
 import { ClinicReviewQueue } from "@/ui/clinic-review-queue"
+import { formatDate } from "@/ui/format"
 import { FilterToolbar } from "@/ui/filter-toolbar"
 import { textParam, type SearchParams } from "@/ui/query"
 import { RoleShell } from "@/ui/role-shell"
@@ -49,7 +50,7 @@ export default async function CounsellorClinicPage({ searchParams }: { searchPar
           note: row.note,
           reviewComments: null,
           documentId: row.documentId,
-          createdAt: row.createdAt.toISOString(),
+          createdAt: formatDate(row.createdAt),
         }))}
       />
     </RoleShell>

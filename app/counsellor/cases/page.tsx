@@ -2,6 +2,7 @@ import { requirePagePermission } from "@/server/auth/page-guards"
 import { listAtRisk, listCaseSubjects, listFollowUps } from "@/server/services/case-notes"
 import { AtRiskManager } from "@/ui/at-risk-manager"
 import { CaseNoteForm } from "@/ui/counselling-forms"
+import { formatDateTime } from "@/ui/format"
 import { FilterToolbar } from "@/ui/filter-toolbar"
 import { textParam, type SearchParams } from "@/ui/query"
 import { RoleShell } from "@/ui/role-shell"
@@ -80,7 +81,7 @@ export default async function CounsellorCasesPage({ searchParams }: { searchPara
           tasks.map((task) => (
             <tr key={task.id} className="border-t border-[var(--color-border)]">
               <td className="px-3 py-3">{task.title}</td>
-              <td className="px-3 py-3">{task.dueAt.toISOString()}</td>
+              <td className="px-3 py-3">{formatDateTime(task.dueAt)}</td>
               <td className="px-3 py-3">{task.status}</td>
             </tr>
           ))

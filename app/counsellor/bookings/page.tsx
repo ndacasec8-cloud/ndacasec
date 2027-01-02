@@ -1,6 +1,7 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { listOpenSlots, listStaffBookings, listStaffSlots } from "@/server/services/counselling"
 import { BookingActions, PublishSlotForm } from "@/ui/counselling-forms"
+import { formatDateTime } from "@/ui/format"
 import { FilterToolbar } from "@/ui/filter-toolbar"
 import { textParam, type SearchParams } from "@/ui/query"
 import { RoleShell } from "@/ui/role-shell"
@@ -29,7 +30,7 @@ export default async function CounsellorBookingsPage({ searchParams }: { searchP
       <Table headers={["Slot", "Status"]}>
         {slots.map((slot) => (
           <tr key={slot.id} className="border-t border-[var(--color-border)]">
-            <td className="px-3 py-3">{slot.startsAt.toISOString()}</td>
+            <td className="px-3 py-3">{formatDateTime(slot.startsAt)}</td>
             <td className="px-3 py-3">{slot.status}</td>
           </tr>
         ))}
@@ -75,7 +76,7 @@ export default async function CounsellorBookingsPage({ searchParams }: { searchP
                 {booking.staffNote ? <p className="type-help">Note: {booking.staffNote}</p> : null}
               </td>
               <td className="px-3 py-3">{booking.status}</td>
-              <td className="px-3 py-3">{booking.startsAt.toISOString().slice(0, 16).replace("T", " ")}</td>
+              <td className="px-3 py-3">{formatDateTime(booking.startsAt)}</td>
               <td className="px-3 py-3 text-sm">{booking.meetingLink ?? "—"}</td>
               <td className="px-3 py-3">
                 <BookingActions
@@ -83,7 +84,7 @@ export default async function CounsellorBookingsPage({ searchParams }: { searchP
                   status={booking.status}
                   openSlots={openSlots.map((slot) => ({
                     id: slot.id,
-                    label: slot.startsAt.toISOString().slice(0, 16).replace("T", " "),
+                    label: formatDateTime(slot.startsAt),
                   }))}
                 />
               </td>

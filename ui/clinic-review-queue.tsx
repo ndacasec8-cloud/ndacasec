@@ -70,7 +70,7 @@ export const ClinicReviewQueue = ({ initialRows }: { initialRows: ClinicRow[] })
             <tr key={row.id} className="border-t border-[var(--color-border)] align-top">
               <td className="px-3 py-3 text-sm">
                 <p className="font-medium text-[var(--color-heading)]">{row.fullName}</p>
-                <p className="text-xs text-[var(--color-muted-foreground)]">{row.createdAt.slice(0, 10)}</p>
+                <p className="text-xs text-[var(--color-muted-foreground)]">{row.createdAt}</p>
               </td>
               <td className="px-3 py-3 text-sm">
                 {row.documentId ? (
