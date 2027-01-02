@@ -4,14 +4,22 @@ import { useId, useState, type DragEvent } from "react"
 import { FileUp, Upload } from "lucide-react"
 import { Button } from "@/ui/button"
 
-const guidanceFor = (accept: string) => {
+const defaultMaxBytes = (accept: string) => {
+  if (accept.includes("image") || accept.includes(".png") || accept.includes(".jpg") || accept.includes(".webp")) {
+    return 2 * 1024 * 1024
+  }
+  return 10 * 1024 * 1024
+}
+
+const guidanceFor = (accept: string, maxBytes: number) => {
+  const mb = Math.max(1, Math.round(maxBytes / (1024 * 1024)))
   if (accept.includes("csv") || accept.includes("text/csv")) {
-    return "CSV file, within the upload size limit."
+    return `CSV file, max ${mb} MB.`
   }
-  if (accept.includes("image") || accept.includes(".png") || accept.includes(".jpg")) {
-    return "JPG, PNG, or WebP, within the image size limit."
+  if (accept.includes("image") || accept.includes(".png") || accept.includes(".jpg") || accept.includes(".webp")) {
+    return `JPG, PNG, or WebP, max ${mb} MB.`
   }
-  return "PDF, DOC, or DOCX, within the document size limit."
+  return `PDF, DOC, or DOCX, max ${mb} MB.`
 }
 
 export const FileUpload = ({
@@ -21,6 +29,7 @@ export const FileUpload = ({
   required = false,
   disabled = false,
   busy = false,
+  maxBytes,
   current,
   onRemove,
   onFileChange,
@@ -32,6 +41,7 @@ export const FileUpload = ({
   required?: boolean
   disabled?: boolean
   busy?: boolean
+  maxBytes?: number
   current?: { id: string; filename: string } | null
   onRemove?: () => void
   onFileChange?: (file: File | null) => void
@@ -40,6 +50,7 @@ export const FileUpload = ({
   const hintId = useId()
   const [fileName, setFileName] = useState("")
   const [dragging, setDragging] = useState(false)
+  const limit = maxBytes ?? defaultMaxBytes(accept)
 
   const takeFile = (file: File | undefined, input: HTMLInputElement | null) => {
     if (!file || !input) return
@@ -73,7 +84,7 @@ export const FileUpload = ({
         <FileUp size={20} className="text-[var(--color-primary)]" aria-hidden="true" />
         <span className="text-sm font-medium text-[var(--color-heading)]">Drop a file here, or choose a file</span>
         <span id={hintId} className="type-help">
-          {guidanceFor(accept)}
+          {guidanceFor(accept, limit)}
         </span>
         <input
           id={id}
@@ -81,6 +92,7 @@ export const FileUpload = ({
           type="file"
           accept={accept}
           required={required && !current}
+          aria-required={required || undefined}
           disabled={disabled || busy}
           aria-describedby={hintId}
           className="sr-only"
