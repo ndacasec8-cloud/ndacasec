@@ -25,10 +25,14 @@ export default async function AdminMonitoringPage() {
           icon={<Activity size={20} aria-hidden="true" />}
         />
         <StatCard
-          label="Last backup"
+          label={
+            snapshot.lastBackup
+              ? `Last backup · ${snapshot.lastBackup.startedAt.toISOString().slice(0, 16).replace("T", " ")} UTC`
+              : "Last backup"
+          }
           value={
             snapshot.lastBackup
-              ? `${snapshot.lastBackup.status} · ${snapshot.lastBackup.startedAt.toISOString().slice(0, 16).replace("T", " ")}`
+              ? snapshot.lastBackup.status.slice(0, 1).toUpperCase() + snapshot.lastBackup.status.slice(1)
               : "None yet"
           }
           icon={<Database size={20} aria-hidden="true" />}
