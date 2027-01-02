@@ -177,6 +177,11 @@ describe("admin filtered queries", () => {
     expect(Array.isArray(clinic)).toBe(true)
     const bookings = await listStaffBookings(admin, { status: "pending", query: "none" })
     expect(Array.isArray(bookings)).toBe(true)
+    const { listAtRisk, listFollowUps } = await import("@/server/services/case-notes")
+    const flags = await listAtRisk(admin, { reason: "staff_judgement", query: "none" })
+    expect(Array.isArray(flags)).toBe(true)
+    const followUps = await listFollowUps(admin, { status: "open", query: "none" })
+    expect(Array.isArray(followUps)).toBe(true)
   })
 
   it("filters student profiles and SIWES by department", async () => {

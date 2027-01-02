@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm"
+import { and, asc, desc, eq, ilike, inArray, or } from "drizzle-orm"
 import { getDb } from "@/server/db/client"
 import {
   accounts,
@@ -126,13 +126,25 @@ export const createFollowUp = async (input: {
   return created
 }
 
-export const listFollowUps = async (actor: PortalAccount, subjectAccountId?: string) => {
+export const listFollowUps = async (
+  actor: PortalAccount,
+  input: { subjectAccountId?: string; query?: string; status?: string } | string = {},
+) => {
   assertStaff(actor)
+  const filters =
+    typeof input === "string" ? { subjectAccountId: input } : (input ?? {})
   const db = getDb()
+  const term = filters.query?.trim() ? `%${filters.query.trim()}%` : null
   return db
     .select()
     .from(followUpTasks)
-    .where(subjectAccountId ? eq(followUpTasks.subjectAccountId, subjectAccountId) : undefined)
+    .where(
+      and(
+        filters.subjectAccountId ? eq(followUpTasks.subjectAccountId, filters.subjectAccountId) : undefined,
+        filters.status ? eq(followUpTasks.status, filters.status) : undefined,
+        term ? ilike(followUpTasks.title, term) : undefined,
+      ),
+    )
     .orderBy(desc(followUpTasks.dueAt))
 }
 
@@ -210,11 +222,15 @@ export const setAtRiskFlag = async (input: {
   return created
 }
 
-export const listAtRisk = async (actor: PortalAccount) => {
+export const listAtRisk = async (
+  actor: PortalAccount,
+  input: { query?: string; reason?: string } = {},
+) => {
   if (actor.role !== "counsellor" && !isCentreAdmin(actor.role)) {
     throw new Error("At-risk flags are not available")
   }
   const db = getDb()
+  const term = input.query?.trim() ? `%${input.query.trim()}%` : null
   return db
     .select({
       id: atRiskFlags.id,
@@ -227,7 +243,19 @@ export const listAtRisk = async (actor: PortalAccount) => {
     })
     .from(atRiskFlags)
     .innerJoin(accounts, eq(accounts.id, atRiskFlags.subjectAccountId))
-    .where(eq(atRiskFlags.active, true))
+    .where(
+      and(
+        eq(atRiskFlags.active, true),
+        input.reason ? eq(atRiskFlags.reasonCategory, input.reason) : undefined,
+        term
+          ? or(
+              ilike(accounts.fullName, term),
+              ilike(accounts.email, term),
+              ilike(atRiskFlags.note, term),
+            )
+          : undefined,
+      ),
+    )
     .orderBy(desc(atRiskFlags.createdAt))
 }
 
