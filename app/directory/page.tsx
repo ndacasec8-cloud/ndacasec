@@ -3,6 +3,7 @@ import { listMentoringRequests, searchDirectory } from "@/server/services/alumni
 import {
   DirectoryPreferenceForm,
   MentoringDecisionForm,
+  MentoringReportForm,
   MentoringRequestForm,
 } from "@/ui/alumni-forms"
 import { RoleShell } from "@/ui/role-shell"
@@ -37,13 +38,18 @@ export default async function DirectoryPage() {
             <td className="px-3 py-3">{row.department ?? "—"}</td>
             <td className="px-3 py-3">{row.graduationYear ?? "—"}</td>
             <td className="px-3 py-3">
-              {row.mentoringAvailable && session.account.role === "student" ? (
-                <MentoringRequestForm mentorAccountId={row.accountId} />
-              ) : row.mentoringAvailable ? (
-                "Available"
-              ) : (
-                "—"
-              )}
+              <div className="space-y-2">
+                {row.mentoringAvailable && session.account.role === "student" ? (
+                  <MentoringRequestForm mentorAccountId={row.accountId} />
+                ) : row.mentoringAvailable ? (
+                  "Available"
+                ) : (
+                  "—"
+                )}
+                {session.account.role === "student" || session.account.role === "alumni" ? (
+                  <MentoringReportForm directoryAccountId={row.accountId} />
+                ) : null}
+              </div>
             </td>
           </tr>
         ))}

@@ -1,5 +1,5 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
-import { searchDirectory } from "@/server/services/alumni-campus"
+import { listDirectoryForStaff } from "@/server/services/alumni-campus"
 import { listPrivacyQueue } from "@/server/services/privacy"
 import { StudentAdminNav } from "@/ui/admin-section-nav"
 import { AdminPrivacyManager } from "@/ui/admin-privacy-manager"
@@ -9,7 +9,7 @@ export default async function AdminPrivacyPage() {
   const session = await requirePagePermission("users.manage")
   const [privacy, directory] = await Promise.all([
     listPrivacyQueue(session.account).catch(() => []),
-    searchDirectory({ viewer: session.account }).catch(() => []),
+    listDirectoryForStaff(session.account).catch(() => []),
   ])
   return (
     <RoleShell title="Privacy and directory">
@@ -32,6 +32,7 @@ export default async function AdminPrivacyPage() {
           department: row.department,
           graduationYear: row.graduationYear,
           sector: row.sector,
+          hidden: row.hiddenByStaff,
         }))}
       />
     </RoleShell>

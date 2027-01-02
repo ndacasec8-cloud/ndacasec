@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server"
 import { requirePermission } from "@/server/auth/session"
 import { assertSameOrigin, handleRouteError } from "@/server/http"
-import { createCaseNote, listCaseNotes } from "@/server/services/case-notes"
+import { createCaseNote, listCaseNotes, listCaseSubjects } from "@/server/services/case-notes"
 
 export const GET = async (request: Request) => {
   try {
     const session = await requirePermission("case_note.write", request.headers)
     const subjectAccountId = new URL(request.url).searchParams.get("subjectAccountId")
     if (!subjectAccountId) {
-      return NextResponse.json({ error: "Subject account is required" }, { status: 400 })
+      return NextResponse.json({ subjects: await listCaseSubjects(session.account) })
     }
     return NextResponse.json({ rows: await listCaseNotes(session.account, subjectAccountId) })
   } catch (error) {

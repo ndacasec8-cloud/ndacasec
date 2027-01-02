@@ -95,6 +95,55 @@ export const MentoringRequestForm = ({ mentorAccountId }: { mentorAccountId: str
   )
 }
 
+export const MentoringReportForm = ({
+  directoryAccountId,
+  mentoringRequestId,
+}: {
+  directoryAccountId?: string
+  mentoringRequestId?: string
+}) => {
+  const [message, setMessage] = useState("")
+  const [error, setError] = useState("")
+  const fieldId = `report-${directoryAccountId ?? mentoringRequestId ?? "mentoring"}`
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setError("")
+    setMessage("")
+    const formElement = event.currentTarget
+    const form = new FormData(formElement)
+    const response = await fetch("/api/mentoring", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        reportReason: String(form.get("reportReason") ?? ""),
+        directoryAccountId,
+        mentoringRequestId,
+      }),
+    })
+    const body = (await response.json()) as { error?: string }
+    if (!response.ok) {
+      setError(body.error ?? "The report could not be sent")
+      return
+    }
+    formElement.reset()
+    setMessage("The report was sent to the centre.")
+  }
+
+  return (
+    <form className="mt-2 space-y-2" onSubmit={(event) => void submit(event)}>
+      <Field id={fieldId} label="Report a concern">
+        <Textarea id={fieldId} name="reportReason" required />
+      </Field>
+      <Button type="submit" variant="secondary">
+        Send report
+      </Button>
+      {message ? <p role="status">{message}</p> : null}
+      {error ? <p role="alert">{error}</p> : null}
+    </form>
+  )
+}
+
 export const MentoringDecisionForm = ({ requestId }: { requestId: string }) => {
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")

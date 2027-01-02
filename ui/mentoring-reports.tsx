@@ -14,6 +14,7 @@ export type MentoringReportRow = {
   createdAt: string
   reporterName: string
   reporterEmail: string
+  about: string
 }
 
 export const MentoringReports = ({ initialRows }: { initialRows: MentoringReportRow[] }) => {
@@ -48,10 +49,10 @@ export const MentoringReports = ({ initialRows }: { initialRows: MentoringReport
     <div className="space-y-4">
       {message ? <Alert tone="success">{message}</Alert> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
-      <Table headers={["Reporter", "What they reported", "Status", "Close"]}>
+      <Table headers={["Reporter", "About", "What they reported", "Status", "Close"]}>
         {rows.length === 0 ? (
           <tr>
-            <td colSpan={4} className="px-3 py-6 text-center text-sm text-gray-500">No mentoring reports.</td>
+            <td colSpan={5} className="px-3 py-6 text-center text-sm text-gray-500">No mentoring reports.</td>
           </tr>
         ) : (
           rows.map((row) => (
@@ -60,6 +61,7 @@ export const MentoringReports = ({ initialRows }: { initialRows: MentoringReport
                 <p className="font-medium">{row.reporterName}</p>
                 <p className="text-gray-600">{row.reporterEmail}</p>
               </td>
+              <td className="px-3 py-3 text-sm">{row.about}</td>
               <td className="px-3 py-3 text-sm">{row.reason}</td>
               <td className="px-3 py-3"><StatusBadge status={row.status} /></td>
               <td className="px-3 py-3">

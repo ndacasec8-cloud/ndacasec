@@ -81,11 +81,9 @@ export const listStaffSlots = async (actor: PortalAccount) => {
   await requireModule("counselling")
   assertStaff(actor)
   const db = getDb()
-  return db
-    .select()
-    .from(availabilitySlots)
-    .where(eq(availabilitySlots.providerAccountId, actor.id))
-    .orderBy(asc(availabilitySlots.startsAt))
+  const query = db.select().from(availabilitySlots).orderBy(asc(availabilitySlots.startsAt))
+  if (isCentreAdmin(actor.role)) return query
+  return query.where(eq(availabilitySlots.providerAccountId, actor.id))
 }
 
 const scheduleReminder = async (bookingId: string, startsAt: Date, account: PortalAccount) => {
@@ -250,7 +248,7 @@ export const listStaffBookings = async (actor: PortalAccount) => {
   await requireModule("counselling")
   assertStaff(actor)
   const db = getDb()
-  return db
+  const query = db
     .select({
       id: bookings.id,
       status: bookings.status,
@@ -260,12 +258,16 @@ export const listStaffBookings = async (actor: PortalAccount) => {
       staffNote: bookings.staffNote,
       guestEmail: bookings.guestEmail,
       startsAt: availabilitySlots.startsAt,
+      slotId: bookings.slotId,
       requesterAccountId: bookings.requesterAccountId,
+      requesterName: accounts.fullName,
     })
     .from(bookings)
     .innerJoin(availabilitySlots, eq(availabilitySlots.id, bookings.slotId))
-    .where(eq(availabilitySlots.providerAccountId, actor.id))
+    .leftJoin(accounts, eq(accounts.id, bookings.requesterAccountId))
     .orderBy(asc(availabilitySlots.startsAt))
+  if (isCentreAdmin(actor.role)) return query
+  return query.where(eq(availabilitySlots.providerAccountId, actor.id))
 }
 
 const loadBooking = async (bookingId: string) => {
@@ -321,10 +323,18 @@ export const reviewBooking = async (input: {
   if (input.decision === "approved" && booking.status !== "pending" && booking.status !== "rescheduled") {
     throw new Error("This booking cannot be approved")
   }
+  if (input.decision === "approved") {
+    const link = input.meetingLink?.trim() ?? ""
+    if (!/^https?:\/\//.test(link)) throw new Error("A meeting link is required")
+  }
   if (input.decision === "rejected" && booking.status !== "pending") {
     throw new Error("This booking cannot be rejected")
   }
-  if (input.decision === "completed" && booking.status !== "approved") {
+  if (
+    input.decision === "completed" &&
+    booking.status !== "approved" &&
+    booking.status !== "rescheduled"
+  ) {
     throw new Error("Only approved bookings can be completed")
   }
   const db = getDb()
@@ -332,7 +342,7 @@ export const reviewBooking = async (input: {
     .update(bookings)
     .set({
       status: input.decision,
-      meetingLink: input.meetingLink ?? booking.meetingLink,
+      meetingLink: input.decision === "approved" ? input.meetingLink?.trim() : (input.meetingLink ?? booking.meetingLink),
       staffNote: input.staffNote ?? booking.staffNote,
       updatedAt: new Date(),
     })
