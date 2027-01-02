@@ -35,12 +35,25 @@ export const renderCvPdf = (input: {
   template: string
   sections: Record<string, unknown>
 }): Uint8Array => {
+  const sections = Object.entries(input.sections)
+  const ordered =
+    input.template === "modern"
+      ? [...sections.filter(([key]) => key === "skills"), ...sections.filter(([key]) => key !== "skills")]
+      : sections
+  const heading =
+    input.template === "classic"
+      ? [input.title.toUpperCase(), "Classic CV", ""]
+      : input.template === "compact"
+        ? [input.title, "Compact CV"]
+        : [input.title, "Modern CV", "Skills first", ""]
   const lines = [
-    input.title,
-    `Template: ${input.template}`,
-    "",
-    ...Object.entries(input.sections).flatMap(([key, value]) => [key, ...sectionLines(value), ""]),
-  ].flatMap(wrapLine)
+    ...heading,
+    ...ordered.flatMap(([key, value]) => [
+      input.template === "classic" ? key.toUpperCase() : key,
+      ...sectionLines(value),
+      input.template === "compact" ? "" : "",
+    ]),
+  ].flatMap((line) => wrapLine(input.template === "compact" && line.length > 70 ? line : line))
 
   const pages: string[][] = []
   for (let index = 0; index < lines.length; index += LINES_PER_PAGE) {
@@ -58,8 +71,11 @@ export const renderCvPdf = (input: {
   pages.forEach((pageLines, index) => {
     const pageId = pageIds[index]
     const contentId = pageId + 1
+    const size = input.template === "compact" ? 9 : input.template === "modern" ? 11 : 12
+    const leading = input.template === "compact" ? 12 : 16
+    const left = input.template === "modern" ? 64 : 50
     const content = pageLines
-      .map((line, lineIndex) => `BT /F1 12 Tf 50 ${760 - lineIndex * 16} Td (${escapePdf(line)}) Tj ET`)
+      .map((line, lineIndex) => `BT /F1 ${size} Tf ${left} ${760 - lineIndex * leading} Td (${escapePdf(line)}) Tj ET`)
       .join("\n")
     objects.push(
       `${pageId} 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents ${contentId} 0 R /Resources << /Font << /F1 ${fontId} 0 R >> >> >> endobj`,

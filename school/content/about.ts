@@ -1,35 +1,35 @@
 export const aboutContent = {
-  title: "About the career services centre",
-  welcomeTitle: "Welcome to the career services centre",
+  title: "About the Career Services Centre",
+  welcomeTitle: "Career Services Centre, Nigerian Defence Academy (NDA), Kaduna",
   intro:
-    "The career services centre empowers students to discover and achieve their professional aspirations.",
+    "The Career Services Centre helps cadets and graduates of the Nigerian Defence Academy prepare for service, employment, further study, and professional life after the Academy.",
   team: [] as { name: string; role: string; photo?: string }[],
   support:
-    "Our team of career professionals, counsellors, and industry partners work collaboratively to deliver personalised guidance, workshops, networking events, and access to internship and employment opportunities.",
+    "The centre offers counselling, CV and interview preparation, employer connections, and guidance on placements, scholarships, and graduate opportunities.",
   sections: [
     {
       title: "Vision",
-      body: "To empower students to discover and achieve their professional aspirations by providing comprehensive career development support and facilitating successful transitions into the workforce.",
+      body: "To help every NDA cadet and graduate move with confidence from Academy training into service, employment, or further study.",
     },
     {
       title: "Mission",
-      body: "To offer personalized career guidance, connect students with employers, and enhance students' employability through skill development, networking opportunities and resources that foster professional growth.",
+      body: "To provide career guidance, employer connections, and practical preparation so members of the Nigerian Defence Academy can plan and pursue their next professional step.",
     },
     {
-      title: "Career Counseling",
-      body: "Personalized guidance to help you navigate and achieve your career goals.",
+      title: "Career counselling",
+      body: "Personal guidance on service pathways, employment, and further study.",
     },
     {
-      title: "Job & Internship Listings",
-      body: "Access curated opportunities from top employers and organizations.",
+      title: "Jobs and placements",
+      body: "Openings for employment, internships, trainee and service placements, and scholarships.",
     },
     {
-      title: "Webinar Classes",
-      body: "Participate in interactive online workshops covering industry-relevant topics.",
+      title: "Preparation workshops",
+      body: "Sessions on CVs, interviews, and the move from cadet training into professional roles.",
     },
     {
-      title: "Industry Networking",
-      body: "Connect with professionals and build valuable relationships in your field.",
+      title: "Alumni network",
+      body: "Connect with NDA graduates for mentoring and career conversations.",
     },
   ],
 }

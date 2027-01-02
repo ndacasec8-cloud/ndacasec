@@ -45,7 +45,9 @@ export const RegisterForm = ({ employerSignup }: RegisterFormProps) => {
       return
     }
     const email = encodeURIComponent(body.email ?? String(payload.email ?? ""))
-    window.location.assign(`/verify-email?email=${email}`)
+    const next = new URLSearchParams(window.location.search).get("next")
+    const safe = next && next.startsWith("/") && !next.startsWith("//") ? next : null
+    window.location.assign(safe ? `/verify-email?email=${email}&next=${encodeURIComponent(safe)}` : `/verify-email?email=${email}`)
   }
 
   const roles = [

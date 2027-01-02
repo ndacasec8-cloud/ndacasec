@@ -113,9 +113,10 @@ export type OverlayDocument = {
     hiddenSections: HomeSectionId[]
     featuresEyebrow: string
     featuresTitle: string
-    features: { title: string; body: string }[]
+    features: { title: string; body: string; icon?: string }[]
     aboutEyebrow: string
     aboutTitle: string
+    aboutImage: string
     buildingCaption: string
     visionTitle: string
     vision: string
@@ -314,6 +315,7 @@ export const defaultOverlayDocument = (): OverlayDocument => ({
     features: homeContent.features.map((feature) => ({ ...feature })),
     aboutEyebrow: homeContent.aboutEyebrow,
     aboutTitle: homeContent.aboutTitle,
+    aboutImage: homeContent.aboutImage,
     buildingCaption: homeContent.buildingCaption,
     visionTitle: homeContent.visionTitle,
     vision: homeContent.vision,

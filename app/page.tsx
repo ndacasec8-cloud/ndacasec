@@ -1,6 +1,6 @@
 import Image from "next/image"
 import Link from "next/link"
-import { BookOpen, CheckCircle, Monitor, Users } from "lucide-react"
+import { BookOpen, Briefcase, CalendarDays, CheckCircle, FileText, MessageSquare, Monitor, Users } from "lucide-react"
 import { getLiveHomeContent } from "@/server/config/school"
 import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { listAnnouncements, listPublicEvents } from "@/server/services/content"
@@ -13,7 +13,16 @@ import { GuestBookingForm } from "@/ui/guest-booking-form"
 import { JobCard } from "@/ui/job-card"
 import { PublicShell } from "@/ui/public-shell"
 
-const featureIcons = [Users, Monitor, CheckCircle, BookOpen]
+const featureIcons = {
+  users: Users,
+  monitor: Monitor,
+  check: CheckCircle,
+  book: BookOpen,
+  briefcase: Briefcase,
+  file: FileText,
+  messages: MessageSquare,
+  calendar: CalendarDays,
+} as const
 
 export default async function HomePage() {
   const school = await getLiveSchoolConfig()
@@ -87,7 +96,7 @@ export default async function HomePage() {
           </div>
           <div className="grid gap-8 md:grid-cols-4">
             {home.features.map((feature, index) => {
-              const Icon = featureIcons[index] ?? Users
+              const Icon = featureIcons[(feature.icon ?? "") as keyof typeof featureIcons] ?? Users
               return (
                 <article key={feature.title} className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-8 text-center shadow-sm">
                   <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
@@ -107,11 +116,7 @@ export default async function HomePage() {
       <section className="bg-[var(--color-card)] py-20">
         <div className="mx-auto flex max-w-7xl flex-col items-center gap-12 px-6 lg:flex-row">
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl shadow-2xl lg:w-1/2">
-            <Image src="/images/hero-bg.jpg" alt={`${school.shortName} building`} fill className="object-cover" />
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-[var(--color-primary)]/55 p-8 text-center text-white">
-              <p className="text-6xl font-black tracking-tighter">{school.shortName}</p>
-              <p className="text-lg font-bold">{home.buildingCaption}</p>
-            </div>
+            <Image src={home.aboutImage || "/images/hero-bg.jpg"} alt={home.buildingCaption || school.schoolName} fill className="object-cover" />
           </div>
           <div className="w-full space-y-8 lg:w-1/2">
             <div>

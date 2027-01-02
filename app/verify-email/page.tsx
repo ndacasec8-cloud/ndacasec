@@ -5,7 +5,7 @@ import { OtpForm } from "@/ui/otp-form"
 export default async function VerifyEmailPage({
   searchParams,
 }: {
-  searchParams: Promise<{ email?: string }>
+  searchParams: Promise<{ email?: string; next?: string }>
 }) {
   const params = await searchParams
   return (

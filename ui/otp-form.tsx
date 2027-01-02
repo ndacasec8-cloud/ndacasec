@@ -34,7 +34,10 @@ export const OtpForm = ({ initialEmail }: { initialEmail: string }) => {
       setError(body.error ?? "Verification failed")
       return
     }
-    window.location.assign(body.home ?? "/account")
+    const next = new URLSearchParams(window.location.search).get("next")
+    const safe = next && next.startsWith("/") && !next.startsWith("//") ? next : null
+    const home = body.home ?? "/account"
+    window.location.assign(home.includes("complete-profile") && safe ? `${home}?next=${encodeURIComponent(safe)}` : (safe ?? home))
   }
 
   const resend = async () => {

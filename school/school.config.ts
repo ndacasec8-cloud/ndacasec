@@ -76,16 +76,16 @@ export type SchoolConfig = {
 }
 
 export const schoolConfig: SchoolConfig = {
-  schoolName: "Your institution",
+  schoolName: "Nigerian Defence Academy (NDA), Kaduna",
   centreName: "Career Services Centre",
   shortName: "CASEC",
   domain: "localhost",
   timeZone: "Africa/Lagos",
-  supportEmail: "info@utrust.com.ng",
+  supportEmail: "info@nda.edu.ng",
   contactPhone: "",
-  address: "",
+  address: "Nigerian Defence Academy, Kaduna",
   logoSrc: "/images/hero-bg.jpg",
-  logoAlt: "Career Services Centre",
+  logoAlt: "Career Services Centre, Nigerian Defence Academy",
   publicEmployerSignup: true,
   modules: {
     opportunities: true,
@@ -171,9 +171,9 @@ export const schoolConfig: SchoolConfig = {
   },
   auth: {
     loginTitle: "Welcome Back",
-    loginSubtitle: "Sign in to your CASEC account",
+    loginSubtitle: "Sign in to the NDA Career Services Centre",
     registerTitle: "Create Account",
-    registerSubtitle: "Join the CASEC Career Portal today",
+    registerSubtitle: "Join the Career Services Centre at the Nigerian Defence Academy",
   },
   dashboard: {
     studentTitle: "Dashboard",
@@ -184,7 +184,7 @@ export const schoolConfig: SchoolConfig = {
   },
   email: {
     senderName: "CASEC",
-    footer: "Career Services Centre",
+    footer: "Career Services Centre, Nigerian Defence Academy (NDA), Kaduna",
   },
   legal: {
     privacyLabel: "Privacy notice",

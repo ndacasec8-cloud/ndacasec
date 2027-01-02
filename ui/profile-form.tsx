@@ -99,6 +99,10 @@ export const ProfileForm = ({ role, faculties, levels, copy, initial }: ProfileF
     }
     applyProfile(body)
     setMessage("Profile saved.")
+    const next = new URLSearchParams(window.location.search).get("next")
+    if (body.completeness >= 100 && next && next.startsWith("/") && !next.startsWith("//")) {
+      window.location.assign(next)
+    }
   }
 
   const upload = async (event: FormEvent<HTMLFormElement>, kind: string, purpose: string) => {

@@ -95,6 +95,14 @@ export const JobCard = ({
                 externalApplyUrl={externalApplyUrl}
               />
             ) : null}
+            {id ? (
+              <a
+                href={signedIn ? href : `/login?next=${encodeURIComponent(href)}`}
+                className="ui-button ui-button-secondary"
+              >
+                Apply
+              </a>
+            ) : null}
             <Link href={href} className="ui-button ui-button-secondary">View Details</Link>
           </div>
         </div>

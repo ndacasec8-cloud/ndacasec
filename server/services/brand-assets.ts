@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto"
 import { eq } from "drizzle-orm"
+import sharp from "sharp"
 import { processBrandImage } from "@/server/brand/process-image"
 import { detectFileKind } from "@/server/files/signatures"
 import { getObjectStore } from "@/server/files"
@@ -28,6 +29,7 @@ const ALLOWED = new Set([
   "team-10",
   "team-11",
   "team-12",
+  "about",
 ])
 
 export const storeBrandAsset = async (input: {
@@ -46,8 +48,14 @@ export const storeBrandAsset = async (input: {
     input.assetId === "logo" || input.assetId === "favicon"
       ? await processBrandImage(input.bytes, { trimTransparent: input.assetId === "logo" })
       : null
-  const bytes = processed?.bytes ?? input.bytes
-  const contentType = processed?.contentType ?? (kind === "png" ? "image/png" : kind === "webp" ? "image/webp" : "image/jpeg")
+  const aboutWebp =
+    input.assetId === "about"
+      ? new Uint8Array(await sharp(input.bytes, { failOn: "none" }).rotate().webp({ quality: 82 }).toBuffer())
+      : null
+  const bytes = aboutWebp ?? processed?.bytes ?? input.bytes
+  const contentType = aboutWebp
+    ? "image/webp"
+    : processed?.contentType ?? (kind === "png" ? "image/png" : kind === "webp" ? "image/webp" : "image/jpeg")
   // Store each upload under a unique versioned ID so draft uploads never overwrite the live published image.
   const id = `${input.assetId}-${randomUUID()}`
   const objectKey = `brand/${id}`

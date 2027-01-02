@@ -743,6 +743,17 @@ export const CustomiserForm = ({
               <Field id="aboutTitle" label="About title">
                 <Input id="aboutTitle" value={document.home.aboutTitle} onChange={(event) => setDocument({ ...document, home: { ...document.home, aboutTitle: event.target.value } })} />
               </Field>
+              <ImageUpload
+                label="About section image"
+                help="This photo sits beside the homepage about text. It is stored as a brand image."
+                slot="about"
+                src={document.home.aboutImage || "/images/hero-bg.jpg"}
+                isDefault={!document.home.aboutImage || document.home.aboutImage === "/images/hero-bg.jpg"}
+                defaultText="The default about photo is in use."
+                wide
+                onChange={(src) => setDocument({ ...document, home: { ...document.home, aboutImage: src } })}
+                onRemove={() => setDocument({ ...document, home: { ...document.home, aboutImage: "/images/hero-bg.jpg" } })}
+              />
               <Field id="buildingCaption" label="Building caption">
                 <Input id="buildingCaption" value={document.home.buildingCaption} onChange={(event) => setDocument({ ...document, home: { ...document.home, buildingCaption: event.target.value } })} />
               </Field>
@@ -794,6 +805,25 @@ export const CustomiserForm = ({
                       setDocument({ ...document, home: { ...document.home, features } })
                     }}
                   />
+                  <select
+                    aria-label={`Feature ${index + 1} icon`}
+                    className="min-h-11 rounded-[var(--radius)] border border-[var(--color-border)] px-3"
+                    value={feature.icon ?? "users"}
+                    onChange={(event) => {
+                      const features = document.home.features.map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, icon: event.target.value } : row,
+                      )
+                      setDocument({ ...document, home: { ...document.home, features } })
+                    }}
+                  >
+                    <option value="messages">Counselling</option>
+                    <option value="file">Documents</option>
+                    <option value="briefcase">Opportunities</option>
+                    <option value="users">People</option>
+                    <option value="calendar">Events</option>
+                    <option value="book">Resources</option>
+                    <option value="check">Ready</option>
+                  </select>
                   <Textarea
                     aria-label={`Feature ${index + 1} body`}
                     value={feature.body}
@@ -829,7 +859,7 @@ export const CustomiserForm = ({
                     ...document,
                     home: {
                       ...document.home,
-                      features: [...document.home.features, { title: "New feature", body: "Describe this service." }],
+                      features: [...document.home.features, { title: "New feature", body: "Describe this service.", icon: "users" }],
                     },
                   })
                 }

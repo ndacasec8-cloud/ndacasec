@@ -41,6 +41,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
     query: textParam(params, "query"),
     employer: textParam(params, "employer"),
     industry: textParam(params, "industry"),
+    location: textParam(params, "location"),
     jobType: textParam(params, "jobType"),
     faculty: textParam(params, "faculty"),
     department: textParam(params, "department"),
@@ -53,6 +54,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
     query: filters.query,
     employer: filters.employer,
     industry: filters.industry,
+    location: filters.location,
     jobType: filters.jobType,
     faculty: filters.faculty,
     department: filters.department,
@@ -127,6 +129,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
                 emptyLabel: "All industries",
                 options: INDUSTRIES.map((item) => ({ value: item.value, label: item.label })),
               },
+              { key: "location", label: "Location", type: "text", emptyLabel: "Any location", placeholder: "City or country" },
               ...facultyDepartmentFields(school),
               { key: "graduationYear", label: "Year", type: "text", emptyLabel: "Any year", placeholder: "2024" },
             ]}

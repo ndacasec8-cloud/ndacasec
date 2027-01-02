@@ -55,6 +55,7 @@ export const searchAlumniDirectory = async (input: {
   query?: string
   employer?: string
   industry?: string
+  location?: string
   jobType?: string
   faculty?: string
   department?: string
@@ -106,6 +107,7 @@ export const searchAlumniDirectory = async (input: {
         return false
       }
       if (input.industry && row.industry !== input.industry) return false
+      if (input.location && !(row.location ?? "").toLowerCase().includes(input.location.toLowerCase())) return false
       if (input.jobType && row.jobType !== input.jobType) return false
       if (input.faculty && row.faculty !== input.faculty) return false
       if (query) {

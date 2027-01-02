@@ -68,8 +68,27 @@ export default async function OpportunityDetailPage({
           <dd>{detail.listing.applicationInstructions}</dd>
         </div>
       </dl>
+      {!session ? (
+        <p className="mt-6">
+          <a
+            href={`/login?next=${encodeURIComponent(`/opportunities/${detail.listing.id}`)}`}
+            className="ui-button ui-button-primary"
+          >
+            Apply
+          </a>
+        </p>
+      ) : null}
+      {canApply ? (
+        <p className="mt-6">
+          <a href="#apply" className="ui-button ui-button-primary">Apply</a>
+        </p>
+      ) : null}
       {canApply ? <SaveJobButton opportunityId={detail.listing.id} /> : null}
-      {canApply ? <ApplyForm opportunityId={detail.listing.id} /> : null}
+      {canApply ? (
+        <div id="apply">
+          <ApplyForm opportunityId={detail.listing.id} />
+        </div>
+      ) : null}
     </PublicShell>
   )
 }

@@ -7,8 +7,10 @@ import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { Field, Input } from "@/ui/field"
 import { PasswordInput } from "@/ui/password-input"
+import { safeNextPath, withNext } from "@/ui/safe-next"
 
-export const LoginForm = () => {
+export const LoginForm = ({ nextPath = "" }: { nextPath?: string }) => {
+  const next = safeNextPath(nextPath)
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [rememberMe, setRememberMe] = useState(true)
@@ -29,7 +31,7 @@ export const LoginForm = () => {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ email }),
         }).catch(() => undefined)
-        window.location.assign(`/verify-email?email=${encodeURIComponent(email)}`)
+        window.location.assign(withNext(`/verify-email?email=${encodeURIComponent(email)}`, next))
         return
       }
       setError(message)
@@ -42,7 +44,8 @@ export const LoginForm = () => {
       return
     }
     const body = (await me.json()) as { home: string }
-    window.location.assign(body.home)
+    const destination = body.home.includes("complete-profile") ? withNext(body.home, next) : (next ?? body.home)
+    window.location.assign(destination)
   }
 
   return (

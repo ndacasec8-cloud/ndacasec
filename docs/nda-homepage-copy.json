@@ -1,0 +1,135 @@
+{
+  "note": "Apply a new value only when the stored overlay still equals the old generic default. If Kabir already edited a field, leave the stored value.",
+  "fields": {
+    "identity.schoolName": {
+      "old": "Your institution",
+      "new": "Nigerian Defence Academy (NDA), Kaduna"
+    },
+    "identity.centreName": {
+      "old": "Career Services Centre",
+      "new": "Career Services Centre"
+    },
+    "identity.tagline": {
+      "old": "Career Services Centre, Your institution",
+      "new": "Career Services Centre, Nigerian Defence Academy (NDA), Kaduna"
+    },
+    "identity.logoAlt": {
+      "old": "Career Services Centre",
+      "new": "Career Services Centre, Nigerian Defence Academy"
+    },
+    "home.slides.0.title": {
+      "old": "Career Services Centre",
+      "new": "Career Services Centre"
+    },
+    "home.slides.0.subtitle": {
+      "old": "Career support for students and graduates",
+      "new": "Nigerian Defence Academy, Kaduna"
+    },
+    "home.slides.0.body": {
+      "old": "Welcome to the career services centre, your gateway to professional success. Whether you're exploring career options, searching for internships, or preparing for life after graduation, we are here to support you.",
+      "new": "The Career Services Centre supports NDA cadets and graduates as they prepare for service, employment, further study, and professional life after the Academy."
+    },
+    "home.slides.1.title": {
+      "old": "Build Your Skills &",
+      "new": "Build Your Skills"
+    },
+    "home.slides.1.subtitle": {
+      "old": "Land Your Dream Job",
+      "new": "Prepare for service and work"
+    },
+    "home.slides.1.body": {
+      "old": "Access workshops, webinars, and CV guidance. Prepare for interviews with expert coaching and career counselling from industry professionals.",
+      "new": "Use counselling, CV guidance, and workshops to prepare applications, interviews, and the transition from cadet life to a professional role."
+    },
+    "home.slides.2.title": {
+      "old": "Internships &",
+      "new": "Placements and"
+    },
+    "home.slides.2.subtitle": {
+      "old": "Working Opportunities",
+      "new": "Career Opportunities"
+    },
+    "home.slides.2.body": {
+      "old": "Explore career opportunities tailored to your skills and aspirations. Access scholarships, internships, and job placements from top employers.",
+      "new": "Browse employment, graduate programmes, internships, trainee and service placements, and scholarships listed for the NDA community."
+    },
+    "home.featuresEyebrow": {
+      "old": "Our Services",
+      "new": "What we offer"
+    },
+    "home.featuresTitle": {
+      "old": "Our Features",
+      "new": "Support for cadets and graduates"
+    },
+    "home.features.0.title": { "old": "Skilled Instructors", "new": "Career counselling" },
+    "home.features.0.body": {
+      "old": "Learn from experienced professionals dedicated to your career development.",
+      "new": "Book a session with the centre for guidance on service, employment, and further study."
+    },
+    "home.features.0.icon": { "old": "", "new": "messages" },
+    "home.features.1.title": { "old": "Webinar Sessions", "new": "CV and interview preparation" },
+    "home.features.1.body": {
+      "old": "Participate in interactive online workshops covering various career-related topics.",
+      "new": "Build a CV, prepare for interviews, and get feedback before you apply."
+    },
+    "home.features.1.icon": { "old": "", "new": "file" },
+    "home.features.2.title": { "old": "Projects", "new": "Placements and opportunities" },
+    "home.features.2.body": {
+      "old": "Engage in practical assignments to build real-world skills.",
+      "new": "Find internships, trainee placements, service pathways, and graduate openings."
+    },
+    "home.features.2.icon": { "old": "", "new": "briefcase" },
+    "home.features.3.title": { "old": "Library", "new": "Alumni connections" },
+    "home.features.3.body": {
+      "old": "Access a curated collection of resources to support your career journey.",
+      "new": "Stay in touch with NDA graduates and ask for mentoring as you plan the next step."
+    },
+    "home.features.3.icon": { "old": "", "new": "users" },
+    "home.aboutEyebrow": { "old": "About CASEC", "new": "About the Centre" },
+    "home.aboutTitle": {
+      "old": "Welcome to the career services centre",
+      "new": "Career Services Centre, Nigerian Defence Academy"
+    },
+    "home.aboutImage": { "old": "/images/hero-bg.jpg", "new": "/images/hero-bg.jpg" },
+    "home.buildingCaption": {
+      "old": "Career services centre",
+      "new": "Nigerian Defence Academy, Kaduna"
+    },
+    "home.vision": {
+      "old": "To empower students to discover and achieve their professional aspirations by providing comprehensive career development support and facilitating successful transitions into the workforce.",
+      "new": "To help every NDA cadet and graduate move with confidence from Academy training into service, employment, or further study."
+    },
+    "home.mission": {
+      "old": "To offer personalized career guidance, connect students with employers, and enhance students' employability through skill development, networking opportunities and resources that foster professional growth.",
+      "new": "To provide career guidance, employer connections, and practical preparation so members of the Nigerian Defence Academy can plan and pursue their next professional step."
+    },
+    "home.bookingBody": {
+      "old": "Sign in to book a counselling session with the centre.",
+      "new": "Sign in to book a counselling session with the Career Services Centre."
+    },
+    "pages.aboutTitle": {
+      "old": "About the career services centre",
+      "new": "About the Career Services Centre"
+    },
+    "pages.aboutWelcomeTitle": {
+      "old": "Welcome to the career services centre",
+      "new": "Career Services Centre, Nigerian Defence Academy (NDA), Kaduna"
+    },
+    "pages.aboutIntro": {
+      "old": "The career services centre empowers students to discover and achieve their professional aspirations.",
+      "new": "The Career Services Centre helps cadets and graduates of the Nigerian Defence Academy prepare for service, employment, further study, and professional life after the Academy."
+    },
+    "pages.aboutSupport": {
+      "old": "Our team of career professionals, counsellors, and industry partners work collaboratively to deliver personalised guidance, workshops, networking events, and access to internship and employment opportunities.",
+      "new": "The centre offers counselling, CV and interview preparation, employer connections, and guidance on placements, scholarships, and graduate opportunities."
+    },
+    "email.footer": {
+      "old": "Career Services Centre",
+      "new": "Career Services Centre, Nigerian Defence Academy (NDA), Kaduna"
+    },
+    "contact.address": {
+      "old": "",
+      "new": "Nigerian Defence Academy, Kaduna"
+    }
+  }
+}
