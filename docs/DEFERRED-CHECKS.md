@@ -1,16 +1,11 @@
 # Deferred checks
 
-Empty after the P0-1 pass on 2 January 2027 (Africa/Lagos).
+Owned quality-gate and role-audit items on this stream are cleared on `main` as of 2 January 2027 (Africa/Lagos).
 
 Intentionally still skipped (owner budget rules — no live emails / no new live accounts):
 
 - Playwright `playwright.live.config.ts` suite against the production host
-
-## P1–P3 portal features
-
-- Screenshots
-- End-to-end tests
-- Accessibility scan
-- Full lint
 - Live email sends
-- Browser visual pass
+- Screenshots / browser visual pass / axe against production
+
+Local gate coverage for this stream: lint, typecheck, unit/integration tests, and local Playwright (`dashboard`, `customiser`, `admin-filters`).

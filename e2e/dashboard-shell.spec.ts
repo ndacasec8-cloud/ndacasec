@@ -69,7 +69,12 @@ const signIn = async (page: Page, email: string) => {
   await page.getByLabel("Email").fill(email)
   await page.getByRole("textbox", { name: "Password" }).fill(PASSWORD)
   await page.getByRole("button", { name: "Secure Login" }).click()
-  await page.waitForURL((url) => !url.pathname.startsWith("/login"))
+  try {
+    await page.waitForURL((url) => !url.pathname.startsWith("/login"), { timeout: 30000 })
+  } catch (error) {
+    const alert = await page.locator("[role='alert'], .ui-alert, .type-help").first().textContent().catch(() => null)
+    throw new Error(`Sign-in failed for ${email}${alert ? `: ${alert}` : ""}`, { cause: error })
+  }
 }
 
 const assertShell = async (page: Page, path: string) => {
