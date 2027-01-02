@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
-import { Field, Input } from "@/ui/field"
+import { Field, Input, Textarea } from "@/ui/field"
 import { ProfileProgress } from "@/ui/profile-progress"
 import type { ProfileCopy } from "@/ui/profile-fields"
 import { SectionCard } from "@/ui/section-card"
@@ -20,6 +20,8 @@ type OrganisationState = {
     phone: string | null
     industry: string | null
     address: string | null
+    website: string | null
+    description: string | null
     status: string
   }
   documents: { kind: string; filename: string; documentId: string }[]
@@ -122,6 +124,22 @@ export const EmployerOnboardingForm = ({
           <Field id="address" label={copy.labels.address ?? "Address"}>
             <Input id="address" name="address" defaultValue={state.organisation.address ?? ""} />
           </Field>
+          <Field
+            id="website"
+            label={copy.labels.website ?? "Website"}
+            hint="Include https:// so students can open the organisation site."
+          >
+            <Input id="website" name="website" defaultValue={state.organisation.website ?? ""} placeholder="https://" />
+          </Field>
+          <div className="md:col-span-2">
+            <Field
+              id="description"
+              label={copy.labels.description ?? "Description"}
+              hint="A short summary of the organisation and the roles it usually offers."
+            >
+              <Textarea id="description" name="description" defaultValue={state.organisation.description ?? ""} />
+            </Field>
+          </div>
           <div className="md:col-span-2">
             <Button type="submit">{copy.save}</Button>
           </div>
