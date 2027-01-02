@@ -1,8 +1,9 @@
 import { config } from "dotenv"
-import { eq } from "drizzle-orm"
+import { hashPassword } from "better-auth/crypto"
+import { and, eq } from "drizzle-orm"
 import { createPortalUser, getAccountByEmail } from "../server/services/accounts"
 import { closeDb, getDb } from "../server/db/client"
-import { accounts, categories } from "../server/db/schema"
+import { accounts, authAccounts, categories, users } from "../server/db/schema"
 import { seedRolePermissions } from "../server/services/accounts"
 import { seedSettings } from "../server/services/settings"
 
@@ -13,7 +14,20 @@ const PASSWORD = "Campus#Portal9"
 
 const ensure = async (email: string, role: "student" | "alumni" | "employer" | "counsellor" | "casec_admin" | "system_admin", name: string) => {
   const existing = await getAccountByEmail(email)
-  if (existing) return existing
+  if (existing) {
+    const db = getDb()
+    const passwordHash = await hashPassword(PASSWORD)
+    await db
+      .update(authAccounts)
+      .set({ password: passwordHash })
+      .where(and(eq(authAccounts.userId, existing.userId), eq(authAccounts.providerId, "credential")))
+    await db.update(users).set({ emailVerified: true, name }).where(eq(users.id, existing.userId))
+    await db
+      .update(accounts)
+      .set({ status: "active", role, fullName: name, emailVerifiedAt: new Date() })
+      .where(eq(accounts.id, existing.id))
+    return existing
+  }
   return createPortalUser({
     email,
     password: PASSWORD,
