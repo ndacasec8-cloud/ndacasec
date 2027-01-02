@@ -18,7 +18,7 @@ export const GET = async (
     if (new URL(request.url).searchParams.get("report") === "1") {
       return NextResponse.json(await seasonReport(session.account, id))
     }
-    return NextResponse.json({ rows: await listSeasonOpportunities(id) })
+    return NextResponse.json({ rows: await listSeasonOpportunities(id, session.account) })
   } catch (error) {
     return handleRouteError(error)
   }

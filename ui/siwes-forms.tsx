@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
-import { Field, Input, Textarea } from "@/ui/field"
+import { Field, Input, Select, Textarea } from "@/ui/field"
 import { uploadPortalFile } from "@/ui/upload-file"
 
 export const SiwesRequestForm = () => {
@@ -221,6 +221,8 @@ export const SiwesStaffActions = ({
   const [remarks, setRemarks] = useState("")
   const [comments, setComments] = useState("")
   const [score, setScore] = useState("")
+  const [midpoint, setMidpoint] = useState("")
+  const [completion, setCompletion] = useState("completed")
 
   const patch = async (payload: Record<string, string | number>) => {
     setError("")
@@ -275,9 +277,23 @@ export const SiwesStaffActions = ({
         </div>
       ) : null}
       {status === "in_progress" || status === "placement_confirmed" ? (
-        <Button type="button" onClick={() => void patch({ action: "midpoint", comment: "Mid-point reviewed" })}>
-          Record mid-point review
-        </Button>
+        <div className="space-y-3">
+          <Field id={`midpoint-${placementId}`} label="Mid-point comment">
+            <Input id={`midpoint-${placementId}`} value={midpoint} onChange={(event) => setMidpoint(event.target.value)} />
+          </Field>
+          <Button
+            type="button"
+            onClick={() => {
+              if (!midpoint.trim()) {
+                setError("Enter the mid-point comment.")
+                return
+              }
+              void patch({ action: "midpoint", comment: midpoint.trim() })
+            }}
+          >
+            Record mid-point review
+          </Button>
+        </div>
       ) : null}
       {status === "final_submitted" ? (
         <div className="space-y-3">
@@ -302,9 +318,17 @@ export const SiwesStaffActions = ({
         </div>
       ) : null}
       {status === "evaluated" ? (
-        <Button type="button" onClick={() => void patch({ action: "complete", status: "completed" })}>
-          Mark completed
-        </Button>
+        <div className="space-y-3">
+          <Field id={`completion-${placementId}`} label="Completion">
+            <Select id={`completion-${placementId}`} value={completion} onChange={(event) => setCompletion(event.target.value)}>
+              <option value="completed">Completed</option>
+              <option value="incomplete">Incomplete</option>
+            </Select>
+          </Field>
+          <Button type="button" onClick={() => void patch({ action: "complete", status: completion })}>
+            Save completion
+          </Button>
+        </div>
       ) : null}
       {message ? <p role="status">{message}</p> : null}
       {error ? <p role="alert">{error}</p> : null}

@@ -340,7 +340,45 @@ export const getSiwesForViewer = async (placementId: string, viewer: PortalAccou
     .select()
     .from(siwesEvaluations)
     .where(eq(siwesEvaluations.placementId, placement.id))
-  return { placement, logs, midpoint: midpoint ?? null, evaluation: evaluation ?? null }
+  const [student] = await db
+    .select({
+      fullName: accounts.fullName,
+      email: accounts.email,
+      department: accounts.department,
+    })
+    .from(accounts)
+    .where(eq(accounts.id, placement.studentAccountId))
+  const documentIds = [
+    placement.requestDocumentId,
+    placement.placementDocumentId,
+    placement.reportDocumentId,
+    evaluation?.documentId ?? null,
+  ].filter((id): id is string => Boolean(id))
+  const files = documentIds.length
+    ? await db
+        .select({ id: documents.id, filename: documents.originalFilename, kind: documents.purpose })
+        .from(documents)
+        .where(inArray(documents.id, documentIds))
+    : []
+  const fileById = new Map(files.map((file) => [file.id, file]))
+  const fileFor = (id: string | null, kind: string) => {
+    if (!id) return null
+    const file = fileById.get(id)
+    return file ? { documentId: file.id, kind, filename: file.filename } : null
+  }
+  return {
+    placement,
+    student: student ?? { fullName: "Student", email: "", department: null },
+    logs,
+    midpoint: midpoint ?? null,
+    evaluation: evaluation ?? null,
+    files: [
+      fileFor(placement.requestDocumentId, "request"),
+      fileFor(placement.placementDocumentId, "placement"),
+      fileFor(placement.reportDocumentId, "report"),
+      fileFor(evaluation?.documentId ?? null, "evaluation"),
+    ].filter((file): file is { documentId: string; kind: string; filename: string } => Boolean(file)),
+  }
 }
 
 export const listOwnSiwes = async (account: PortalAccount) => {
@@ -437,8 +475,38 @@ export const listAssignedEvaluations = async (account: PortalAccount) => {
   await requireModule("siwes")
   if (account.role !== "employer") throw new Error("SIWES record not found")
   const db = getDb()
-  return db
-    .select()
+  const rows = await db
+    .select({
+      placement: siwesPlacements,
+      fullName: accounts.fullName,
+    })
     .from(siwesPlacements)
+    .innerJoin(accounts, eq(accounts.id, siwesPlacements.studentAccountId))
     .where(eq(siwesPlacements.evaluatorAccountId, account.id))
+  const documentIds = rows.flatMap((row) =>
+    [row.placement.requestDocumentId, row.placement.placementDocumentId, row.placement.reportDocumentId].filter(
+      (id): id is string => Boolean(id),
+    ),
+  )
+  const files = documentIds.length
+    ? await db
+        .select({ id: documents.id, filename: documents.originalFilename })
+        .from(documents)
+        .where(inArray(documents.id, documentIds))
+    : []
+  const fileById = new Map(files.map((file) => [file.id, file.filename]))
+  const fileFor = (id: string | null, kind: string) => {
+    if (!id) return null
+    const filename = fileById.get(id)
+    return filename ? { documentId: id, kind, filename } : null
+  }
+  return rows.map((row) => ({
+    ...row.placement,
+    fullName: row.fullName,
+    files: [
+      fileFor(row.placement.requestDocumentId, "request"),
+      fileFor(row.placement.placementDocumentId, "placement"),
+      fileFor(row.placement.reportDocumentId, "report"),
+    ].filter((file): file is { documentId: string; kind: string; filename: string } => Boolean(file)),
+  }))
 }

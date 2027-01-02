@@ -19,6 +19,9 @@ const PROTECTED_PREFIXES = [
   "/admin",
   "/system",
   "/account",
+  "/applications",
+  "/seasons",
+  "/siwes",
 ]
 
 export const proxy = (request: NextRequest) => {

@@ -81,7 +81,7 @@ export const ClinicReviewQueue = ({ initialRows }: { initialRows: ClinicRow[] })
                     Download CV
                   </a>
                 ) : (
-                  "Generated CV"
+                  "Generated CV, not exported yet"
                 )}
               </td>
               <td className="px-3 py-3 text-sm text-gray-700">{row.note ?? "—"}</td>

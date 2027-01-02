@@ -81,7 +81,7 @@ export default async function AdminStudentPage({ params }: { params: Promise<{ i
             <ul className="divide-y divide-gray-200">
               {applications.map((application) => (
                 <li key={application.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
-                  <Link href={`/applications/${application.id}`} className="font-medium text-[var(--color-primary)] underline">
+                  <Link href={`/admin/applications/${application.id}`} className="font-medium text-[var(--color-primary)] underline">
                     {application.title}
                   </Link>
                   <span className="flex items-center gap-3">

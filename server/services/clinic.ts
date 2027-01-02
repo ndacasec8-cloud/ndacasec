@@ -97,18 +97,25 @@ export const listClinicQueue = async (actor: PortalAccount) => {
   await requireModule("cvClinic")
   assertReviewer(actor)
   const db = getDb()
-  return db
+  const rows = await db
     .select({
       id: cvClinicCases.id,
       status: cvClinicCases.status,
       note: cvClinicCases.note,
       documentId: cvClinicCases.documentId,
+      cvId: cvClinicCases.cvId,
+      pdfDocumentId: cvs.pdfDocumentId,
       createdAt: cvClinicCases.createdAt,
       fullName: accounts.fullName,
     })
     .from(cvClinicCases)
     .innerJoin(accounts, eq(accounts.id, cvClinicCases.accountId))
+    .leftJoin(cvs, eq(cvs.id, cvClinicCases.cvId))
     .orderBy(desc(cvClinicCases.createdAt))
+  return rows.map((row) => ({
+    ...row,
+    documentId: row.documentId ?? row.pdfDocumentId,
+  }))
 }
 
 export const canAccessClinicDocument = async (documentId: string, viewer: PortalAccount) => {
@@ -118,7 +125,13 @@ export const canAccessClinicDocument = async (documentId: string, viewer: Portal
     .select({ id: cvClinicCases.id })
     .from(cvClinicCases)
     .where(eq(cvClinicCases.documentId, documentId))
-  return Boolean(clinicCase)
+  if (clinicCase) return true
+  const [generated] = await db
+    .select({ id: cvClinicCases.id })
+    .from(cvClinicCases)
+    .innerJoin(cvs, eq(cvs.id, cvClinicCases.cvId))
+    .where(eq(cvs.pdfDocumentId, documentId))
+  return Boolean(generated)
 }
 
 export const getClinicCase = async (actor: PortalAccount, caseId: string) => {
