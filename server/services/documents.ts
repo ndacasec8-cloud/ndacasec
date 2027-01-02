@@ -194,6 +194,10 @@ export const requestDownload = async (input: {
       const { canAccessSiwesDocument } = await import("@/server/services/siwes")
       allowed = await canAccessSiwesDocument(input.documentId, input.viewer)
     }
+    if (!allowed) {
+      const { canAccessClinicDocument } = await import("@/server/services/clinic")
+      allowed = await canAccessClinicDocument(input.documentId, input.viewer)
+    }
   }
   if (!allowed) {
     await writeAudit({

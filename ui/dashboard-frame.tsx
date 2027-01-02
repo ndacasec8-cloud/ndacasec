@@ -20,6 +20,7 @@ import {
   Users,
   X,
 } from "lucide-react"
+import type { BrandLogoImage } from "@/server/customiser/document"
 import { BrandLogo, type LogoStyle } from "@/ui/brand-logo"
 import { LogoutButton } from "@/ui/logout-button"
 import type { DashboardIcon, DashboardNavItem } from "@/ui/dashboard-nav"
@@ -46,8 +47,7 @@ const icons: Record<DashboardIcon, ReactNode> = {
 
 export const DashboardFrame = ({
   shortName,
-  logoSrc,
-  logoAlt,
+  logo,
   logoStyle,
   portalTitle,
   accountLabel,
@@ -57,8 +57,7 @@ export const DashboardFrame = ({
   children,
 }: {
   shortName: string
-  logoSrc?: string
-  logoAlt?: string
+  logo: BrandLogoImage | null
   logoStyle?: LogoStyle
   portalTitle: string
   accountLabel: string
@@ -87,8 +86,8 @@ export const DashboardFrame = ({
       >
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
           <div className="flex items-center gap-2.5">
-            {logoSrc ? (
-              <BrandLogo src={logoSrc} alt={logoAlt || shortName} logoStyle={logoStyle} className="h-10 max-w-[120px] md:h-10" />
+            {logo ? (
+              <BrandLogo logo={logo} logoStyle={logoStyle} className="h-10 max-w-[120px] flex-shrink-0 md:h-10" />
             ) : (
               <div className="flex h-8 w-8 items-center justify-center rounded bg-white/10">
                 <GraduationCap size={18} aria-hidden="true" />
@@ -107,7 +106,8 @@ export const DashboardFrame = ({
         <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Dashboard">
           <ul className="space-y-0.5">
             {nav.map((item) => {
-              const active = pathname === item.href
+              const isSection = item.href.split("/").length > 2
+              const active = pathname === item.href || (isSection && pathname.startsWith(`${item.href}/`))
               return (
                 <li key={`${item.href}-${item.label}`}>
                   <Link

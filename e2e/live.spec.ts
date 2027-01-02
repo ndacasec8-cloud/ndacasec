@@ -64,6 +64,12 @@ const pageFor = async (browser: Browser, role: string) => {
   return { context, page }
 }
 
+const approve = async (page: Page) => {
+  await page.getByRole("button", { name: "Approve" }).click()
+  await page.getByRole("dialog").getByRole("button", { name: "Approve" }).click()
+  await expect(page.getByText(/is approved and has been told|is published/)).toBeVisible()
+}
+
 const attachPdf = async (page: Page, selector: string, name: string) => {
   await page.locator(selector).setInputFiles({
     name,
@@ -217,8 +223,8 @@ test("core flow: scenario 3 employer uploads a CAC pack and submits a listing", 
   if (!alreadyApproved) {
     const admin = await pageFor(browser, "casec_admin")
     await admin.page.goto("/admin/employers")
-    await admin.page.getByRole("row", { name: /E2E Organisation/ }).getByRole("button", { name: "Approve" }).click()
-    await expect(admin.page.getByText("Approved.")).toBeVisible()
+    await admin.page.getByRole("link", { name: /E2E Organisation/ }).first().click()
+    await approve(admin.page)
     await admin.context.close()
   }
 
@@ -237,8 +243,8 @@ test("core flow: scenario 3 employer uploads a CAC pack and submits a listing", 
 
   const review = await pageFor(browser, "casec_admin")
   await review.page.goto("/admin/opportunities")
-  await review.page.getByRole("row", { name: new RegExp(listingTitle) }).getByRole("button", { name: "Approve" }).click()
-  await expect(review.page.getByText("Approved.")).toBeVisible()
+  await review.page.getByRole("link", { name: new RegExp(listingTitle) }).click()
+  await approve(review.page)
   await review.context.close()
 })
 

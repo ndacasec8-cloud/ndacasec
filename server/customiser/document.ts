@@ -393,6 +393,11 @@ export const defaultOverlayDocument = (): OverlayDocument => ({
   },
 })
 
+export type BrandLogoImage = { src: string; alt: string }
+
+export const uploadedLogo = (identity: { logoSrc: string; logoAlt: string }): BrandLogoImage | null =>
+  !identity.logoSrc || identity.logoSrc === schoolConfig.logoSrc ? null : { src: identity.logoSrc, alt: identity.logoAlt }
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value)
 

@@ -129,7 +129,8 @@ describe("API permission matrix", () => {
     const allowed = await patchRoles(
       jsonRequest("http://localhost:3000/api/admin/roles", adminHeaders, "PATCH", {
         accountId: student.id,
-        role: "alumni",
+        role: "counsellor",
+        reason: "Joined the centre",
       }),
     )
     expect(allowed.status).toBe(200)

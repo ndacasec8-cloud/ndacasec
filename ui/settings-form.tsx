@@ -238,7 +238,7 @@ export const SettingsForm = ({ settings }: SettingsFormProps) => {
               onBlur={(event) => void save("sessionAbsoluteHours", Number(event.target.value))}
             />
           </Field>
-          <Field id="retentionDays" label="Data retention period (days)" hint="Configured retention window before disposal.">
+          <Field id="retentionDays" label="Data retention period (days)" hint="After this many days, a deactivated account is retired. The audit trail is kept.">
             <Input
               id="retentionDays"
               type="number"

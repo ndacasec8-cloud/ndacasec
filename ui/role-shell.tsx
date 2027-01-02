@@ -1,8 +1,10 @@
 import type { ReactNode } from "react"
 import { getPortalSession } from "@/server/auth/session"
+import { uploadedLogo } from "@/server/customiser/document"
 import { getLiveSchoolConfig, getPublishedDocument } from "@/server/services/overlay"
 import { DashboardFrame } from "@/ui/dashboard-frame"
 import { applySidebarLabels, dashboardNav } from "@/ui/dashboard-nav"
+import { roleLabel } from "@/ui/labels"
 
 export const RoleShell = async ({
   title,
@@ -30,11 +32,10 @@ export const RoleShell = async ({
   return (
     <DashboardFrame
       shortName={school.shortName}
-      logoSrc={school.logoSrc === "/images/hero-bg.jpg" ? "" : school.logoSrc}
-      logoAlt={school.logoAlt}
+      logo={uploadedLogo(document.identity)}
       logoStyle={document.identity.logoStyle}
       portalTitle={document.portalTitles[role]}
-      accountLabel={`${school.roleLabels[role === "casec_admin" ? "casecAdmin" : role === "system_admin" ? "systemAdmin" : role]} Account`}
+      accountLabel={`${roleLabel(role, school.roleLabels)} Account`}
       userName={session?.account.fullName ?? "Account"}
       title={title}
       nav={nav}

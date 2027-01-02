@@ -1,23 +1,23 @@
+import type { BrandLogoImage } from "@/server/customiser/document"
 import { cn } from "@/ui/cn"
 
 export type LogoStyle = "plain" | "rounded" | "circle"
 
 export const BrandLogo = ({
-  src,
-  alt,
+  logo,
   logoStyle = "plain",
   className,
   onError,
 }: {
-  src: string
-  alt: string
+  logo: BrandLogoImage
   logoStyle?: LogoStyle
   className?: string
   onError?: () => void
 }) => (
+  // eslint-disable-next-line @next/next/no-img-element
   <img
-    src={src}
-    alt={alt}
+    src={logo.src}
+    alt={logo.alt}
     onError={onError}
     className={cn(
       "h-10 w-auto max-w-[180px] object-contain md:h-12",

@@ -1,120 +1,78 @@
-import Link from "next/link"
-import { Briefcase, CalendarCheck, ClipboardList, FileText, GraduationCap, Users } from "lucide-react"
+import type { ReactNode } from "react"
+import { redirect } from "next/navigation"
+import {
+  BadgeCheck,
+  Briefcase,
+  Building2,
+  CalendarCheck,
+  ClipboardList,
+  FileText,
+  GraduationCap,
+  HardHat,
+  Inbox,
+  Users,
+} from "lucide-react"
 import { requirePagePermission } from "@/server/auth/page-guards"
+import { ROLE_HOME } from "@/server/auth/roles"
 import { getAdminDashboard } from "@/server/services/dashboard"
-import { listAdminOpportunities } from "@/server/services/opportunities"
-import { listStaffBookings } from "@/server/services/counselling"
+import { getLiveSchoolConfig } from "@/server/services/overlay"
+import { AuditList } from "@/ui/audit-list"
+import { PageIntro } from "@/ui/page-intro"
 import { RoleShell } from "@/ui/role-shell"
 import { SectionCard } from "@/ui/section-card"
 import { StatCard } from "@/ui/stat-card"
-import { StatusBadge } from "@/ui/status-badge"
+
+const Group = ({ title, children }: { title: string; children: ReactNode }) => (
+  <section>
+    <h2 className="mb-3 text-lg font-semibold text-gray-900">{title}</h2>
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{children}</div>
+  </section>
+)
 
 export default async function AdminHomePage() {
   const session = await requirePagePermission("admin.access")
-  const figures =
-    session.account.role === "casec_admin" ? await getAdminDashboard(session.account) : null
-  const listings =
-    session.account.role === "casec_admin" ? (await listAdminOpportunities()).slice(0, 5) : []
-  const bookings =
-    session.account.role === "casec_admin"
-      ? (await listStaffBookings(session.account).catch(() => [])).slice(0, 4)
-      : []
+  if (session.account.role !== "casec_admin") redirect(ROLE_HOME[session.account.role])
+  const [figures, { roleLabels }] = await Promise.all([
+    getAdminDashboard(session.account),
+    getLiveSchoolConfig(),
+  ])
+  const { available } = figures
 
   return (
     <RoleShell title="Overview">
-      <div className="space-y-6">
-        {figures ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <Link href="/admin/opportunities" className="block transition hover:opacity-90">
-              <StatCard label="Published opportunities" value={figures.publishedOpportunities} icon={<Briefcase size={20} aria-hidden="true" />} />
-            </Link>
-            <Link href="/admin/opportunities" className="block transition hover:opacity-90">
-              <StatCard label="Listings awaiting review" value={figures.pendingListings} icon={<ClipboardList size={20} aria-hidden="true" />} />
-            </Link>
-            <Link href="/admin/users" className="block transition hover:opacity-90">
-              <StatCard label="Registered students" value={figures.students} icon={<Users size={20} aria-hidden="true" />} />
-            </Link>
-            <Link href="/admin/users" className="block transition hover:opacity-90">
-              <StatCard label="Registered alumni" value={figures.alumni} icon={<GraduationCap size={20} aria-hidden="true" />} />
-            </Link>
-            <Link href="/admin/applications" className="block transition hover:opacity-90">
-              <StatCard label="Applications" value={figures.applications} icon={<ClipboardList size={20} aria-hidden="true" />} />
-            </Link>
-            <Link href="/admin/employers" className="block transition hover:opacity-90">
-              <StatCard label="Employers" value={figures.employers} icon={<Users size={20} aria-hidden="true" />} />
-            </Link>
-            <Link href="/admin/employers" className="block transition hover:opacity-90">
-              <StatCard label="Pending employers" value={figures.pendingEmployers} icon={<Users size={20} aria-hidden="true" />} />
-            </Link>
-            <Link href="/counsellor/bookings" className="block transition hover:opacity-90">
-              <StatCard label="Counselling load" value={figures.counsellingLoad} icon={<CalendarCheck size={20} aria-hidden="true" />} />
-            </Link>
-            <Link href="/admin/verification" className="block transition hover:opacity-90">
-              <StatCard label="Verification queue" value={figures.pendingVerifications} icon={<ClipboardList size={20} aria-hidden="true" />} />
-            </Link>
-            <Link href="/admin/siwes" className="block transition hover:opacity-90">
-              <StatCard label="Training queue" value={figures.siwesQueue} icon={<GraduationCap size={20} aria-hidden="true" />} />
-            </Link>
-            <Link href="/counsellor/clinic" className="block transition hover:opacity-90">
-              <StatCard label="CV clinic queue" value={figures.clinicQueue} icon={<FileText size={20} aria-hidden="true" />} />
-            </Link>
-          </div>
-        ) : (
-          <p className="text-sm text-gray-600">System administration is available from the sidebar.</p>
-        )}
-        {session.account.role === "casec_admin" && figures ? (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            <SectionCard title="Recent opportunities" href="/admin/opportunities">
-              {listings.length === 0 ? (
-                <p className="py-6 text-center text-sm text-gray-400">No recent opportunities</p>
-              ) : (
-                <ul className="divide-y divide-gray-100">
-                  {listings.map((row) => (
-                    <li key={row.id} className="flex items-center justify-between gap-3 py-3">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-gray-800">{row.title}</p>
-                        <p className="mt-0.5 text-xs text-gray-500">{row.deadline.toISOString().slice(0, 10)}</p>
-                      </div>
-                      <StatusBadge status={row.status} />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </SectionCard>
-            <SectionCard title="Booking requests" href="/counsellor/bookings">
-              {bookings.length === 0 ? (
-                <p className="py-6 text-center text-sm text-gray-400">No pending bookings</p>
-              ) : (
-                <ul className="divide-y divide-gray-100">
-                  {bookings.map((row) => (
-                    <li key={row.id} className="flex items-center justify-between gap-3 py-3">
-                      <p className="truncate text-sm font-medium text-gray-800">{row.purpose}</p>
-                      <StatusBadge status={row.status} />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </SectionCard>
-            <SectionCard title="Recent portal activity" href="/admin/audit">
-              {figures.recent.length === 0 ? (
-                <p className="py-6 text-center text-sm text-gray-400">No recent activity</p>
-              ) : (
-                <ul className="divide-y divide-gray-100">
-                  {figures.recent.slice(0, 6).map((row) => (
-                    <li key={row.id} className="flex items-center justify-between gap-3 py-2.5">
-                      <div className="min-w-0">
-                        <p className="truncate font-mono text-xs font-medium text-gray-800">{row.action}</p>
-                        <p className="truncate text-xs text-gray-500">{row.entityType}</p>
-                      </div>
-                      <span className="shrink-0 text-[11px] text-gray-400">
-                        {row.occurredAt.toISOString().slice(11, 16)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </SectionCard>
-          </div>
+      <PageIntro>What needs your attention today, and how many people use the portal. Select a card with an arrow to open it.</PageIntro>
+      <div className="space-y-8">
+        <Group title="Waiting for you">
+          <StatCard label="Employers to review" value={figures.pendingEmployers} href="/admin/employers?status=pending_review" icon={<Building2 size={20} aria-hidden="true" />} />
+          <StatCard label="Opportunities to review" value={figures.pendingListings} href="/admin/opportunities?status=pending_review" icon={<Inbox size={20} aria-hidden="true" />} />
+          {available.verification ? (
+            <StatCard label="People to verify" value={figures.pendingVerifications} href="/admin/verification" icon={<BadgeCheck size={20} aria-hidden="true" />} />
+          ) : null}
+          {available.counselling ? (
+            <StatCard label="Bookings waiting for a counsellor" value={figures.counsellingLoad} icon={<CalendarCheck size={20} aria-hidden="true" />} />
+          ) : null}
+          {available.siwes ? (
+            <StatCard label="Industrial training requests" value={figures.siwesQueue} href="/admin/siwes" icon={<HardHat size={20} aria-hidden="true" />} />
+          ) : null}
+          {available.clinic ? (
+            <StatCard label="CVs waiting in the clinic" value={figures.clinicQueue} href="/counsellor/clinic" icon={<FileText size={20} aria-hidden="true" />} />
+          ) : null}
+        </Group>
+        <Group title="The portal in numbers">
+          <StatCard label="Students" value={figures.students} href="/admin/users?role=student" icon={<Users size={20} aria-hidden="true" />} />
+          <StatCard label="Alumni" value={figures.alumni} href="/admin/users?role=alumni" icon={<GraduationCap size={20} aria-hidden="true" />} />
+          <StatCard label="Employer accounts" value={figures.employers} href="/admin/users?role=employer" icon={<Building2 size={20} aria-hidden="true" />} />
+          <StatCard label="Published opportunities" value={figures.publishedOpportunities} href="/admin/opportunities?status=approved" icon={<Briefcase size={20} aria-hidden="true" />} />
+          <StatCard label="Applications" value={figures.applications} href="/admin/applications" icon={<ClipboardList size={20} aria-hidden="true" />} />
+        </Group>
+        {session.permissions.includes("audit.read") ? (
+          <SectionCard title="Recent activity" href="/admin/audit" action="Open audit trail">
+            {figures.recent.length === 0 ? (
+              <p className="text-sm text-gray-700">Nothing has happened yet.</p>
+            ) : (
+              <AuditList entries={figures.recent} roleLabels={roleLabels} />
+            )}
+          </SectionCard>
         ) : null}
       </div>
     </RoleShell>

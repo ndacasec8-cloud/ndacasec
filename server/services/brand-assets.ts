@@ -28,19 +28,20 @@ export const storeBrandAsset = async (input: {
   const bytes = processed?.bytes ?? input.bytes
   const contentType = processed?.contentType ?? (kind === "png" ? "image/png" : kind === "webp" ? "image/webp" : "image/jpeg")
   // Store each upload under a unique versioned ID so draft uploads never overwrite the live published image.
-  const versionedId = `${input.assetId}-${randomUUID().slice(0, 8)}`
-  const objectKey = `brand/${versionedId}`
+  const id = `${input.assetId}-${randomUUID()}`
+  const objectKey = `brand/${id}`
   await getObjectStore().put(objectKey, bytes, contentType)
-  const db = getDb()
-  await db.insert(brandAssets).values({
-    id: versionedId,
+  await getDb().insert(brandAssets).values({
+    id,
     objectKey,
     contentType,
     byteSize: bytes.byteLength,
     updatedBy: input.actor.id,
   })
-  return { src: `/api/brand/${versionedId}`, contentType, warnings: processed?.warnings ?? [] }
+  return { src: `/api/brand/${id}`, contentType, warnings: processed?.warnings ?? [] }
 }
+
+export const isVersionedBrandAsset = (assetId: string) => /-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(assetId)
 
 export const readBrandAsset = async (assetId: string) => {
   const db = getDb()

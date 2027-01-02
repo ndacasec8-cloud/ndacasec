@@ -8,6 +8,7 @@ import {
   opportunities,
 } from "@/server/db/schema"
 import { writeAudit } from "@/server/services/audit"
+import { isApprovedOrganisation } from "@/server/services/employers"
 import { notifyRecipient } from "@/server/services/notifications"
 import { reviewOpportunity } from "@/server/services/opportunities"
 import type { PortalAccount } from "@/server/services/accounts"
@@ -36,7 +37,11 @@ const loadListing = async (opportunityId: string) => {
 
 const assertEmployerOwnsListing = async (account: PortalAccount, opportunityId: string) => {
   const listing = await loadListing(opportunityId)
-  if (account.role !== "employer" || listing.organisationId !== account.organisationId) {
+  if (
+    account.role !== "employer" ||
+    listing.organisationId !== account.organisationId ||
+    !(await isApprovedOrganisation(account.organisationId))
+  ) {
     throw new Error("Application not found")
   }
   return listing
@@ -47,10 +52,7 @@ const assertCanRecruit = async (account: PortalAccount, opportunityId: string) =
   if (account.role === "casec_admin" && listing.centreOwned) {
     return listing
   }
-  if (account.role === "employer" && listing.organisationId === account.organisationId) {
-    return listing
-  }
-  throw new Error("Application not found")
+  return assertEmployerOwnsListing(account, opportunityId)
 }
 
 export const listOpportunityApplications = async (input: {

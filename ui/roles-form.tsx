@@ -1,9 +1,10 @@
 "use client"
 
+import Link from "next/link"
 import { useState } from "react"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
-import { Field, Input, Select } from "@/ui/field"
+import { Field, Select } from "@/ui/field"
 
 const ROLES = [
   "student",
@@ -87,15 +88,9 @@ const PERMISSION_GROUPS: {
   },
 ]
 
-type UserMatch = { id: string; fullName: string; email: string; role: string }
-
 export const RolesForm = ({ initialPermissions }: { initialPermissions: string[] }) => {
   const [role, setRole] = useState<(typeof ROLES)[number]>("student")
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>(initialPermissions)
-  const [userSearch, setUserSearch] = useState("")
-  const [matches, setMatches] = useState<UserMatch[]>([])
-  const [selectedUser, setSelectedUser] = useState<UserMatch | null>(null)
-  const [newRole, setNewRole] = useState<(typeof ROLES)[number]>("student")
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
 
@@ -131,38 +126,6 @@ export const RolesForm = ({ initialPermissions }: { initialPermissions: string[]
       return
     }
     setMessage(`Saved ${selectedPermissions.length} permissions for ${role}.`)
-  }
-
-  const searchUsers = async () => {
-    setError("")
-    const response = await fetch(`/api/admin/users?query=${encodeURIComponent(userSearch.trim())}&pageSize=8`)
-    const body = (await response.json()) as { rows?: UserMatch[]; error?: string }
-    if (!response.ok) {
-      setError(body.error ?? "Could not search users")
-      return
-    }
-    setMatches(body.rows ?? [])
-  }
-
-  const saveRole = async () => {
-    setError("")
-    setMessage("")
-    if (!selectedUser) {
-      setError("Search for and select a user first.")
-      return
-    }
-    const response = await fetch("/api/admin/roles", {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ accountId: selectedUser.id, role: newRole }),
-    })
-    const body = (await response.json()) as { error?: string }
-    if (!response.ok) {
-      setError(body.error ?? "Role could not be changed")
-      return
-    }
-    setMessage(`Changed ${selectedUser.fullName}'s role from ${selectedUser.role} to ${newRole}.`)
-    setSelectedUser({ ...selectedUser, role: newRole })
   }
 
   return (
@@ -222,82 +185,10 @@ export const RolesForm = ({ initialPermissions }: { initialPermissions: string[]
         </Button>
       </section>
 
-      <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-5">
-        <div>
-          <h2 className="text-xl font-semibold text-gray-900">Change a user&apos;s role</h2>
-          <p className="text-sm text-gray-500">Search by name or email instead of pasting internal IDs.</p>
-        </div>
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="min-w-[260px] flex-1">
-            <Field id="userSearch" label="Find user">
-              <Input
-                id="userSearch"
-                placeholder="Type name or email..."
-                value={userSearch}
-                onChange={(event) => setUserSearch(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") void searchUsers()
-                }}
-              />
-            </Field>
-          </div>
-          <Button type="button" variant="secondary" onClick={() => void searchUsers()}>
-            Find user
-          </Button>
-        </div>
-
-        {matches.length > 0 ? (
-          <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200">
-            {matches.map((user) => (
-              <li key={user.id} className="flex items-center justify-between gap-3 px-3 py-2">
-                <div>
-                  <p className="text-sm font-medium text-gray-900">{user.fullName}</p>
-                  <p className="text-xs text-gray-500">{user.email} · current role: {user.role}</p>
-                </div>
-                <Button
-                  type="button"
-                  variant={selectedUser?.id === user.id ? "primary" : "secondary"}
-                  onClick={() => {
-                    setSelectedUser(user)
-                    setNewRole(user.role as (typeof ROLES)[number])
-                  }}
-                >
-                  {selectedUser?.id === user.id ? "Selected" : "Select"}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-
-        {selectedUser ? (
-          <div className="flex flex-wrap items-end gap-3 rounded-lg border border-emerald-200 bg-emerald-50/40 p-3">
-            <div className="flex-1">
-              <p className="text-sm font-medium text-gray-900">
-                Selected: {selectedUser.fullName} ({selectedUser.email})
-              </p>
-              <p className="text-xs text-gray-600">Current role: {selectedUser.role}</p>
-            </div>
-            <div className="w-52">
-              <Field id="newRole" label="New role">
-                <Select
-                  id="newRole"
-                  value={newRole}
-                  onChange={(event) => setNewRole(event.target.value as (typeof ROLES)[number])}
-                >
-                  {ROLES.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-            </div>
-            <Button type="button" onClick={() => void saveRole()}>
-              Change role
-            </Button>
-          </div>
-        ) : null}
-      </section>
+      <p className="text-sm text-gray-700">
+        To change one person&apos;s role, open them in{" "}
+        <Link href="/admin/users" className="font-medium text-[var(--color-primary)] underline">Users</Link>.
+      </p>
     </div>
   )
 }

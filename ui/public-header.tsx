@@ -5,14 +5,14 @@ import { usePathname } from "next/navigation"
 import { useState } from "react"
 import { Menu, X } from "lucide-react"
 import type { NavItem } from "@/school/school.config"
+import type { BrandLogoImage } from "@/server/customiser/document"
 import { BrandLogo, type LogoStyle } from "@/ui/brand-logo"
 
 type PublicHeaderProps = {
   centreName: string
   schoolName: string
   shortName: string
-  logoSrc?: string
-  logoAlt?: string
+  logo: BrandLogoImage | null
   logoStyle?: LogoStyle
   showCentreName?: boolean
   nav: NavItem[]
@@ -22,8 +22,7 @@ export const PublicHeader = ({
   centreName,
   schoolName,
   shortName,
-  logoSrc,
-  logoAlt,
+  logo,
   logoStyle = "plain",
   showCentreName = true,
   nav,
@@ -31,14 +30,14 @@ export const PublicHeader = ({
   const pathname = usePathname()
   const [isOpen, setIsOpen] = useState(false)
   const [logoFailed, setLogoFailed] = useState(false)
-  const showLogo = Boolean(logoSrc) && !logoFailed
+  const showLogo = Boolean(logo) && !logoFailed
 
   return (
     <header className="sticky top-0 z-50 w-full bg-[var(--color-header)] shadow-md">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4">
         <Link href="/" className="flex min-h-11 items-center gap-3">
-          {showLogo ? (
-            <BrandLogo src={logoSrc!} alt={logoAlt || centreName} logoStyle={logoStyle} onError={() => setLogoFailed(true)} />
+          {showLogo && logo ? (
+            <BrandLogo logo={logo} logoStyle={logoStyle} onError={() => setLogoFailed(true)} />
           ) : (
             <span className="text-sm font-black leading-none text-[var(--color-header-text)]">{shortName}</span>
           )}

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { handleRouteError } from "@/server/http"
-import { readBrandAsset } from "@/server/services/brand-assets"
+import { isVersionedBrandAsset, readBrandAsset } from "@/server/services/brand-assets"
 
 export const GET = async (
   _request: Request,
@@ -15,7 +15,9 @@ export const GET = async (
     return new NextResponse(Buffer.from(asset.bytes), {
       headers: {
         "content-type": asset.contentType,
-        "cache-control": "public, max-age=60",
+        "cache-control": isVersionedBrandAsset(id)
+          ? "public, max-age=31536000, immutable"
+          : "public, max-age=60",
       },
     })
   } catch (error) {

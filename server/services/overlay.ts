@@ -7,6 +7,7 @@ import {
   mergeOverlayDocument,
   type OverlayDocument,
 } from "@/server/customiser/document"
+import { applyPublishedHeaderFallback } from "@/server/brand/tokens"
 import { contrastWarnings, parseOverlayDocument } from "@/server/customiser/validate"
 import { getDb } from "@/server/db/client"
 import { overlayConfig, overlayVersions } from "@/server/db/schema"
@@ -64,8 +65,9 @@ export const getPublishedDocument = async (): Promise<OverlayDocument> => {
     const defaults = defaultOverlayDocument()
     if (!row) return defaults
     const raw = (row.payload ?? {}) as Record<string, unknown>
-    const merged = mergeOverlayDocument(defaults, raw.identity ? raw : legacyPatchToDocument(raw))
-    return parseOverlayDocument(withoutPlaceholderFavicon(merged))
+    const source = raw.identity ? raw : legacyPatchToDocument(raw)
+    const merged = mergeOverlayDocument(defaults, source)
+    return parseOverlayDocument(withoutPlaceholderFavicon(applyPublishedHeaderFallback(merged, source)))
   } catch {
     return defaultOverlayDocument()
   }
@@ -74,7 +76,9 @@ export const getPublishedDocument = async (): Promise<OverlayDocument> => {
 export const getDraftDocument = async (): Promise<OverlayDocument> => {
   const row = await readRow()
   if (row?.draft) {
-    return parseOverlayDocument(withoutPlaceholderFavicon(mergeOverlayDocument(defaultOverlayDocument(), row.draft)))
+    return parseOverlayDocument(
+      withoutPlaceholderFavicon(applyPublishedHeaderFallback(mergeOverlayDocument(defaultOverlayDocument(), row.draft), row.draft)),
+    )
   }
   return getPublishedDocument()
 }
@@ -271,7 +275,7 @@ export const revertOverlay = async (actor: PortalAccount) => {
   requireWriter(actor)
   const db = getDb()
   const versions = await db.select().from(overlayVersions).orderBy(desc(overlayVersions.version)).limit(2)
-  const previous = versions[1] ?? versions[0]
+  const previous = versions[1]
   if (!previous) {
     return persistPublished(actor, defaultOverlayDocument(), "overlay.reverted")
   }

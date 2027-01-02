@@ -1,9 +1,8 @@
-import { and, desc, eq, ne, sql } from "drizzle-orm"
+import { and, eq, ne, sql } from "drizzle-orm"
 import { getDb } from "@/server/db/client"
 import {
   accounts,
   applications,
-  auditLogs,
   bookings,
   cvClinicCases,
   opportunities,
@@ -11,9 +10,11 @@ import {
   siwesPlacements,
   verificationCases,
 } from "@/server/db/schema"
+import { listPermissionsForRole, type PortalAccount } from "@/server/services/accounts"
+import { listAuditEntries } from "@/server/services/audit"
 import { isModuleEnabled } from "@/server/services/configuration"
+import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { getSetting } from "@/server/services/settings"
-import type { PortalAccount } from "@/server/services/accounts"
 
 export const getAdminDashboard = async (actor: PortalAccount) => {
   if (actor.role !== "casec_admin" && actor.role !== "system_admin") {
@@ -45,39 +46,42 @@ export const getAdminDashboard = async (actor: PortalAccount) => {
     .select({ pendingEmployers: sql<number>`count(*)` })
     .from(organisations)
     .where(eq(organisations.status, "pending_review"))
-  const verificationOn = Boolean(await getSetting("studentVerificationRequired"))
+  const [verificationOn, counsellingOn, siwesOn, clinicOn] = await Promise.all([
+    getSetting("studentVerificationRequired").then(Boolean),
+    isModuleEnabled("counselling"),
+    isModuleEnabled("siwes"),
+    isModuleEnabled("cvClinic"),
+  ])
   const [{ pendingVerifications }] = verificationOn
     ? await db
         .select({ pendingVerifications: sql<number>`count(*)` })
         .from(verificationCases)
-        .where(eq(verificationCases.status, "pending"))
+        .innerJoin(accounts, eq(accounts.id, verificationCases.accountId))
+        .where(and(eq(verificationCases.status, "pending"), ne(accounts.status, "retired")))
     : [{ pendingVerifications: 0 }]
-  const counsellingOn = await isModuleEnabled("counselling")
   const [{ counsellingLoad }] = counsellingOn
     ? await db
         .select({ counsellingLoad: sql<number>`count(*)` })
         .from(bookings)
         .where(eq(bookings.status, "pending"))
     : [{ counsellingLoad: 0 }]
-  const siwesOn = await isModuleEnabled("siwes")
   const [{ siwesQueue }] = siwesOn
     ? await db
         .select({ siwesQueue: sql<number>`count(*)` })
         .from(siwesPlacements)
         .where(eq(siwesPlacements.status, "requested"))
     : [{ siwesQueue: 0 }]
-  const clinicOn = await isModuleEnabled("cvClinic")
   const [{ clinicQueue }] = clinicOn
     ? await db
         .select({ clinicQueue: sql<number>`count(*)` })
         .from(cvClinicCases)
         .where(eq(cvClinicCases.status, "submitted"))
     : [{ clinicQueue: 0 }]
-  const recent = await db
-    .select()
-    .from(auditLogs)
-    .orderBy(desc(auditLogs.occurredAt))
-    .limit(10)
+  const permissions = await listPermissionsForRole(actor.role)
+  const { roleLabels } = await getLiveSchoolConfig()
+  const recent = permissions.includes("audit.read")
+    ? (await listAuditEntries({ permissions, roleLabels, pageSize: 8 })).rows
+    : []
   return {
     students,
     alumni,
@@ -90,6 +94,12 @@ export const getAdminDashboard = async (actor: PortalAccount) => {
     counsellingLoad: Number(counsellingLoad),
     siwesQueue: Number(siwesQueue),
     clinicQueue: Number(clinicQueue),
+    available: {
+      verification: verificationOn,
+      counselling: counsellingOn,
+      siwes: siwesOn,
+      clinic: clinicOn,
+    },
     recent,
   }
 }

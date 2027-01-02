@@ -1,9 +1,11 @@
-import { and, desc, eq } from "drizzle-orm"
+import { randomUUID } from "node:crypto"
+import { and, asc, desc, eq, ilike, ne, or, sql } from "drizzle-orm"
 import { getDb } from "@/server/db/client"
 import {
   accounts,
+  documents,
   importJobs,
-  studentProfiles,
+  profileDocuments,
   verificationCases,
   verificationListRows,
   verificationLists,
@@ -15,10 +17,14 @@ import {
   normaliseName,
   parseCsv,
 } from "@/server/identity/csv"
+import { sendableReason } from "@/server/review/reason"
+import { assertDecision, verificationDecisions, type VerificationDecision } from "@/server/review/transitions"
+import { getAcademicProfile } from "@/server/services/account-admin"
 import { writeAudit } from "@/server/services/audit"
 import { notifyAdministrators, notifyRecipient } from "@/server/services/notifications"
 import { getSetting } from "@/server/services/settings"
 import type { PortalAccount } from "@/server/services/accounts"
+import { isUuid } from "@/ui/query"
 
 export const listTemplate = (kind: "student" | "alumni") =>
   kind === "student" ? STUDENT_TEMPLATE : ALUMNI_TEMPLATE
@@ -257,7 +263,7 @@ export const attachEvidence = async (account: PortalAccount, documentId: string)
     eventType: "admin.verification",
     entityId: account.id,
     title: "Verification evidence submitted",
-    body: "A pending account uploaded verification evidence.",
+    body: `${account.fullName} uploaded verification evidence.`,
     href: "/admin/verification",
   })
 }
@@ -283,48 +289,139 @@ export const listPendingCases = async () => {
     .orderBy(desc(verificationCases.createdAt))
 }
 
+export const searchVerificationCases = async (input: {
+  query?: string
+  status?: string
+  kind?: string
+  page?: number
+  pageSize?: number
+}) => {
+  const db = getDb()
+  const page = Math.max(1, input.page ?? 1)
+  const pageSize = Math.min(50, Math.max(1, input.pageSize ?? 20))
+  const term = `%${input.query}%`
+  const where = and(
+    ne(accounts.status, "retired"),
+    input.status ? eq(verificationCases.status, input.status) : undefined,
+    input.kind ? eq(verificationCases.kind, input.kind) : undefined,
+    input.query
+      ? or(ilike(accounts.fullName, term), ilike(accounts.email, term), ilike(accounts.matricNumber, term))
+      : undefined,
+  )
+  const rows = await db
+    .select({
+      id: verificationCases.id,
+      kind: verificationCases.kind,
+      status: verificationCases.status,
+      createdAt: verificationCases.createdAt,
+      fullName: accounts.fullName,
+      matricNumber: accounts.matricNumber,
+      department: accounts.department,
+    })
+    .from(verificationCases)
+    .innerJoin(accounts, eq(accounts.id, verificationCases.accountId))
+    .where(where)
+    .orderBy(asc(verificationCases.createdAt))
+    .limit(pageSize)
+    .offset((page - 1) * pageSize)
+  const [{ count }] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(verificationCases)
+    .innerJoin(accounts, eq(accounts.id, verificationCases.accountId))
+    .where(where)
+  return { rows, total: Number(count), page, pageSize }
+}
+
+const NOT_REVIEWABLE = ["suspended", "deactivated", "retired"]
+
+export const getVerificationForReview = async (caseId: string) => {
+  const db = getDb()
+  const [row] = isUuid(caseId)
+    ? await db
+        .select({ verification: verificationCases, account: accounts })
+        .from(verificationCases)
+        .innerJoin(accounts, eq(accounts.id, verificationCases.accountId))
+        .where(eq(verificationCases.id, caseId))
+    : []
+  if (!row) throw new Error("Verification case not found")
+  const { verification, account } = row
+  const [attached, [evidence], profile] = await Promise.all([
+    db
+      .select({ documentId: documents.id, kind: profileDocuments.kind, filename: documents.originalFilename })
+      .from(profileDocuments)
+      .innerJoin(documents, eq(documents.id, profileDocuments.documentId))
+      .where(and(eq(profileDocuments.accountId, account.id), eq(documents.status, "ready"))),
+    db
+      .select({ documentId: documents.id, filename: documents.originalFilename })
+      .from(documents)
+      .where(and(eq(documents.id, verification.evidenceDocumentId ?? account.id), eq(documents.status, "ready"))),
+    getAcademicProfile(account.id, account.role),
+  ])
+  return {
+    verification,
+    account,
+    profile,
+    evidence: [
+      ...(evidence && !attached.some((file) => file.documentId === evidence.documentId)
+        ? [{ ...evidence, kind: "evidence" }]
+        : []),
+      ...attached,
+    ],
+    reviewable: !NOT_REVIEWABLE.includes(account.status),
+  }
+}
+
 export const reviewCase = async (input: {
   caseId: string
-  decision: "approved" | "rejected"
+  decision: VerificationDecision
   reason?: string
   actor: PortalAccount
 }) => {
-  if (input.decision === "rejected" && !input.reason?.trim()) {
-    throw new Error("A rejection reason is required")
-  }
-  const db = getDb()
-  const [current] = await db
-    .select()
-    .from(verificationCases)
-    .where(eq(verificationCases.id, input.caseId))
-  if (!current || current.status !== "pending") {
-    throw new Error("Verification case not found")
-  }
-  await db
-    .update(verificationCases)
-    .set({
-      status: input.decision,
-      reason: input.reason ?? null,
-      reviewedBy: input.actor.id,
-      reviewedAt: new Date(),
-      updatedAt: new Date(),
-    })
-    .where(eq(verificationCases.id, input.caseId))
-  await db
-    .update(accounts)
-    .set({
-      status: input.decision === "approved" ? "active" : "rejected",
-      updatedAt: new Date(),
-    })
-    .where(eq(accounts.id, current.accountId))
+  const reason = sendableReason(input.reason, input.decision === "rejected")
+  const { current, subject } = await getDb().transaction(async (tx) => {
+    const [found] = isUuid(input.caseId)
+      ? await tx.select().from(verificationCases).where(eq(verificationCases.id, input.caseId)).for("update")
+      : []
+    if (!found) {
+      throw new Error("Verification case not found")
+    }
+    assertDecision(verificationDecisions(found.status), input.decision)
+    const [person] = await tx.select().from(accounts).where(eq(accounts.id, found.accountId)).for("update")
+    if (!person || NOT_REVIEWABLE.includes(person.status)) {
+      throw new Error("This account cannot be verified while it has no access. Restore it from Users first.")
+    }
+    await tx
+      .update(verificationCases)
+      .set({
+        status: input.decision,
+        reason,
+        reviewedBy: input.actor.id,
+        reviewedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(verificationCases.id, found.id))
+    await tx
+      .update(accounts)
+      .set({ status: input.decision === "approved" ? "active" : "rejected", updatedAt: new Date() })
+      .where(eq(accounts.id, person.id))
+    await writeAudit(
+      {
+        actorAccountId: input.actor.id,
+        actorUserId: input.actor.userId,
+        action: `verification.${input.decision}`,
+        entityType: "verification_case",
+        entityId: found.id,
+        previousValue: { status: found.status },
+        newValue: { status: input.decision, reason },
+      },
+      tx,
+    )
+    return { current: found, subject: person }
+  })
 
-  const [subject] = await db.select().from(accounts).where(eq(accounts.id, current.accountId))
-  if (subject && input.decision === "approved" && subject.role === "student" && current.kind === "alumni") {
+  if (input.decision === "approved" && subject.role === "student" && current.kind === "alumni") {
     const { convertStudentToAlumni } = await import("@/server/services/alumni-campus")
-    const [profile] = await db
-      .select()
-      .from(studentProfiles)
-      .where(eq(studentProfiles.accountId, subject.id))
+    const profile = await getAcademicProfile(subject.id, subject.role)
     await convertStudentToAlumni({
       actor: input.actor,
       accountId: subject.id,
@@ -332,37 +429,25 @@ export const reviewCase = async (input: {
       conversion: "verification",
     })
   }
-  if (subject) {
-    await notifyRecipient({
-      recipientAccountId: subject.id,
-      recipientEmail: subject.email,
-      eventType: `verification.${input.decision}`,
-      entityId: current.id,
-      title: input.decision === "approved" ? "Verification approved" : "Verification rejected",
-      body:
-        input.decision === "approved"
-          ? "Your account verification was approved."
-          : `Your account verification was rejected. ${input.reason}`,
-      href: "/account",
-      sendEmail: true,
-    })
-    await notifyAdministrators({
-      eventType: "admin.verification",
-      entityId: current.id,
-      title: "Verification reviewed",
-      body: `A verification case was ${input.decision}.`,
-      href: "/admin/verification",
-    })
-  }
-
-  await writeAudit({
-    actorAccountId: input.actor.id,
-    actorUserId: input.actor.userId,
-    action: `verification.${input.decision}`,
-    entityType: "verification_case",
+  const eventVersion = randomUUID()
+  await notifyRecipient({
+    recipientAccountId: subject.id,
+    recipientEmail: subject.email,
+    eventType: `verification.${input.decision}`,
     entityId: current.id,
-    previousValue: { status: current.status },
-    newValue: { status: input.decision, reason: input.reason ?? null },
+    eventVersion,
+    title: `Verification ${input.decision}`,
+    body: `Your account verification was ${input.decision}.${reason ? ` Reason: ${reason}` : ""}`,
+    href: "/account",
+    sendEmail: true,
+  })
+  await notifyAdministrators({
+    eventType: "admin.verification",
+    entityId: current.id,
+    eventVersion,
+    title: "Verification reviewed",
+    body: `A verification case was ${input.decision}.`,
+    href: `/admin/verification/${current.id}`,
   })
 }
 
@@ -371,5 +456,17 @@ export const canUseGatedFunctions = (account: PortalAccount): boolean =>
 
 export const listImportHistory = async () => {
   const db = getDb()
-  return db.select().from(importJobs).orderBy(desc(importJobs.createdAt)).limit(50)
+  return db
+    .select({
+      id: importJobs.id,
+      kind: importJobs.kind,
+      acceptedCount: importJobs.acceptedCount,
+      rejectedCount: importJobs.rejectedCount,
+      createdAt: importJobs.createdAt,
+      importedBy: accounts.fullName,
+    })
+    .from(importJobs)
+    .leftJoin(accounts, eq(importJobs.actorAccountId, accounts.id))
+    .orderBy(desc(importJobs.createdAt))
+    .limit(50)
 }

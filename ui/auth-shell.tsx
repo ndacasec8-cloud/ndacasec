@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
+import { uploadedLogo } from "@/server/customiser/document"
 import { getPublishedDocument } from "@/server/services/overlay"
 import { BrandLogo } from "@/ui/brand-logo"
 
@@ -16,19 +17,14 @@ export const AuthShell = async ({
   children: ReactNode
 }) => {
   const document = await getPublishedDocument()
-  const logoSrc = document.identity.logoSrc
-  const showLogo = Boolean(logoSrc) && !logoSrc.endsWith("/images/hero-bg.jpg")
+  const logo = uploadedLogo(document.identity)
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-[var(--color-primary)] via-[var(--color-primary-dark)] to-[var(--color-navy)] p-4">
       <div className="relative z-10 my-8 w-full max-w-md rounded-2xl bg-white p-8 shadow-2xl">
         <div className="mb-8 text-center">
-          {showLogo ? (
+          {logo ? (
             <div className="mb-4 flex justify-center">
-              <BrandLogo
-                src={logoSrc}
-                alt={document.identity.logoAlt || document.identity.centreName}
-                logoStyle={document.identity.logoStyle}
-              />
+              <BrandLogo logo={logo} logoStyle={document.identity.logoStyle} />
             </div>
           ) : (
             <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-[var(--color-primary)] text-white shadow-lg">

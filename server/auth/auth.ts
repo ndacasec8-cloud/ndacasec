@@ -1,8 +1,9 @@
 import { betterAuth } from "better-auth"
 import { drizzleAdapter } from "@better-auth/drizzle-adapter"
-import { APIError, createAuthMiddleware } from "better-auth/api"
+import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api"
 import { nextCookies } from "better-auth/next-js"
 import { emailOTP } from "better-auth/plugins"
+import { z } from "zod"
 import { getAppUrl, getAuthSecret } from "@/server/config/env"
 import { getDb } from "@/server/db/client"
 import {
@@ -52,6 +53,11 @@ const queueAuthEmail = async (input: {
   })
 }
 
+const writeUserAudit = async (action: string, userId: string) => {
+  const account = await getAccountByUserId(userId)
+  await writeAudit({ actorAccountId: account?.id, actorUserId: userId, action, entityType: "user", entityId: userId })
+}
+
 export const auth = betterAuth({
   secret: getAuthSecret(),
   baseURL: getAppUrl(),
@@ -93,6 +99,7 @@ export const auth = betterAuth({
     requireEmailVerification: true,
     revokeSessionsOnPasswordReset: true,
     resetPasswordTokenExpiresIn: 3600,
+    onPasswordReset: ({ user }) => writeUserAudit("auth.password_reset", user.id),
     sendResetPassword: async ({ user, url, token }) => {
       const template = await resetPasswordEmail(url)
       await queueAuthEmail({
@@ -180,6 +187,10 @@ export const auth = betterAuth({
           throw new APIError("BAD_REQUEST", { message: result.message })
         }
       }
+      if (ctx.path === "/sign-out") {
+        const session = await getSessionFromCtx(ctx)
+        if (session) await writeUserAudit("auth.sign_out", session.user.id)
+      }
     }),
     after: createAuthMiddleware(async (ctx) => {
       if (ctx.path === "/sign-in/email") {
@@ -193,14 +204,14 @@ export const auth = betterAuth({
             Number((returned as { status?: number }).status) >= 400)
         if (failed) {
           await recordLoginFailure(email)
-          const failedAccount = email ? await getAccountByEmail(email) : null
+          const account = await getAccountByEmail(email)
           await writeAudit({
-            actorAccountId: failedAccount?.id,
-            actorUserId: failedAccount?.userId,
+            actorAccountId: account?.id,
+            actorUserId: account?.userId,
+            missingActor: "no_account",
             action: "auth.sign_in_failed",
             entityType: "session",
-            entityId: email,
-            metadata: { email },
+            entityId: account?.email ?? (z.email().safeParse(email).success ? email : null),
           })
           return
         }
@@ -217,34 +228,9 @@ export const auth = betterAuth({
           })
         }
       }
-      if (ctx.path === "/sign-out") {
-        const userId = ctx.context.session?.user.id
-        const account = userId ? await getAccountByUserId(userId) : null
-        await writeAudit({
-          actorAccountId: account?.id,
-          actorUserId: userId,
-          action: "auth.sign_out",
-          entityType: "session",
-          entityId: ctx.context.session?.session.id ?? account?.id,
-        })
-      }
-      if (ctx.path === "/change-password" || ctx.path === "/reset-password") {
-        const userId =
-          ctx.context.session?.user.id ??
-          ctx.context.newSession?.user.id ??
-          (ctx.context.returned &&
-          typeof ctx.context.returned === "object" &&
-          "user" in ctx.context.returned
-            ? String((ctx.context.returned as { user?: { id?: string } }).user?.id ?? "")
-            : "")
-        const account = userId ? await getAccountByUserId(userId) : null
-        await writeAudit({
-          actorAccountId: account?.id,
-          actorUserId: userId || undefined,
-          action: ctx.path === "/change-password" ? "auth.password_change" : "auth.password_reset",
-          entityType: "user",
-          entityId: account?.id ?? (userId || undefined),
-        })
+      if (ctx.path === "/change-password" && !(ctx.context.returned instanceof APIError)) {
+        const userId = ctx.context.newSession?.user.id ?? ctx.context.session?.user.id
+        if (userId) await writeUserAudit("auth.password_change", userId)
       }
       if (ctx.path.startsWith("/verify-email")) {
         const userId =
