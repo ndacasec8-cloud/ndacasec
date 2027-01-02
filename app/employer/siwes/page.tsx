@@ -1,5 +1,6 @@
 import { requirePageRole } from "@/server/auth/page-guards"
 import { listAssignedEvaluations } from "@/server/services/siwes"
+import { Button } from "@/ui/button"
 import { DocumentLinks } from "@/ui/document-links"
 import { RoleShell } from "@/ui/role-shell"
 import { SiwesEvaluationForm } from "@/ui/siwes-forms"
@@ -14,7 +15,12 @@ export default async function EmployerSiwesPage() {
       description="Industrial training placements linked to your organisation."
     >
       {rows.length === 0 ? (
-        <p className="type-help">No placements are assigned to you yet.</p>
+        <>
+          <p className="type-help">No placements are assigned to you yet.</p>
+          <Button href="/employer" variant="secondary" className="mt-3">
+            Back to overview
+          </Button>
+        </>
       ) : (
         <ul className="space-y-6">
           {rows.map((row) => (

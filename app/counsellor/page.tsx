@@ -4,6 +4,7 @@ import { getRoleDashboard } from "@/server/services/dashboard"
 import { listAnnouncements } from "@/server/services/content"
 import { listStaffBookings } from "@/server/services/counselling"
 import { AnnouncementsPanel } from "@/ui/announcements-panel"
+import { Button } from "@/ui/button"
 import { RoleShell } from "@/ui/role-shell"
 import { SectionCard } from "@/ui/section-card"
 import { StatCard } from "@/ui/stat-card"
@@ -37,7 +38,12 @@ export default async function CounsellorHomePage() {
         </div>
         <SectionCard title="Booking requests" href="/counsellor/bookings">
           {bookings.length === 0 ? (
-            <p className="type-help py-6 text-center">No booking requests</p>
+            <>
+              <p className="type-help py-6 text-center">No booking requests</p>
+              <div className="flex justify-center">
+                <Button href="/counsellor/bookings">Publish a slot</Button>
+              </div>
+            </>
           ) : (
             <ul className="divide-y divide-[var(--color-border)]">
               {bookings.slice(0, 5).map((row) => (

@@ -31,7 +31,14 @@ export const RecommendationList = ({ initialRows }: { initialRows: Recommendatio
   return (
     <div className="space-y-3">
       {error ? <Alert tone="error">{error}</Alert> : null}
-      {rows.length === 0 ? <p>No recommendations right now.</p> : null}
+      {rows.length === 0 ? (
+        <div className="space-y-3">
+          <p>No recommendations right now.</p>
+          <Button href="/opportunities" variant="secondary">
+            Browse opportunities
+          </Button>
+        </div>
+      ) : null}
       {rows.map((row) => (
         <article
           key={row.opportunityId}

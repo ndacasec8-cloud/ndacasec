@@ -7,6 +7,7 @@ import { listEmployerApplications } from "@/server/services/recruitment"
 import { listOpenSeasons } from "@/server/services/seasons"
 import { Alert } from "@/ui/alert"
 import { AnnouncementsPanel } from "@/ui/announcements-panel"
+import { Button } from "@/ui/button"
 import { RoleShell } from "@/ui/role-shell"
 import { SectionCard } from "@/ui/section-card"
 import { StatCard } from "@/ui/stat-card"
@@ -53,14 +54,24 @@ export default async function EmployerHomePage() {
         </div>
         <SectionCard title="Applications received" href="/employer/applications">
           {applications.rows.length === 0 ? (
-            <p className="type-help">No applications yet. Publish a listing to start receiving applicants.</p>
+            <>
+              <p className="type-help">No applications yet. Publish a listing to start receiving applicants.</p>
+              <Button href="/employer/opportunities" variant="secondary" className="mt-3">
+                Manage listings
+              </Button>
+            </>
           ) : (
             <p>{recent.length} new in the last 7 days.</p>
           )}
         </SectionCard>
         <SectionCard title="Listings awaiting review" href="/employer/opportunities">
           {awaiting.length === 0 ? (
-            <p className="type-help">No listings are waiting for review.</p>
+            <>
+              <p className="type-help">No listings are waiting for review.</p>
+              <Button href="/employer/opportunities" variant="secondary" className="mt-3">
+                Create a listing
+              </Button>
+            </>
           ) : (
             <ul className="divide-y divide-[var(--color-border)]">
               {awaiting.map((row) => (
@@ -74,7 +85,12 @@ export default async function EmployerHomePage() {
         </SectionCard>
         <SectionCard title="Trainee seasons" href="/seasons">
           {seasons.length === 0 ? (
-            <p className="type-help">No open trainee seasons.</p>
+            <>
+              <p className="type-help">No open trainee seasons.</p>
+              <Button href="/seasons" variant="secondary" className="mt-3">
+                View seasons
+              </Button>
+            </>
           ) : (
             <p>{seasons.length} open season{seasons.length === 1 ? "" : "s"}.</p>
           )}
