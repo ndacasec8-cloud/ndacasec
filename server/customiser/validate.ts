@@ -101,6 +101,8 @@ export const overlayDocumentSchema = z.object({
     phone: optionalText(40),
     supportEmail: z.string().email(),
     socialLinks: z.array(z.object({ label: text(40), href })).max(8),
+    officeHours: optionalText(160),
+    footerLogoBadge: z.boolean(),
   }),
   theme: z.object({
     primary: hex,
@@ -210,6 +212,19 @@ export const overlayDocumentSchema = z.object({
     termsBody: text(4000),
     footerText: text(400),
     newsletterText: text(120),
+    quickLinksLabel: text(40),
+    audienceLinksLabel: text(60),
+    copyrightLine: text(200),
+    designedBy: optionalText(80),
+    footerColumns: z.object({
+      brand: z.boolean(),
+      quickLinks: z.boolean(),
+      audience: z.boolean(),
+      contact: z.boolean(),
+      newsletter: z.boolean(),
+      officeHours: z.boolean(),
+      socialLinks: z.boolean(),
+    }),
     banners: z.record(z.string(), z.object({ title: text(120), crumb: text(80) })),
   }),
   nav: z
@@ -329,5 +344,9 @@ export const parseOverlayDocument = (value: unknown): OverlayDocument => {
   parsed.pages.privacyBody = sanitiseText(parsed.pages.privacyBody)
   parsed.pages.termsBody = sanitiseText(parsed.pages.termsBody)
   parsed.pages.footerText = sanitiseText(parsed.pages.footerText)
+  parsed.pages.newsletterText = sanitiseText(parsed.pages.newsletterText)
+  parsed.pages.copyrightLine = sanitiseText(parsed.pages.copyrightLine)
+  parsed.pages.designedBy = sanitiseText(parsed.pages.designedBy)
+  parsed.identity.officeHours = sanitiseText(parsed.identity.officeHours)
   return parsed
 }

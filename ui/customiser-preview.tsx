@@ -4,6 +4,7 @@ import { useState } from "react"
 import type { OverlayDocument } from "@/server/customiser/document"
 import { uploadedLogo } from "@/server/customiser/document"
 import { BrandLogo } from "@/ui/brand-logo"
+import { PublicFooter } from "@/ui/public-footer"
 
 export type PreviewView = "home" | "login" | "signup" | "dashboard"
 
@@ -140,16 +141,44 @@ export const CustomiserPreview = ({
                 {slide?.primary.label ?? "Explore"}
               </span>
             </button>
-            <button
-              type="button"
-              className="block w-full px-3 py-3 text-left text-xs"
-              style={{ background: document.theme.footer, color: document.theme.footerMuted }}
-              onClick={() => onJump({ tab: "Pages", fieldId: "footerText" })}
-            >
-              <span className="block font-semibold">{document.identity.centreName}</span>
-              <span className="mt-1 block">{document.pages.footerText}</span>
-              <span className="mt-1 block">{document.identity.supportEmail}</span>
-            </button>
+            <div>
+              <button
+                type="button"
+                className="block w-full px-3 py-2 text-left text-xs underline"
+                onClick={() => onJump({ tab: "Pages", fieldId: "footerText" })}
+              >
+                Edit footer
+              </button>
+              <PublicFooter
+                preview
+                shortName={document.identity.shortName}
+                centreName={document.identity.centreName}
+                schoolName={document.identity.schoolName}
+                supportEmail={document.identity.supportEmail}
+                contactPhone={document.identity.phone}
+                address={document.identity.address}
+                officeHours={document.identity.officeHours}
+                aboutLabel={document.legal.aboutLabel}
+                contactLabel={document.legal.contactLabel}
+                privacyLabel={document.legal.footerPrivacyLabel}
+                termsLabel={document.legal.footerTermsLabel}
+                faqLabel={document.legal.faqLabel}
+                footerText={document.pages.footerText}
+                newsletterText={document.pages.newsletterText}
+                quickLinksLabel={document.pages.quickLinksLabel}
+                audienceLinksLabel={document.pages.audienceLinksLabel}
+                copyrightLine={document.pages.copyrightLine}
+                designedBy={document.pages.designedBy}
+                logo={logo}
+                logoStyle={document.identity.logoStyle}
+                logoBadge={document.identity.footerLogoBadge}
+                socialLinks={document.identity.socialLinks}
+                nav={document.nav}
+                modules={document.modules}
+                employerSignup={document.auth.publicEmployerSignup}
+                columns={document.pages.footerColumns}
+              />
+            </div>
           </>
         ) : null}
         {view === "login" || view === "signup" ? (

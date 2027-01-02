@@ -4,6 +4,7 @@ import { uploadedLogo } from "@/server/customiser/document"
 import { getDraftDocument } from "@/server/services/overlay"
 import { BrandLogo } from "@/ui/brand-logo"
 import { DraftThemeStyle } from "@/ui/draft-theme-style"
+import { PublicFooter } from "@/ui/public-footer"
 
 const VIEWS = ["home", "login", "signup", "dashboard"] as const
 
@@ -64,10 +65,35 @@ export default async function CustomiserPreviewPage({
             <h1 className="mt-2 text-3xl font-black">{slide?.title}</h1>
             <p className="mt-2 max-w-2xl">{slide?.body}</p>
           </section>
-          <footer className="px-6 py-10" style={{ background: document.theme.footer, color: document.theme.footerMuted }}>
-            <p className="font-semibold">{document.identity.centreName}</p>
-            <p className="mt-2 max-w-2xl text-sm">{document.pages.footerText}</p>
-          </footer>
+          <PublicFooter
+            preview
+            shortName={document.identity.shortName}
+            centreName={document.identity.centreName}
+            schoolName={document.identity.schoolName}
+            supportEmail={document.identity.supportEmail}
+            contactPhone={document.identity.phone}
+            address={document.identity.address}
+            officeHours={document.identity.officeHours}
+            aboutLabel={document.legal.aboutLabel}
+            contactLabel={document.legal.contactLabel}
+            privacyLabel={document.legal.footerPrivacyLabel}
+            termsLabel={document.legal.footerTermsLabel}
+            faqLabel={document.legal.faqLabel}
+            footerText={document.pages.footerText}
+            newsletterText={document.pages.newsletterText}
+            quickLinksLabel={document.pages.quickLinksLabel}
+            audienceLinksLabel={document.pages.audienceLinksLabel}
+            copyrightLine={document.pages.copyrightLine}
+            designedBy={document.pages.designedBy}
+            logo={logo}
+            logoStyle={document.identity.logoStyle}
+            logoBadge={document.identity.footerLogoBadge}
+            socialLinks={document.identity.socialLinks}
+            nav={document.nav}
+            modules={document.modules}
+            employerSignup={document.auth.publicEmployerSignup}
+            columns={document.pages.footerColumns}
+          />
         </>
       ) : null}
       {view === "login" || view === "signup" ? (

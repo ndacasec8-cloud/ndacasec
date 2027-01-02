@@ -96,6 +96,7 @@ export const dashboardNav = (role: Role): DashboardNavItem[] => {
     { href: "/admin/events", label: "Events", icon: "events" },
     { href: "/admin/resources", label: "Resources", icon: "resources" },
     { href: "/admin/content", label: "Content & Notices", icon: "events" },
+    { href: "/admin/newsletter", label: "Newsletter", icon: "events" },
     { href: "/admin/verification", label: "Verification", icon: "verify" },
     { href: "/admin/employers", label: "Employers", icon: "users" },
     { href: "/admin/applications", label: "Applications", icon: "applications" },
