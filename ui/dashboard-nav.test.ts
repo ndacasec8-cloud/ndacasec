@@ -9,6 +9,7 @@ describe("sidebar labels", () => {
       "Career services management",
       "Communication & resources",
       "Reporting",
+      "System administration",
     ])
     const adminNav = dashboardNav("casec_admin")
     expect(adminNav.find((item) => item.label === "Announcements")?.href).toBe("/admin/content")
@@ -24,6 +25,8 @@ describe("sidebar labels", () => {
     expect(groups.at(-1)?.heading).toBe("System administration")
     expect(groups.at(-1)?.items.map((item) => item.href)).toEqual([
       "/admin/users",
+      "/admin/privacy",
+      "/admin/migration",
       "/system/settings",
       "/system/roles",
       "/system/customiser",

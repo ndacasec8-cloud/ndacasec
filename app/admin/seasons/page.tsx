@@ -1,6 +1,5 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { listAdminSeasons, listApprovedSeasonEmployers } from "@/server/services/seasons"
-import { StudentAdminNav } from "@/ui/admin-section-nav"
 import { AdminSeasonsManager } from "@/ui/admin-seasons-manager"
 import { RoleShell } from "@/ui/role-shell"
 
@@ -12,7 +11,6 @@ export default async function AdminSeasonsPage() {
   ])
   return (
     <RoleShell title="Graduate-trainee seasons">
-      <StudentAdminNav current="/admin/seasons" />
       <AdminSeasonsManager
         employers={employers}
         initialRows={rows.map((row) => ({

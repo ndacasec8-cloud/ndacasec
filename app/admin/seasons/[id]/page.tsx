@@ -2,7 +2,6 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { getAdminSeason } from "@/server/services/seasons"
-import { StudentAdminNav } from "@/ui/admin-section-nav"
 import { FactList } from "@/ui/fact-list"
 import { formatDate, formatDateTime } from "@/ui/format"
 import { listingStatusLabel } from "@/ui/labels"
@@ -25,7 +24,6 @@ export default async function AdminSeasonPage({ params }: { params: Promise<{ id
 
   return (
     <RoleShell title={detail.season.name}>
-      <StudentAdminNav current="/admin/seasons" />
       <BackLink href="/admin/seasons">All trainee seasons</BackLink>
       <div className="space-y-6">
         <SectionCard title="Season">

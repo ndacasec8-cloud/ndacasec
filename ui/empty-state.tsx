@@ -4,14 +4,17 @@ export const EmptyState = ({
   icon,
   title,
   children,
+  action,
 }: {
   icon: ReactNode
   title: string
   children?: ReactNode
+  action?: ReactNode
 }) => (
-  <div className="flex flex-col items-center gap-2 rounded border border-gray-200 bg-white px-4 py-10 text-center">
-    <span className="text-gray-500">{icon}</span>
-    <p className="font-semibold text-gray-900">{title}</p>
-    {children ? <div className="max-w-md text-sm text-gray-700">{children}</div> : null}
+  <div className="flex flex-col items-center gap-2 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-8 text-center">
+    <span className="text-[var(--color-primary)]">{icon}</span>
+    <p className="font-semibold text-[var(--color-heading)]">{title}</p>
+    {children ? <div className="type-help max-w-md">{children}</div> : null}
+    {action}
   </div>
 )

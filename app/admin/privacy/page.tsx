@@ -1,7 +1,6 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { listDirectoryForStaff } from "@/server/services/alumni-campus"
 import { listPrivacyQueue } from "@/server/services/privacy"
-import { StudentAdminNav } from "@/ui/admin-section-nav"
 import { AdminPrivacyManager } from "@/ui/admin-privacy-manager"
 import { RoleShell } from "@/ui/role-shell"
 
@@ -13,7 +12,6 @@ export default async function AdminPrivacyPage() {
   ])
   return (
     <RoleShell title="Privacy and directory">
-      <StudentAdminNav current="/admin/privacy" />
       <AdminPrivacyManager
         initialPrivacy={privacy.map((row) => ({
           id: row.id,

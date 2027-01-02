@@ -37,6 +37,13 @@ export const Button = ({
   )
 
   if (href) {
+    if (href.startsWith("mailto:") || href.startsWith("http://") || href.startsWith("https://") || href.startsWith("/api/")) {
+      return (
+        <a href={href} className={classes} aria-disabled={disabled || loading || undefined}>
+          {content}
+        </a>
+      )
+    }
     return (
       <Link href={href} className={classes} aria-disabled={disabled || loading || undefined}>
         {content}

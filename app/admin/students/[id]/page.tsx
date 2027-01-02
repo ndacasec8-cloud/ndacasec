@@ -13,6 +13,7 @@ import { DocumentLinks } from "@/ui/document-links"
 import { FactList } from "@/ui/fact-list"
 import { formatDate } from "@/ui/format"
 import { roleLabel } from "@/ui/labels"
+import { Button } from "@/ui/button"
 import { BackLink } from "@/ui/page-intro"
 import { RoleShell } from "@/ui/role-shell"
 import { SectionCard } from "@/ui/section-card"
@@ -40,7 +41,16 @@ export default async function AdminStudentPage({ params }: { params: Promise<{ i
   }))
 
   return (
-    <RoleShell title={account.fullName}>
+    <RoleShell
+      title={account.fullName}
+      description="Profile, documents, applications, and the services already recorded for this person."
+      actions={
+        <>
+          <Button href={`mailto:${account.email}`} variant="secondary">Contact</Button>
+          <Button href={`/admin/users/${account.id}`} variant="secondary">Edit record</Button>
+        </>
+      }
+    >
       <StudentAdminNav current="/admin/students" />
       <BackLink href="/admin/students">All students and graduates</BackLink>
       <div className="space-y-6">
@@ -48,9 +58,7 @@ export default async function AdminStudentPage({ params }: { params: Promise<{ i
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <StatusBadge status={account.status} />
             <span className="text-sm text-gray-700">{roleLabel(account.role, overlay.campus.roleLabels)}</span>
-            <Link href={`/admin/users/${account.id}`} className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--color-primary)] underline">
-              Open the account record
-            </Link>
+            <Button href={`/admin/users/${account.id}`} variant="secondary">Open the account record</Button>
           </div>
           <FactList
             facts={[

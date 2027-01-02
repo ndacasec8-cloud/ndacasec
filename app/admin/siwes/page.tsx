@@ -1,7 +1,6 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { searchSiwes } from "@/server/services/siwes"
-import { StudentAdminNav } from "@/ui/admin-section-nav"
 import { AdminSiwesManager } from "@/ui/admin-siwes-manager"
 import { RoleShell } from "@/ui/role-shell"
 
@@ -13,7 +12,6 @@ export default async function AdminSiwesPage() {
   ])
   return (
     <RoleShell title="Industrial training queue">
-      <StudentAdminNav current="/admin/siwes" />
       <AdminSiwesManager
         initialRows={rows.map((row) => ({
           id: row.id,

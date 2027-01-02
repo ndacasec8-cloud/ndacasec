@@ -117,6 +117,12 @@ const operationalGroups = (dashboardHref: string): DashboardNavGroup[] => [
       { href: "/admin/employers", label: "Employers", icon: "users", permission: "employers.manage" },
       { href: "/admin/opportunities", label: "Career Opportunities", icon: "jobs", permission: "opportunities.manage", module: "opportunities" },
       { href: "/admin/applications", label: "Applications", icon: "applications", permission: "applications.oversee" },
+      { href: "/counsellor/bookings", label: "Counselling", icon: "bookings", permission: "booking.manage", module: "counselling" },
+      { href: "/counsellor/cases", label: "Case notes", icon: "users", permission: "case_note.write", module: "counselling" },
+      { href: "/counsellor/clinic", label: "CV clinic", icon: "clinic", permission: "clinic.review", module: "cvClinic" },
+      { href: "/admin/mentoring", label: "Mentoring", icon: "directory", permission: "users.manage", module: "alumni" },
+      { href: "/admin/siwes", label: "Industrial training", icon: "training", permission: "users.manage", module: "siwes" },
+      { href: "/admin/seasons", label: "Trainee seasons", icon: "jobs", permission: "users.manage", module: "traineeSeasons" },
     ],
   },
   {
@@ -133,13 +139,23 @@ const operationalGroups = (dashboardHref: string): DashboardNavGroup[] => [
     heading: "Reporting",
     items: [
       { href: "/admin/reports", label: "Reports & Analytics", icon: "reports", permission: "reports.read" },
+      { href: "/admin/readiness", label: "Readiness & outcomes", icon: "outcomes", permission: "reports.read" },
       { href: "/admin/monitoring", label: "System Monitoring", icon: "reports", permission: "reports.read" },
     ],
   },
 ]
 
 export const dashboardNavGroups = (role: Role): DashboardNavGroup[] => {
-  if (role === "casec_admin") return operationalGroups("/admin")
+  const configuration: DashboardNavItem[] = [
+    { href: "/admin/privacy", label: "Directory & privacy", icon: "directory", permission: "users.manage" },
+    { href: "/admin/migration", label: "Data migration", icon: "settings", permission: "users.manage" },
+  ]
+  if (role === "casec_admin") {
+    return [
+      ...operationalGroups("/admin"),
+      { heading: "System administration", items: configuration },
+    ]
+  }
   if (role === "system_admin") {
     return [
       ...operationalGroups("/admin"),
@@ -147,6 +163,7 @@ export const dashboardNavGroups = (role: Role): DashboardNavGroup[] => {
         heading: "System administration",
         items: [
           { href: "/admin/users", label: "Users", icon: "users", permission: "users.manage" },
+          ...configuration,
           { href: "/system/settings", label: "Settings", icon: "settings", permission: "settings.write" },
           { href: "/system/roles", label: "Roles & Permissions", icon: "roles", permission: "roles.manage" },
           { href: "/system/customiser", label: "Customiser", icon: "settings", permission: "settings.write" },

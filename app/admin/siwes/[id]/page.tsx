@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation"
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { getSiwesForViewer } from "@/server/services/siwes"
-import { StudentAdminNav } from "@/ui/admin-section-nav"
 import { DocumentLinks } from "@/ui/document-links"
 import { FactList } from "@/ui/fact-list"
 import { formatDate, formatDateTime } from "@/ui/format"
@@ -24,7 +23,6 @@ export default async function AdminSiwesRecordPage({ params }: { params: Promise
 
   return (
     <RoleShell title={detail.student.fullName}>
-      <StudentAdminNav current="/admin/siwes" />
       <BackLink href="/admin/siwes">Industrial training queue</BackLink>
       <div className="space-y-6">
         <SectionCard title="Placement">

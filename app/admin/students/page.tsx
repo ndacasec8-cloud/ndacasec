@@ -8,7 +8,7 @@ import { Field, Input, Select } from "@/ui/field"
 import { FilterBar } from "@/ui/filter-bar"
 import { roleLabel, statusLabel } from "@/ui/labels"
 import { LinkedCell } from "@/ui/linked-cell"
-import { PageIntro } from "@/ui/page-intro"
+import { Button } from "@/ui/button"
 import { Pagination } from "@/ui/pagination"
 import { buildHref, pageParam, textParam, type SearchParams } from "@/ui/query"
 import { RoleShell } from "@/ui/role-shell"
@@ -59,17 +59,17 @@ export default async function AdminStudentsPage({ searchParams }: { searchParams
   })
 
   return (
-    <RoleShell title="Students and graduates">
+    <RoleShell
+      title="Students and graduates"
+      description="Student and graduate records, separate from staff accounts. Open a person to see the profile, documents, and account actions."
+      actions={
+        <>
+          <Button href="/admin/verification" variant="secondary">Verification</Button>
+          <Button href={csvHref} variant="secondary">Export records</Button>
+        </>
+      }
+    >
       <StudentAdminNav current={PATH} />
-      <PageIntro
-        action={
-          <a href={csvHref} className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--color-primary)] underline">
-            Download this list
-          </a>
-        }
-      >
-        Students and graduates, separate from staff accounts. Open a person to see their profile, documents, applications, and counselling or industrial training.
-      </PageIntro>
       <FilterBar path={PATH} filtered={filtered}>
         <Field id="query" label="Find a person">
           <Input id="query" name="query" type="search" placeholder="Name or email" defaultValue={filters.query} />
@@ -131,17 +131,23 @@ export default async function AdminStudentsPage({ searchParams }: { searchParams
           {filtered ? "Change or clear the filters to see more." : "People appear here after they sign up and a profile is started."}
         </EmptyState>
       ) : (
-        <Table headers={["Person", { label: "Department", className: WIDE }, "Status", { label: "Complete", className: WIDE }]}>
+        <Table headers={["Person", { label: "Department", className: WIDE }, "Status", { label: "Complete", className: WIDE }, "Actions"]}>
           {result.rows.map((row) => (
-            <tr key={row.accountId} className="border-t border-gray-200">
+            <tr key={row.accountId} className="border-t border-[var(--color-border)]">
               <LinkedCell
                 href={`/admin/students/${row.accountId}`}
                 title={row.fullName}
                 detail={`${roleLabel(row.role, school.roleLabels)} · ${row.email}${row.graduationYear ? ` · ${row.graduationYear}` : ""}`}
               />
-              <td className={`px-4 py-3 ${WIDE}`}>{row.department || "Not provided"}</td>
-              <td className="px-4 py-3"><StatusBadge status={row.status} /></td>
-              <td className={`px-4 py-3 ${WIDE}`}>{row.completeness}%</td>
+              <td className={`px-3 py-2 ${WIDE}`}>{row.department || "Not provided"}</td>
+              <td className="px-3 py-2"><StatusBadge status={row.status} /></td>
+              <td className={`px-3 py-2 ${WIDE}`}>{row.completeness}%</td>
+              <td className="px-3 py-2">
+                <div className="flex flex-wrap gap-2">
+                  <Button href={`/admin/students/${row.accountId}`} variant="secondary">View profile</Button>
+                  <Button href={`/admin/users/${row.accountId}`} variant="secondary">Edit record</Button>
+                </div>
+              </td>
             </tr>
           ))}
         </Table>
