@@ -2,7 +2,7 @@ import { hashPassword } from "better-auth/crypto"
 import { eq } from "drizzle-orm"
 import { DEFAULT_ROLE_PERMISSIONS, type Permission } from "@/server/auth/permissions"
 import { isRole, ROLES, type AccountStatus, type Role } from "@/server/auth/roles"
-import { getDb } from "@/server/db/client"
+import { getDb, type DbExecutor } from "@/server/db/client"
 import { accounts, authAccounts, rolePermissions, users } from "@/server/db/schema"
 import { writeAudit } from "@/server/services/audit"
 
@@ -108,35 +108,38 @@ export const replaceRolePermissions = async (input: {
   })
 }
 
-export const changeAccountRole = async (input: {
-  accountId: string
-  role: Role
-  actorAccountId: string
-  actorUserId: string
-}): Promise<PortalAccount> => {
-  const db = getDb()
-  const current = await getAccountById(input.accountId)
+export const changeAccountRole = async (
+  input: {
+    accountId: string
+    role: Role
+    reason?: string
+    actorAccountId: string
+    actorUserId: string
+  },
+  db: DbExecutor = getDb(),
+): Promise<PortalAccount> => {
+  const [current] = await db.select().from(accounts).where(eq(accounts.id, input.accountId))
   if (!current) {
     throw new Error("Account not found")
   }
-  await db
+  const [updated] = await db
     .update(accounts)
     .set({ role: input.role, updatedAt: new Date() })
     .where(eq(accounts.id, input.accountId))
-  await writeAudit({
-    actorAccountId: input.actorAccountId,
-    actorUserId: input.actorUserId,
-    action: "roles.change",
-    entityType: "account",
-    entityId: input.accountId,
-    previousValue: { role: current.role },
-    newValue: { role: input.role },
-  })
-  const updated = await getAccountById(input.accountId)
-  if (!updated) {
-    throw new Error("Account not found")
-  }
-  return updated
+    .returning()
+  await writeAudit(
+    {
+      actorAccountId: input.actorAccountId,
+      actorUserId: input.actorUserId,
+      action: "roles.change",
+      entityType: "account",
+      entityId: input.accountId,
+      previousValue: { role: current.role },
+      newValue: { role: input.role, ...(input.reason ? { reason: input.reason } : {}) },
+    },
+    db,
+  )
+  return toPortalAccount(updated)
 }
 
 export const createPortalUser = async (input: {

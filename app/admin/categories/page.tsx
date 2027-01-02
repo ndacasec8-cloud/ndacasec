@@ -16,7 +16,7 @@ export default async function AdminCategoriesPage() {
         initialCategories={categories.map((cat) => ({ id: cat.id, name: cat.name, slug: cat.slug }))}
         initialStatusLabels={
           statusLabels && typeof statusLabels === "object" && !Array.isArray(statusLabels)
-            ? (statusLabels as unknown as Record<string, string>)
+            ? (statusLabels as Record<string, string>)
             : {}
         }
       />

@@ -17,6 +17,8 @@ export const handleRouteError = (error: unknown) => {
     message === "Profile not found" ||
     message === "Opportunity not found" ||
     message === "Organisation not found" ||
+    message === "Invitation not found" ||
+    message === "Verification case not found" ||
     message === "Application not found" ||
     message === "Interview not found" ||
     message === "Booking not found" ||

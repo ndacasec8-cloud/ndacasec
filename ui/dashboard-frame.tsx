@@ -20,6 +20,8 @@ import {
   Users,
   X,
 } from "lucide-react"
+import type { BrandLogoImage } from "@/server/customiser/document"
+import { BrandLogo } from "@/ui/brand-logo"
 import { LogoutButton } from "@/ui/logout-button"
 import type { DashboardIcon, DashboardNavItem } from "@/ui/dashboard-nav"
 
@@ -45,6 +47,7 @@ const icons: Record<DashboardIcon, ReactNode> = {
 
 export const DashboardFrame = ({
   shortName,
+  logo,
   portalTitle,
   accountLabel,
   userName,
@@ -53,6 +56,7 @@ export const DashboardFrame = ({
   children,
 }: {
   shortName: string
+  logo: BrandLogoImage | null
   portalTitle: string
   accountLabel: string
   userName: string
@@ -80,9 +84,13 @@ export const DashboardFrame = ({
       >
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded bg-white/10">
-              <GraduationCap size={18} aria-hidden="true" />
-            </div>
+            {logo ? (
+              <BrandLogo logo={logo} className="h-10 max-w-16 flex-shrink-0 rounded" />
+            ) : (
+              <div className="flex h-8 w-8 items-center justify-center rounded bg-white/10">
+                <GraduationCap size={18} aria-hidden="true" />
+              </div>
+            )}
             <div>
               <p className="text-xs font-medium uppercase tracking-wide text-white/70">{shortName}</p>
               <p className="text-sm font-semibold">{portalTitle}</p>
@@ -96,7 +104,8 @@ export const DashboardFrame = ({
         <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Dashboard">
           <ul className="space-y-0.5">
             {nav.map((item) => {
-              const active = pathname === item.href
+              const isSection = item.href.split("/").length > 2
+              const active = pathname === item.href || (isSection && pathname.startsWith(`${item.href}/`))
               return (
                 <li key={`${item.href}-${item.label}`}>
                   <Link

@@ -11,14 +11,17 @@ export default async function AdminPrivacyPage() {
     searchDirectory({ viewer: session.account }).catch(() => []),
   ])
   return (
-    <RoleShell title="Privacy & Directory Moderation">
+    <RoleShell title="Privacy and directory">
       <AdminPrivacyManager
         initialPrivacy={privacy.map((row) => ({
           id: row.id,
           accountId: row.accountId,
+          fullName: row.fullName,
+          email: row.email,
           kind: row.kind,
           status: row.status,
           details: row.details,
+          outcome: row.outcome,
           createdAt: row.createdAt.toISOString(),
         }))}
         initialDirectory={directory.map((row) => ({

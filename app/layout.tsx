@@ -12,7 +12,7 @@ export const generateMetadata = async (): Promise<Metadata> => {
   return {
     title: `${school.shortName} · ${school.centreName}`,
     description: document.identity.tagline || `${school.centreName}, ${school.schoolName}`,
-    icons: { icon: document.identity.faviconSrc },
+    icons: document.identity.faviconSrc ? { icon: document.identity.faviconSrc } : undefined,
   }
 }
 

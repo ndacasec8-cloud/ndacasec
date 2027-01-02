@@ -59,7 +59,7 @@ export const AdminContentManager = ({
   const [evDesc, setEvDesc] = useState("")
   const [evDate, setEvDate] = useState("")
   const [evLocation, setEvLocation] = useState("")
-  const [evOrganiser, setEvOrganiser] = useState("Career Centre")
+  const [evOrganiser, setEvOrganiser] = useState("")
 
   // Resource form
   const [resTitle, setResTitle] = useState("")
@@ -80,6 +80,10 @@ export const AdminContentManager = ({
   const createEvent = async () => {
     setError("")
     setMessage("")
+    if (!evOrganiser.trim()) {
+      setError("Enter who is organising the event.")
+      return
+    }
     const response = await fetch("/api/events", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -88,7 +92,7 @@ export const AdminContentManager = ({
         description: evDesc,
         startsAt: evDate ? new Date(evDate).toISOString() : new Date(Date.now() + 7 * 86400000).toISOString(),
         location: evLocation,
-        organiser: evOrganiser,
+        organiser: evOrganiser.trim(),
         status: "published",
       }),
     })

@@ -4,7 +4,7 @@ import { cn } from "@/ui/cn"
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   href?: string
-  variant?: "primary" | "secondary" | "ghost"
+  variant?: "primary" | "secondary" | "ghost" | "danger"
   children: ReactNode
 }
 
@@ -13,6 +13,7 @@ const styles = {
     "bg-[var(--color-primary)] text-[var(--color-on-primary)] hover:opacity-95",
   secondary:
     "bg-[var(--color-card)] text-[var(--color-foreground)] border border-[var(--color-border)] hover:bg-[var(--color-muted)]",
+  danger: "bg-[var(--color-destructive)] text-white hover:opacity-95",
   ghost: "bg-transparent text-[var(--color-foreground)] hover:bg-[var(--color-muted)]",
 }
 

@@ -12,6 +12,7 @@ import {
   opportunityQuestions,
 } from "@/server/db/schema"
 import { writeAudit } from "@/server/services/audit"
+import { isApprovedOrganisation } from "@/server/services/employers"
 import { notifyAdministrators, notifyRecipient } from "@/server/services/notifications"
 import { checkEligibility } from "@/server/services/opportunities"
 import { getOwnProfile, isProfileComplete } from "@/server/services/profiles"
@@ -333,7 +334,7 @@ const canReadApplication = async (
   if (viewer.role === "casec_admin" || viewer.role === "system_admin") return true
   if (viewer.role !== "employer" || !viewer.organisationId) return false
   const listing = await loadListing(application.opportunityId)
-  return listing.organisationId === viewer.organisationId
+  return listing.organisationId === viewer.organisationId && isApprovedOrganisation(viewer.organisationId)
 }
 
 export const getApplicationForViewer = async (applicationId: string, viewer: PortalAccount) => {

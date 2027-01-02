@@ -2,7 +2,8 @@ import { eq } from "drizzle-orm"
 import { beforeEach, describe, expect, it } from "vitest"
 import { GET as getReports } from "@/app/api/reports/route"
 import { createPortalUser } from "@/server/services/accounts"
-import { listAuditLogs } from "@/server/services/audit"
+import { listAuditEntries } from "@/server/services/audit"
+import { schoolConfig } from "@/school/school.config"
 import { listAnnouncements, saveAnnouncement, saveEvent } from "@/server/services/content"
 import { getAdminDashboard } from "@/server/services/dashboard"
 import { reviewEmployer } from "@/server/services/employers"
@@ -184,6 +185,7 @@ describe("P9 operations", () => {
       actor: admin,
       requestId: request.id,
       decision: "fulfilled",
+      outcome: "Export prepared for the student",
     })
     expect(fulfilled.exportPayload).toBeTruthy()
   })
@@ -244,8 +246,8 @@ describe("P9 operations", () => {
     expect(report.total).toBeGreaterThan(0)
     const csv = await exportReportCsv(admin, "opportunities", { status: "approved" })
     expect(csv).toContain("Scenario role")
-    const audit = await listAuditLogs(20)
-    expect(audit.some((row) => row.action === "report.exported")).toBe(true)
+    const audit = await listAuditEntries({ permissions: [], roleLabels: schoolConfig.roleLabels })
+    expect(audit.rows.some((row) => row.action === "report.exported")).toBe(true)
     const after = await getAdminDashboard(admin)
     expect(after.pendingEmployers).toBe(0)
     expect(after.publishedOpportunities).toBeGreaterThan(0)

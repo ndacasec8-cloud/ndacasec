@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { getPublicNav } from "@/server/config/school"
+import { uploadedLogo } from "@/server/customiser/document"
 import { getLiveSchoolConfig, getPublishedDocument } from "@/server/services/overlay"
 import { PageBanner } from "@/ui/page-banner"
 import { PublicFooter } from "@/ui/public-footer"
@@ -31,8 +32,7 @@ export const PublicShell = async ({
         centreName={school.centreName}
         schoolName={school.schoolName}
         shortName={school.shortName}
-        logoSrc={school.logoSrc}
-        logoAlt={school.logoAlt}
+        logo={uploadedLogo(document.identity)}
         nav={nav}
       />
       <main id="main" className={fullWidth ? "flex-1" : "mx-auto w-full max-w-7xl flex-1 px-4 py-10"}>

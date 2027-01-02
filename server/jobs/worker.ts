@@ -1,6 +1,7 @@
 import { handleJob } from "@/server/jobs/handlers"
 import { nextWorkerDelay, workerErrorFields } from "@/server/jobs/backoff"
 import { claimDueJobs, completeJob, failJob } from "@/server/jobs/queue"
+import { enqueueDailyJobs } from "@/server/jobs/schedule"
 import { log } from "@/server/log"
 
 export const processDueJobs = async (limit = 10): Promise<number> => {
@@ -29,6 +30,7 @@ export const runWorkerLoop = async (intervalMs = 2000): Promise<never> => {
   let delayMs = intervalMs
   for (;;) {
     try {
+      await enqueueDailyJobs()
       await processDueJobs()
       delayMs = nextWorkerDelay({ failed: false, currentDelayMs: delayMs, baseDelayMs: intervalMs })
     } catch (error) {

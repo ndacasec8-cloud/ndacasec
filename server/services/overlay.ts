@@ -255,7 +255,7 @@ export const revertOverlay = async (actor: PortalAccount) => {
   requireWriter(actor)
   const db = getDb()
   const versions = await db.select().from(overlayVersions).orderBy(desc(overlayVersions.version)).limit(2)
-  const previous = versions[1] ?? versions[0]
+  const previous = versions[1]
   if (!previous) {
     return persistPublished(actor, defaultOverlayDocument(), "overlay.reverted")
   }

@@ -45,6 +45,11 @@ export const handleJob = async (jobType: string, payload: JobPayload): Promise<v
     await scanDeadlineAlerts()
     return
   }
+  if (jobType === "dispose_expired_records") {
+    const { disposeExpiredRecords } = await import("@/server/services/retention")
+    await disposeExpiredRecords()
+    return
+  }
   if (jobType !== "send_email") {
     throw new Error(`Unknown job type ${jobType}`)
   }

@@ -26,11 +26,17 @@ export const applySidebarLabels = (
   overlay: { href: string; label: string }[] = [],
 ): DashboardNavItem[] => {
   const remaining = overlay.map((item) => ({ ...item }))
-  return nav.map((item) => {
+  const labelled = nav.map((item) => {
     const index = remaining.findIndex((entry) => entry.href === item.href)
     if (index === -1) return item
     const [match] = remaining.splice(index, 1)
     return { ...item, label: match.label }
+  })
+  const defaults = new Map(nav.map((item) => [item.href, item.label]))
+  return labelled.map((item, index) => {
+    const clash = labelled.some((other, otherIndex) => otherIndex !== index && other.label === item.label)
+    const fallback = defaults.get(item.href)
+    return clash && fallback && fallback !== item.label ? { ...item, label: fallback } : item
   })
 }
 
@@ -98,7 +104,8 @@ export const dashboardNav = (role: Role): DashboardNavItem[] => {
     { href: "/counsellor/bookings", label: "Counselling", icon: "bookings" },
     { href: "/counsellor/cases", label: "Case notes & At-risk", icon: "users" },
     { href: "/counsellor/clinic", label: "CV clinic", icon: "clinic" },
-    { href: "/admin/users", label: "User Management", icon: "users" },
+    { href: "/admin/users", label: "Users", icon: "users" },
+    { href: "/admin/profiles", label: "Profiles", icon: "profile" },
     { href: "/admin/categories", label: "Categories & Labels", icon: "settings" },
     { href: "/admin/readiness", label: "Readiness & Outcomes", icon: "outcomes" },
     { href: "/admin/privacy", label: "Privacy & Directory", icon: "verify" },
