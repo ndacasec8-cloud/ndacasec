@@ -218,6 +218,30 @@ export const SettingsForm = ({ settings }: SettingsFormProps) => {
 
       <section className="rounded-xl border border-gray-200 bg-white p-5">
         <div className="mb-3 flex items-center gap-2">
+          <Layers size={18} className="text-[var(--color-primary)]" aria-hidden="true" />
+          <h2 className="text-base font-semibold text-gray-900">Document packs</h2>
+        </div>
+        <p className="mb-4 text-sm text-gray-700">List the document kinds a student or graduate must upload, separated by commas.</p>
+        <div className="grid gap-4 md:grid-cols-2">
+          {(["studentDocumentPack", "graduateDocumentPack"] as const).map((key) => (
+            <Field key={key} id={key} label={key === "studentDocumentPack" ? "Student documents" : "Graduate documents"}>
+              <Input
+                id={key}
+                defaultValue={Array.isArray(values[key]) ? (values[key] as string[]).join(", ") : ""}
+                onBlur={(event) =>
+                  void save(
+                    key,
+                    event.target.value.split(",").map((item) => item.trim()).filter(Boolean),
+                  )
+                }
+              />
+            </Field>
+          ))}
+        </div>
+      </section>
+
+      <section className="rounded-xl border border-gray-200 bg-white p-5">
+        <div className="mb-3 flex items-center gap-2">
           <Clock size={18} className="text-[var(--color-primary)]" aria-hidden="true" />
           <h2 className="text-base font-semibold text-gray-900">Sessions &amp; Data Retention</h2>
         </div>

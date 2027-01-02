@@ -13,6 +13,7 @@ import { formatDate } from "@/ui/format"
 import { BackLink } from "@/ui/page-intro"
 import { RecordHistory } from "@/ui/record-history"
 import { buildHref } from "@/ui/query"
+import { EmployerAdminNav } from "@/ui/admin-section-nav"
 import { RoleShell } from "@/ui/role-shell"
 import { SectionCard } from "@/ui/section-card"
 import { StatusBadge } from "@/ui/status-badge"
@@ -25,13 +26,13 @@ const decisionAction = (decision: EmployerDecision, id: string, name: string, cu
     const restoring = current !== "pending_review"
     return {
       ...shared,
-      label: restoring ? "Approve again" : "Approve",
+      label: restoring ? "Reactivate" : "Approve",
       icon: <CircleCheck size={18} aria-hidden="true" />,
       tone: "primary",
       title: `Approve ${name}?`,
       effect: "They can publish opportunities and see the people who apply. We tell them now.",
-      confirmLabel: "Approve",
-      done: `${name} is approved and has been told.`,
+      confirmLabel: restoring ? "Reactivate" : "Approve",
+      done: restoring ? `${name} is active again and has been told.` : `${name} is approved and has been told.`,
     }
   }
   if (decision === "rejected") {
@@ -86,7 +87,7 @@ export default async function AdminEmployerPage({ params }: { params: Promise<{ 
     }),
     getPublishedDocument(),
   ])
-  const { organisation, documents, missingDocuments, members, listings } = detail
+  const { organisation, documents, missingDocuments, members, listings, applications } = detail
   const { labels } = overlay.profile
   const website = websiteHref(organisation.website)
   const actions = employerDecisions(organisation.status).map((decision) =>
@@ -95,6 +96,7 @@ export default async function AdminEmployerPage({ params }: { params: Promise<{ 
 
   return (
     <RoleShell title={organisation.name}>
+      <EmployerAdminNav current="/admin/employers" />
       <BackLink href="/admin/employers">All employers</BackLink>
       <div className="space-y-6">
         <SectionCard title="Decision">
@@ -131,6 +133,7 @@ export default async function AdminEmployerPage({ params }: { params: Promise<{ 
                 },
                 { label: "Registered", value: formatDate(organisation.createdAt) },
                 { label: "Opportunities", value: String(listings) },
+                { label: "Applications received", value: String(applications) },
                 { label: "About", value: organisation.description },
               ]}
             />

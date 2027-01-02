@@ -11,8 +11,9 @@ import {
 import { writeAudit } from "@/server/services/audit"
 import { isProfileComplete } from "@/server/services/profiles"
 import type { PortalAccount } from "@/server/services/accounts"
+import { isCentreAdmin } from "@/server/auth/roles"
 
-const STAFF_READ_ROLES = new Set(["counsellor", "casec_admin"])
+const STAFF_READ_ROLES = new Set(["counsellor", "casec_admin", "system_admin"])
 
 const assertStaff = (actor: PortalAccount) => {
   if (!STAFF_READ_ROLES.has(actor.role)) {
@@ -138,7 +139,7 @@ export const setAtRiskFlag = async (input: {
   note?: string
   active?: boolean
 }) => {
-  if (input.actor.role !== "counsellor" && input.actor.role !== "casec_admin") {
+  if (input.actor.role !== "counsellor" && !isCentreAdmin(input.actor.role)) {
     throw new Error("At-risk flags are not available")
   }
   await assertSubject(input.subjectAccountId)
@@ -194,7 +195,7 @@ export const setAtRiskFlag = async (input: {
 }
 
 export const listAtRisk = async (actor: PortalAccount) => {
-  if (actor.role !== "counsellor" && actor.role !== "casec_admin") {
+  if (actor.role !== "counsellor" && !isCentreAdmin(actor.role)) {
     throw new Error("At-risk flags are not available")
   }
   const db = getDb()

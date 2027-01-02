@@ -18,6 +18,7 @@ import { checkEligibility } from "@/server/services/opportunities"
 import { getOwnProfile, isProfileComplete } from "@/server/services/profiles"
 import { getSetting } from "@/server/services/settings"
 import type { PortalAccount } from "@/server/services/accounts"
+import { isCentreAdmin } from "@/server/auth/roles"
 
 export const APPLICATION_STATUSES = [
   "submitted",
@@ -309,6 +310,22 @@ export const submitApplication = async (input: {
   return created
 }
 
+export const listApplicationsForAccount = async (actor: PortalAccount, accountId: string) => {
+  if (!isCentreAdmin(actor.role)) throw new Error("Application not found")
+  const db = getDb()
+  return db
+    .select({
+      id: applications.id,
+      status: applications.status,
+      submittedAt: applications.submittedAt,
+      title: opportunities.title,
+    })
+    .from(applications)
+    .innerJoin(opportunities, eq(opportunities.id, applications.opportunityId))
+    .where(eq(applications.applicantAccountId, accountId))
+    .orderBy(desc(applications.submittedAt))
+}
+
 export const listOwnApplications = async (account: PortalAccount) => {
   const db = getDb()
   return db
@@ -447,7 +464,7 @@ export const grantDeadlineException = async (input: {
   expiresAt: string
   reason: string
 }) => {
-  if (input.actor.role !== "casec_admin") {
+  if (!isCentreAdmin(input.actor.role)) {
     throw new Error("Only centre administrators can grant deadline exceptions")
   }
   const enabled = Boolean(await getSetting("deadlineExceptionEnabled"))

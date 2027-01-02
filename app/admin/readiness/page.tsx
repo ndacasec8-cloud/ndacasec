@@ -1,6 +1,7 @@
 import { BarChart3, CheckCircle2, GraduationCap, Users } from "lucide-react"
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { outcomeSummary, readinessRollup } from "@/server/services/alumni-campus"
+import { StudentAdminNav } from "@/ui/admin-section-nav"
 import { RoleShell } from "@/ui/role-shell"
 import { StatCard } from "@/ui/stat-card"
 import { Table } from "@/ui/table"
@@ -21,6 +22,7 @@ export default async function AdminReadinessPage() {
 
   return (
     <RoleShell title="Readiness & Graduate Outcomes">
+      <StudentAdminNav current="/admin/readiness" />
       <div className="space-y-8">
         <section className="space-y-4">
           <h2 className="text-lg font-semibold text-gray-900">Department readiness roll-up</h2>

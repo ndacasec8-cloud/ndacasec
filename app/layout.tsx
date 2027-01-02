@@ -37,8 +37,9 @@ export default async function RootLayout({
   children: React.ReactNode
 }>) {
   await connection()
+  const document = await getPublishedDocument()
   return (
-    <html lang="en">
+    <html lang="en" className={document.theme.darkMode ? "dark" : undefined}>
       <body className="antialiased">
         <ThemeStyle />
         {children}

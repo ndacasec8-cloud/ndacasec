@@ -23,7 +23,7 @@ import {
 import type { BrandLogoImage } from "@/server/customiser/document"
 import { BrandLogo, type LogoStyle } from "@/ui/brand-logo"
 import { LogoutButton } from "@/ui/logout-button"
-import type { DashboardIcon, DashboardNavItem } from "@/ui/dashboard-nav"
+import type { DashboardIcon, DashboardNavGroup, DashboardNavItem } from "@/ui/dashboard-nav"
 
 const icons: Record<DashboardIcon, ReactNode> = {
   dashboard: <LayoutDashboard size={18} aria-hidden="true" />,
@@ -54,6 +54,7 @@ export const DashboardFrame = ({
   userName,
   title,
   nav,
+  groups,
   children,
 }: {
   shortName: string
@@ -63,9 +64,11 @@ export const DashboardFrame = ({
   accountLabel: string
   userName: string
   title: string
-  nav: DashboardNavItem[]
+  nav?: DashboardNavItem[]
+  groups?: DashboardNavGroup[]
   children: ReactNode
 }) => {
+  const sections = groups ?? [{ heading: "", items: nav ?? [] }]
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
 
@@ -105,26 +108,36 @@ export const DashboardFrame = ({
         </div>
         <p className="border-b border-[color-mix(in_srgb,var(--color-sidebar-text)_18%,transparent)] px-5 py-3 text-xs text-[var(--color-sidebar-text)] opacity-80">{accountLabel}</p>
         <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Dashboard">
-          <ul className="space-y-0.5">
-            {nav.map((item) => {
-              const isSection = item.href.split("/").length > 2
-              const active = pathname === item.href || (isSection && pathname.startsWith(`${item.href}/`))
-              return (
-                <li key={`${item.href}-${item.label}`}>
-                  <Link
-                    href={item.href}
-                    onClick={() => setOpen(false)}
-                    className={`flex min-h-11 items-center gap-3 rounded px-3 text-sm ${
-                      active ? "bg-[color-mix(in_srgb,var(--color-sidebar-text)_18%,transparent)] font-medium text-[var(--color-sidebar-text)]" : "text-[var(--color-sidebar-text)] opacity-80 hover:bg-[color-mix(in_srgb,var(--color-sidebar-text)_12%,transparent)] hover:opacity-100"
-                    }`}
-                  >
-                    <span className="flex-shrink-0">{icons[item.icon]}</span>
-                    {item.label}
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
+          {sections.map((group) => (
+            <div key={group.heading || "menu"} className="mb-4">
+              {group.heading ? (
+                <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-sidebar-text)] opacity-70">
+                  {group.heading}
+                </p>
+              ) : null}
+              <ul className="space-y-0.5">
+                {group.items.map((item) => {
+                  const isSection = item.href.split("/").length > 2
+                  const active = pathname === item.href || (isSection && pathname.startsWith(`${item.href}/`))
+                  return (
+                    <li key={`${item.href}-${item.label}`}>
+                      <Link
+                        href={item.href}
+                        onClick={() => setOpen(false)}
+                        aria-current={active ? "page" : undefined}
+                        className={`flex min-h-11 items-center gap-3 rounded px-3 text-sm ${
+                          active ? "bg-[color-mix(in_srgb,var(--color-sidebar-text)_18%,transparent)] font-medium text-[var(--color-sidebar-text)]" : "text-[var(--color-sidebar-text)] opacity-80 hover:bg-[color-mix(in_srgb,var(--color-sidebar-text)_12%,transparent)] hover:opacity-100"
+                        }`}
+                      >
+                        <span className="flex-shrink-0">{icons[item.icon]}</span>
+                        {item.label}
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          ))}
         </nav>
         <div className="border-t border-[color-mix(in_srgb,var(--color-sidebar-text)_18%,transparent)] px-5 py-4">
           <Link href="/" className="text-sm text-[var(--color-sidebar-text)] opacity-80 hover:opacity-100">

@@ -6,7 +6,7 @@ import { importMigrationCsv, MIGRATION_TEMPLATES } from "@/server/services/migra
 export const GET = async (request: Request) => {
   try {
     await requirePermission("users.manage", request.headers)
-    await requireRole(["casec_admin"], request.headers)
+    await requireRole(["casec_admin", "system_admin"], request.headers)
     const kind = new URL(request.url).searchParams.get("kind") as keyof typeof MIGRATION_TEMPLATES
     if (!kind || !(kind in MIGRATION_TEMPLATES)) {
       return NextResponse.json({ templates: MIGRATION_TEMPLATES })
@@ -23,7 +23,7 @@ export const POST = async (request: Request) => {
   try {
     assertSameOrigin(request)
     const session = await requirePermission("users.manage", request.headers)
-    await requireRole(["casec_admin"], request.headers)
+    await requireRole(["casec_admin", "system_admin"], request.headers)
     const body = (await request.json()) as {
       kind?: keyof typeof MIGRATION_TEMPLATES
       csv?: string

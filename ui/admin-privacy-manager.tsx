@@ -79,9 +79,18 @@ export const AdminPrivacyManager = ({
     setMessage(decision === "fulfilled" ? "The request is marked done and the person has been told." : "The request was refused and the person has been told.")
   }
 
-  const downloadExport = (row: PrivacyRow) => {
-    const payload = exports[row.id]
-    if (!payload) return
+  const downloadExport = async (row: PrivacyRow) => {
+    let payload = exports[row.id]
+    if (!payload) {
+      const response = await fetch(`/api/privacy?requestId=${row.id}`)
+      const body = (await response.json()) as { error?: string; exportPayload?: unknown }
+      if (!response.ok || !body.exportPayload) {
+        setError(body.error ?? "The copy could not be downloaded again")
+        return
+      }
+      payload = body.exportPayload
+      setExports((current) => ({ ...current, [row.id]: payload }))
+    }
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" })
     const href = URL.createObjectURL(blob)
     const link = document.createElement("a")
@@ -162,8 +171,8 @@ export const AdminPrivacyManager = ({
                         </Button>
                       </div>
                     </div>
-                  ) : exports[row.id] ? (
-                    <Button type="button" variant="secondary" onClick={() => downloadExport(row)}>
+                  ) : row.kind === "export" && row.status === "fulfilled" ? (
+                    <Button type="button" variant="secondary" onClick={() => void downloadExport(row)}>
                       Download the copy
                     </Button>
                   ) : (

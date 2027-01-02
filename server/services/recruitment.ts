@@ -12,6 +12,7 @@ import { isApprovedOrganisation } from "@/server/services/employers"
 import { notifyRecipient } from "@/server/services/notifications"
 import { reviewOpportunity } from "@/server/services/opportunities"
 import type { PortalAccount } from "@/server/services/accounts"
+import { isCentreAdmin } from "@/server/auth/roles"
 import {
   APPLICATION_STATUSES,
   type ApplicationSnapshot,
@@ -512,7 +513,7 @@ export const recordCentreNote = async (input: {
   applicationId: string
   note: string
 }) => {
-  if (input.actor.role !== "casec_admin") {
+  if (!isCentreAdmin(input.actor.role)) {
     throw new Error("Only centre administrators can record a centre note")
   }
   if (!input.note.trim()) {
@@ -544,7 +545,7 @@ export const pauseListingForOversight = async (input: {
   opportunityId: string
   reason?: string
 }) => {
-  if (input.actor.role !== "casec_admin") {
+  if (!isCentreAdmin(input.actor.role)) {
     throw new Error("Only centre administrators can pause a listing")
   }
   await reviewOpportunity({

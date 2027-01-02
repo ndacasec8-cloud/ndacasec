@@ -6,6 +6,7 @@ import { getDb } from "@/server/db/client"
 import { withinDays } from "@/server/db/day-range"
 import {
   accounts,
+  applications,
   authAccounts,
   documents,
   employerProfiles,
@@ -241,7 +242,7 @@ export const getEmployerForReview = async (organisationId: string) => {
   if (!organisation) {
     throw new Error("Organisation not found")
   }
-  const [files, members, [{ listings }]] = await Promise.all([
+  const [files, members, [{ listings }], [{ applications: applicationCount }]] = await Promise.all([
     listOrganisationDocuments(organisation.id),
     db
       .select({ id: accounts.id, fullName: accounts.fullName, email: accounts.email, status: accounts.status })
@@ -252,6 +253,11 @@ export const getEmployerForReview = async (organisationId: string) => {
       .select({ listings: sql<number>`count(*)` })
       .from(opportunities)
       .where(eq(opportunities.organisationId, organisation.id)),
+    db
+      .select({ applications: sql<number>`count(*)` })
+      .from(applications)
+      .innerJoin(opportunities, eq(opportunities.id, applications.opportunityId))
+      .where(eq(opportunities.organisationId, organisation.id)),
   ])
   const kinds = new Set(files.map((file) => file.kind))
   return {
@@ -260,6 +266,7 @@ export const getEmployerForReview = async (organisationId: string) => {
     missingDocuments: REQUIRED_PACK.filter((kind) => !kinds.has(kind)),
     members,
     listings: Number(listings),
+    applications: Number(applicationCount),
   }
 }
 

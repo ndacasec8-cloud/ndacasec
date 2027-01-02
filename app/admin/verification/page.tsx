@@ -14,6 +14,7 @@ import { LinkedCell } from "@/ui/linked-cell"
 import { PageIntro } from "@/ui/page-intro"
 import { Pagination } from "@/ui/pagination"
 import { buildHref, pageParam, textParam, type SearchParams } from "@/ui/query"
+import { StudentAdminNav } from "@/ui/admin-section-nav"
 import { RoleShell } from "@/ui/role-shell"
 import { StatusBadge } from "@/ui/status-badge"
 import { Table } from "@/ui/table"
@@ -41,7 +42,17 @@ export default async function AdminVerificationPage({ searchParams }: { searchPa
 
   return (
     <RoleShell title="Verification">
-      <PageIntro>
+      <StudentAdminNav current="/admin/verification" />
+      <PageIntro
+        action={
+          <a
+            href={buildHref("/api/admin/verification", { ...filters, status: status === "all" ? undefined : status, format: "csv" })}
+            className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--color-primary)] underline"
+          >
+            Download this queue
+          </a>
+        }
+      >
         Students and graduates who were not found on the school list. Check who they are before they can use the full portal. Those waiting longest come first.
       </PageIntro>
       {required ? null : (

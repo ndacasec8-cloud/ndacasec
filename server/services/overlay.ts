@@ -10,7 +10,9 @@ import {
 import { readableText, resolveAutoColours } from "@/server/brand/derive"
 import { applyPublishedHeaderFallback } from "@/server/brand/tokens"
 import { contrastWarnings, parseOverlayDocument } from "@/server/customiser/validate"
+import { ROLES } from "@/server/auth/roles"
 import { getDb } from "@/server/db/client"
+import { reconcileSidebar } from "@/ui/dashboard-nav"
 import { overlayConfig, overlayVersions } from "@/server/db/schema"
 import { writeAudit } from "@/server/services/audit"
 import type { PortalAccount } from "@/server/services/accounts"
@@ -60,6 +62,13 @@ export const getPublishedVersion = async (): Promise<number> => {
   }
 }
 
+const withCurrentSidebar = (document: OverlayDocument): OverlayDocument => ({
+  ...document,
+  sidebar: Object.fromEntries(
+    ROLES.map((role) => [role, reconcileSidebar(role, document.sidebar[role])]),
+  ) as OverlayDocument["sidebar"],
+})
+
 export const getPublishedDocument = async (): Promise<OverlayDocument> => {
   try {
     const row = await readRow()
@@ -68,7 +77,9 @@ export const getPublishedDocument = async (): Promise<OverlayDocument> => {
     const raw = (row.payload ?? {}) as Record<string, unknown>
     const source = raw.identity ? raw : legacyPatchToDocument(raw)
     const merged = mergeOverlayDocument(defaults, source)
-    return parseOverlayDocument(withoutPlaceholderFavicon(applyPublishedHeaderFallback(merged, source)))
+    return withCurrentSidebar(
+      parseOverlayDocument(withoutPlaceholderFavicon(applyPublishedHeaderFallback(merged, source))),
+    )
   } catch {
     return defaultOverlayDocument()
   }
@@ -77,8 +88,10 @@ export const getPublishedDocument = async (): Promise<OverlayDocument> => {
 export const getDraftDocument = async (): Promise<OverlayDocument> => {
   const row = await readRow()
   if (row?.draft) {
-    return parseOverlayDocument(
-      withoutPlaceholderFavicon(applyPublishedHeaderFallback(mergeOverlayDocument(defaultOverlayDocument(), row.draft), row.draft)),
+    return withCurrentSidebar(
+      parseOverlayDocument(
+        withoutPlaceholderFavicon(applyPublishedHeaderFallback(mergeOverlayDocument(defaultOverlayDocument(), row.draft), row.draft)),
+      ),
     )
   }
   return getPublishedDocument()

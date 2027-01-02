@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm"
+import { and, desc, eq } from "drizzle-orm"
 import { getDb } from "@/server/db/client"
 import {
   accounts,
@@ -23,6 +23,7 @@ import { notifyRecipient } from "@/server/services/notifications"
 import { ensureProfile, getOwnProfile, isProfileComplete } from "@/server/services/profiles"
 import { getSetting } from "@/server/services/settings"
 import type { PortalAccount } from "@/server/services/accounts"
+import { isCentreAdmin } from "@/server/auth/roles"
 
 export const convertStudentToAlumni = async (input: {
   actor: PortalAccount
@@ -30,7 +31,7 @@ export const convertStudentToAlumni = async (input: {
   graduationYear: number
   conversion?: "admin" | "verification"
 }) => {
-  if (input.conversion !== "verification" && input.actor.role !== "casec_admin") {
+  if (input.conversion !== "verification" && !isCentreAdmin(input.actor.role)) {
     throw new Error("Account not found")
   }
   const current = await getAccountById(input.accountId)
@@ -132,7 +133,7 @@ export const searchDirectory = async (input: {
   graduationYear?: number
 }) => {
   await requireModule("alumni")
-  if (input.viewer.role !== "student" && input.viewer.role !== "alumni" && input.viewer.role !== "casec_admin") {
+  if (input.viewer.role !== "student" && input.viewer.role !== "alumni" && !isCentreAdmin(input.viewer.role)) {
     throw new Error("Directory not found")
   }
   const db = getDb()
@@ -176,6 +177,52 @@ export const searchDirectory = async (input: {
         contactEmail: row.allowContact ? row.email : null,
       }
     })
+}
+
+export const listMentoringReports = async (actor: PortalAccount) => {
+  await requireModule("alumni")
+  if (!isCentreAdmin(actor.role)) throw new Error("Mentoring report not found")
+  const db = getDb()
+  return db
+    .select({
+      id: mentoringReports.id,
+      reason: mentoringReports.reason,
+      status: mentoringReports.status,
+      createdAt: mentoringReports.createdAt,
+      reporterName: accounts.fullName,
+      reporterEmail: accounts.email,
+      directoryAccountId: mentoringReports.directoryAccountId,
+    })
+    .from(mentoringReports)
+    .innerJoin(accounts, eq(accounts.id, mentoringReports.reporterAccountId))
+    .orderBy(desc(mentoringReports.createdAt))
+}
+
+export const closeMentoringReport = async (input: {
+  actor: PortalAccount
+  reportId: string
+  outcome: string
+}) => {
+  await requireModule("alumni")
+  if (!isCentreAdmin(input.actor.role)) throw new Error("Mentoring report not found")
+  const outcome = input.outcome.trim()
+  if (outcome.length < 3) throw new Error("A reason is required")
+  const db = getDb()
+  const [report] = await db.select().from(mentoringReports).where(eq(mentoringReports.id, input.reportId))
+  if (!report || report.status !== "open") throw new Error("Mentoring report not found")
+  await db
+    .update(mentoringReports)
+    .set({ status: "closed", updatedAt: new Date() })
+    .where(eq(mentoringReports.id, report.id))
+  await writeAudit({
+    actorAccountId: input.actor.id,
+    actorUserId: input.actor.userId,
+    action: "mentoring.report_closed",
+    entityType: "mentoring_report",
+    entityId: report.id,
+    newValue: { outcome },
+  })
+  return { id: report.id, status: "closed" }
 }
 
 export const listMentoringRequests = async (account: PortalAccount) => {
@@ -326,7 +373,7 @@ export const moderateDirectory = async (input: {
   accountId: string
   hidden: boolean
 }) => {
-  if (input.actor.role !== "casec_admin") throw new Error("Directory not found")
+  if (!isCentreAdmin(input.actor.role)) throw new Error("Directory not found")
   const db = getDb()
   await db
     .update(directoryEntries)
@@ -430,7 +477,7 @@ export const submitOutcome = async (input: {
 
 export const outcomeSummary = async (actor: PortalAccount) => {
   await requireModule("outcomes")
-  if (actor.role !== "casec_admin") throw new Error("Outcome survey not found")
+  if (!isCentreAdmin(actor.role)) throw new Error("Outcome survey not found")
   const db = getDb()
   const rows = await db
     .select({
@@ -516,7 +563,7 @@ export const getOwnReadiness = async (account: PortalAccount) => {
 
 export const readinessRollup = async (actor: PortalAccount) => {
   await requireModule("readiness")
-  if (actor.role !== "casec_admin") throw new Error("Readiness score not found")
+  if (!isCentreAdmin(actor.role)) throw new Error("Readiness score not found")
   const db = getDb()
   const students = await db.select().from(accounts).where(eq(accounts.role, "student"))
   const byDepartment: Record<string, { total: number; count: number }> = {}

@@ -545,13 +545,16 @@ export const searchProfiles = async (input: {
   level?: string
   graduationYear?: number
   status?: string
+  verification?: string
+  role?: string
+  academicStatus?: string
   maxCompleteness?: number
   page?: number
   pageSize?: number
 }) => {
   const db = getDb()
   const page = Math.max(1, input.page ?? 1)
-  const pageSize = Math.min(50, Math.max(1, input.pageSize ?? 20))
+  const pageSize = Math.min(input.pageSize === 2000 ? 2000 : 50, Math.max(1, input.pageSize ?? 20))
   const studentRows = await db
     .select({
       accountId: studentProfiles.accountId,
@@ -562,6 +565,8 @@ export const searchProfiles = async (input: {
       email: accounts.email,
       status: accounts.status,
       role: accounts.role,
+      graduationYear: studentProfiles.graduationYear,
+      academicStatus: studentProfiles.academicStatus,
     })
     .from(studentProfiles)
     .innerJoin(accounts, eq(accounts.id, studentProfiles.accountId))
@@ -576,19 +581,23 @@ export const searchProfiles = async (input: {
       status: accounts.status,
       role: accounts.role,
       graduationYear: alumniProfiles.graduationYear,
+      academicStatus: sql<string | null>`'graduated'`,
     })
     .from(alumniProfiles)
     .innerJoin(accounts, eq(accounts.id, alumniProfiles.accountId))
 
-  const combined = [
-    ...studentRows.map((row) => ({ ...row, graduationYear: null as number | null })),
-    ...alumniRows,
-  ].filter((row) => {
+  const combined = [...studentRows, ...alumniRows].filter((row) => {
     if (row.status === "retired") return false
     if (input.department && row.department !== input.department) return false
     if (input.level && row.level !== input.level) return false
     if (input.graduationYear && row.graduationYear !== input.graduationYear) return false
     if (input.status && row.status !== input.status) return false
+    if (input.verification === "waiting" && row.status !== "pending_verification") return false
+    if (input.verification === "unverified" && row.status !== "unverified") return false
+    if (input.verification === "verified" && row.status !== "active") return false
+    if (input.verification === "rejected" && row.status !== "rejected") return false
+    if (input.role && row.role !== input.role) return false
+    if (input.academicStatus && row.academicStatus !== input.academicStatus) return false
     if (input.maxCompleteness != null && row.completeness > input.maxCompleteness) return false
     if (input.query) {
       const term = input.query.toLowerCase()
@@ -608,6 +617,22 @@ export const searchProfiles = async (input: {
     page,
     pageSize,
   }
+}
+
+const csvCell = (value: string | number | null) => {
+  const text = value == null ? "" : String(value)
+  return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
+}
+
+export const exportProfilesCsv = async (input: Parameters<typeof searchProfiles>[0]) => {
+  const result = await searchProfiles({ ...input, page: 1, pageSize: 2000 })
+  const header = ["Name", "Email", "Role", "Department", "Level", "Graduation year", "Status", "Complete"]
+  const lines = result.rows.map((row) =>
+    [row.fullName, row.email, row.role, row.department, row.level, row.graduationYear, row.status, `${row.completeness}%`]
+      .map(csvCell)
+      .join(","),
+  )
+  return [header.join(","), ...lines].join("\n")
 }
 
 export const isProfileComplete = async (account: PortalAccount): Promise<boolean> => {

@@ -159,7 +159,7 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
         <SectionCard title="Details">
           <FactList facts={facts} />
         </SectionCard>
-        {session.account.role === "casec_admin" && account.role === "student" && account.status === "active" && !detail.block ? (
+        {(session.account.role === "casec_admin" || session.account.role === "system_admin") && account.role === "student" && account.status === "active" && !detail.block ? (
           <SectionCard title="Graduation">
             <AlumniConvertForm accountId={account.id} name={account.fullName} />
           </SectionCard>

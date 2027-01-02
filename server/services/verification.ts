@@ -298,7 +298,7 @@ export const searchVerificationCases = async (input: {
 }) => {
   const db = getDb()
   const page = Math.max(1, input.page ?? 1)
-  const pageSize = Math.min(50, Math.max(1, input.pageSize ?? 20))
+  const pageSize = Math.min(input.pageSize === 2000 ? 2000 : 50, Math.max(1, input.pageSize ?? 20))
   const term = `%${input.query}%`
   const where = and(
     ne(accounts.status, "retired"),

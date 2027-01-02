@@ -1,6 +1,7 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { manageCategories } from "@/server/services/opportunities"
 import { getSetting } from "@/server/services/settings"
+import { AnnouncementAdminNav } from "@/ui/admin-section-nav"
 import { AdminCategoriesManager } from "@/ui/admin-categories-manager"
 import { RoleShell } from "@/ui/role-shell"
 
@@ -12,6 +13,7 @@ export default async function AdminCategoriesPage() {
   ])
   return (
     <RoleShell title="Categories & Status Labels">
+      <AnnouncementAdminNav current="/admin/categories" />
       <AdminCategoriesManager
         initialCategories={categories.map((cat) => ({ id: cat.id, name: cat.name, slug: cat.slug }))}
         initialStatusLabels={

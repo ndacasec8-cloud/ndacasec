@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { GET as getAdmin } from "@/app/api/admin/route"
+import { GET as getEmployers } from "@/app/api/admin/employers/route"
+import { GET as getMentoringReports } from "@/app/api/admin/mentoring/route"
 import { GET as getAudit } from "@/app/api/admin/audit/route"
 import { GET as getRoles, PATCH as patchRoles } from "@/app/api/admin/roles/route"
 import { GET as getSettings, PATCH as patchSettings } from "@/app/api/admin/settings/route"
@@ -99,6 +101,20 @@ describe("API permission matrix", () => {
       jsonRequest("http://localhost:3000/api/admin/roles?role=student", headers),
     )
     expect(response.status).toBe(role === "system_admin" ? 200 : 403)
+  })
+
+  it.each(ROLES)("enforces employers.manage for %s", async (role) => {
+    const headers = await signInHeaders(emails[role], PASSWORD)
+    const response = await getEmployers(jsonRequest("http://localhost:3000/api/admin/employers", headers))
+    const allowed = role === "casec_admin" || role === "system_admin"
+    expect(response.status).toBe(allowed ? 200 : 403)
+  })
+
+  it.each(ROLES)("enforces mentoring report access for %s", async (role) => {
+    const headers = await signInHeaders(emails[role], PASSWORD)
+    const response = await getMentoringReports(jsonRequest("http://localhost:3000/api/admin/mentoring", headers))
+    const allowed = role === "casec_admin" || role === "system_admin"
+    expect(response.status).toBe(allowed ? 200 : 403)
   })
 
   it.each(ROLES)("allows notification history for signed-in %s", async (role) => {

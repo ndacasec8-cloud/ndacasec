@@ -15,7 +15,7 @@ import {
   submitOpportunity,
 } from "@/server/services/opportunities"
 import { updateOverlay } from "@/server/services/overlay"
-import { fulfilPrivacyRequest, submitPrivacyRequest } from "@/server/services/privacy"
+import { downloadPrivacyExport, fulfilPrivacyRequest, submitPrivacyRequest } from "@/server/services/privacy"
 import { buildReport, exportReportCsv } from "@/server/services/reports"
 import { isModuleEnabled } from "@/server/services/configuration"
 import { getDb } from "@/server/db/client"
@@ -188,6 +188,9 @@ describe("P9 operations", () => {
       outcome: "Export prepared for the student",
     })
     expect(fulfilled.exportPayload).toBeTruthy()
+    const again = await downloadPrivacyExport(admin, request.id)
+    expect(again.exportPayload).toBeTruthy()
+    await expect(downloadPrivacyExport(student, request.id)).rejects.toThrow("Privacy request not found")
   })
 
   it("Document 02 scenario 7: dashboard, approve employer, review listing, export, audit", async () => {

@@ -36,7 +36,7 @@ describe("P5 permission matrix", () => {
     const response = await getAdminApplications(
       new Request("http://localhost:3000/api/admin/applications", { headers }),
     )
-    expect(response.status).toBe(role === "casec_admin" ? 200 : 403)
+    expect(response.status).toBe(role === "casec_admin" || role === "system_admin" ? 200 : 403)
   })
 
   it.each(ROLES)("employer application inbox for %s", async (role: Role) => {

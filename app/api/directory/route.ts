@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { requirePermission, requireSession } from "@/server/auth/session"
 import { assertSameOrigin, handleRouteError } from "@/server/http"
+import { isCentreAdmin } from "@/server/auth/roles"
 import {
   moderateDirectory,
   searchDirectory,
@@ -13,7 +14,7 @@ export const GET = async (request: Request) => {
     if (
       session.account.role !== "student" &&
       session.account.role !== "alumni" &&
-      session.account.role !== "casec_admin"
+      !isCentreAdmin(session.account.role)
     ) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
