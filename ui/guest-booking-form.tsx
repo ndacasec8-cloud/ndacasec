@@ -4,21 +4,16 @@ import { useState, type FormEvent } from "react"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { Field, Input, Select, Textarea } from "@/ui/field"
-import { formatDateTime } from "@/ui/format"
 
 const PURPOSES = [
-  "CV & cover letter review",
-  "Interview prep",
-  "Career path",
-  "Internship/job search",
+  "CV & Cover Letter Review",
+  "Interview Preparation",
+  "Career Path Guidance",
+  "Internship/Job Search Support",
   "Other",
 ]
 
-export const GuestBookingForm = ({
-  slots,
-}: {
-  slots: { id: string; startsAt: string; counsellorName: string; mode: string }[]
-}) => {
+export const GuestBookingForm = () => {
   const [error, setError] = useState("")
   const [message, setMessage] = useState("")
 
@@ -31,9 +26,10 @@ export const GuestBookingForm = ({
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        slotId: String(form.get("slotId") ?? ""),
         purpose: String(form.get("purpose") ?? ""),
-        details: `${String(form.get("preferred") ?? "")}\n${String(form.get("notes") ?? "")}`.trim(),
+        details: String(form.get("notes") ?? ""),
+        preferredDate: String(form.get("preferredDate") ?? ""),
+        preferredTime: String(form.get("preferredTime") ?? ""),
         guestName: String(form.get("name") ?? ""),
         guestEmail: String(form.get("email") ?? ""),
         website: String(form.get("website") ?? ""),
@@ -47,32 +43,26 @@ export const GuestBookingForm = ({
     setMessage("Your counselling request was received.")
   }
 
-  if (slots.length === 0) {
-    return <p className="type-help">No open slots. Check back or contact the centre.</p>
-  }
-
   return (
     <form className="mx-auto grid max-w-xl gap-3 text-left" onSubmit={(event) => void submit(event)}>
       {error ? <Alert tone="error">{error}</Alert> : null}
       {message ? <Alert tone="success">{message}</Alert> : null}
       <input className="hidden" name="website" tabIndex={-1} autoComplete="off" />
-      <Field id="guest-name" label="Name">
+      <Field id="guest-name" label="Full Name">
         <Input id="guest-name" name="name" required />
       </Field>
-      <Field id="guest-email" label="Email">
+      <Field id="guest-email" label="Email Address">
         <Input id="guest-email" name="email" type="email" required />
       </Field>
-      <Field id="guest-slot" label="Preferred date and time">
-        <Select id="guest-slot" name="slotId" required>
-          {slots.map((slot) => (
-            <option key={slot.id} value={slot.id}>
-              {formatDateTime(slot.startsAt)} · {slot.counsellorName} · {slot.mode === "online" ? "Online" : "In person"}
-            </option>
-          ))}
-        </Select>
+      <Field id="guest-preferred-date" label="Preferred Date">
+        <Input id="guest-preferred-date" name="preferredDate" type="date" required />
       </Field>
-      <Field id="guest-purpose" label="Purpose">
-        <Select id="guest-purpose" name="purpose" required>
+      <Field id="guest-preferred-time" label="Preferred Time">
+        <Input id="guest-preferred-time" name="preferredTime" type="time" required />
+      </Field>
+      <Field id="guest-purpose" label="Purpose of Session">
+        <Select id="guest-purpose" name="purpose" required defaultValue="">
+          <option value="">Select a purpose</option>
           {PURPOSES.map((purpose) => (
             <option key={purpose} value={purpose}>
               {purpose}
@@ -80,10 +70,10 @@ export const GuestBookingForm = ({
           ))}
         </Select>
       </Field>
-      <Field id="guest-notes" label="Notes">
+      <Field id="guest-notes" label="Additional Notes">
         <Textarea id="guest-notes" name="notes" />
       </Field>
-      <Button type="submit">Request a session</Button>
+      <Button type="submit">Submit Booking Request</Button>
     </form>
   )
 }

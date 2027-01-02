@@ -680,14 +680,19 @@ export const bookings = pgTable(
   "bookings",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    slotId: uuid("slot_id")
-      .notNull()
-      .references(() => availabilitySlots.id),
+    slotId: uuid("slot_id").references(() => availabilitySlots.id),
     requesterAccountId: uuid("requester_account_id").references(() => accounts.id),
     guestEmail: text("guest_email"),
     guestName: text("guest_name"),
     purpose: text("purpose").notNull(),
     details: text("details"),
+    preferredDate: date("preferred_date"),
+    preferredTime: text("preferred_time"),
+    providerAccountId: uuid("provider_account_id").references(() => accounts.id),
+    confirmedStartsAt: timestamp("confirmed_starts_at", { withTimezone: true }),
+    confirmedEndsAt: timestamp("confirmed_ends_at", { withTimezone: true }),
+    mode: text("mode").notNull().default("in_person"),
+    locationOrLink: text("location_or_link"),
     status: text("status").notNull(),
     meetingLink: text("meeting_link"),
     staffNote: text("staff_note"),
@@ -696,6 +701,8 @@ export const bookings = pgTable(
   (table) => [
     index("bookings_requester_idx").on(table.requesterAccountId, table.createdAt),
     index("bookings_guest_email_idx").on(table.guestEmail),
+    index("bookings_provider_idx").on(table.providerAccountId, table.createdAt),
+    index("bookings_status_created_idx").on(table.status, table.createdAt),
   ],
 )
 

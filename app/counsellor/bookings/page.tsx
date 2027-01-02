@@ -1,6 +1,10 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
-import { listOpenSlots, listStaffBookings, listStaffSlots } from "@/server/services/counselling"
-import { BookingActions, PublishSlotForm } from "@/ui/counselling-forms"
+import {
+  listBookableAccounts,
+  listCounsellorsForBooking,
+  listStaffBookings,
+} from "@/server/services/counselling"
+import { BookingActions, BookingRequestForm } from "@/ui/counselling-forms"
 import { formatDateTime } from "@/ui/format"
 import { academicSummary } from "@/ui/academic-summary"
 import { facultyDepartmentFields } from "@/ui/campus-filters"
@@ -11,6 +15,18 @@ import { RoleShell } from "@/ui/role-shell"
 import { Table } from "@/ui/table"
 
 const PATH = "/counsellor/bookings"
+
+const whenLabel = (booking: {
+  startsAt: Date | null
+  preferredDate: string | null
+  preferredTime: string | null
+}) => {
+  if (booking.startsAt) return formatDateTime(booking.startsAt)
+  if (booking.preferredDate || booking.preferredTime) {
+    return `Preferred: ${[booking.preferredDate, booking.preferredTime].filter(Boolean).join(" · ")}`
+  }
+  return "—"
+}
 
 export default async function CounsellorBookingsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const session = await requirePagePermission("booking.manage")
@@ -23,9 +39,8 @@ export default async function CounsellorBookingsPage({ searchParams }: { searchP
     level: textParam(params, "level"),
     graduationYear: textParam(params, "graduationYear"),
   }
-  const [school, slots, bookings, openSlots] = await Promise.all([
+  const [school, bookings, students, counsellors] = await Promise.all([
     getLiveSchoolConfig(),
-    listStaffSlots(session.account),
     listStaffBookings(session.account, {
       query: filters.query,
       status: filters.status,
@@ -34,23 +49,20 @@ export default async function CounsellorBookingsPage({ searchParams }: { searchP
       level: filters.level,
       graduationYear: filters.graduationYear ? Number(filters.graduationYear) : undefined,
     }),
-    listOpenSlots(),
+    listBookableAccounts(session.account),
+    listCounsellorsForBooking(session.account),
   ])
   return (
     <RoleShell
-      title="Counselling calendar"
-      description="Approve, decline, or update counselling bookings."
+      title="Booking Requests"
+      description="Review counselling requests, claim unassigned ones, and confirm the final time."
     >
-      <PublishSlotForm />
-      <Table headers={["Slot", "Status"]}>
-        {slots.map((slot) => (
-          <tr key={slot.id} className="border-t border-[var(--color-border)]">
-            <td className="px-3 py-3">{formatDateTime(slot.startsAt)}</td>
-            <td className="px-3 py-3">{slot.status}</td>
-          </tr>
-        ))}
-      </Table>
-      <h2 className="mt-8 text-2xl font-semibold">Bookings</h2>
+      <BookingRequestForm
+        mode="staff"
+        students={students}
+        counsellors={counsellors}
+      />
+      <h2 className="mt-2 text-2xl font-semibold">Request queue</h2>
       <FilterToolbar
         path={PATH}
         searchPlaceholder="Search bookings..."
@@ -77,7 +89,7 @@ export default async function CounsellorBookingsPage({ searchParams }: { searchP
           { key: "graduationYear", label: "Graduation year", type: "text", emptyLabel: "Any", placeholder: "YYYY" },
         ]}
       />
-      <Table headers={["Person", "Purpose", "Status", "Starts", "Meeting", "Actions"]}>
+      <Table headers={["Person", "Purpose", "Status", "When", "Meeting", "Actions"]}>
         {bookings.length === 0 ? (
           <tr>
             <td colSpan={6} className="px-3 py-6 text-center type-help">
@@ -97,16 +109,15 @@ export default async function CounsellorBookingsPage({ searchParams }: { searchP
                 {booking.staffNote ? <p className="type-help">Note: {booking.staffNote}</p> : null}
               </td>
               <td className="px-3 py-3">{booking.status}</td>
-              <td className="px-3 py-3">{formatDateTime(booking.startsAt)}</td>
+              <td className="px-3 py-3">{whenLabel(booking)}</td>
               <td className="px-3 py-3 text-sm">{booking.meetingLink ?? "—"}</td>
               <td className="px-3 py-3">
                 <BookingActions
                   bookingId={booking.id}
                   status={booking.status}
-                  openSlots={openSlots.map((slot) => ({
-                    id: slot.id,
-                    label: formatDateTime(slot.startsAt),
-                  }))}
+                  preferredDate={booking.preferredDate}
+                  preferredTime={booking.preferredTime}
+                  assigned={Boolean(booking.providerAccountId)}
                 />
               </td>
             </tr>

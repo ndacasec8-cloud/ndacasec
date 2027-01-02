@@ -34,7 +34,7 @@ export default async function CounsellorHomePage() {
           }))}
         />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <StatCard label="Pending bookings" value={pending} icon={<CalendarCheck size={20} aria-hidden="true" />} />
+          <StatCard label="Pending bookings" value={pending} href="/counsellor/bookings?status=pending" icon={<CalendarCheck size={20} aria-hidden="true" />} />
           <StatCard label="Clinic queue" value={clinic} icon={<FileText size={20} aria-hidden="true" />} />
         </div>
         <SectionCard title="Booking requests" href="/counsellor/bookings">
@@ -42,7 +42,7 @@ export default async function CounsellorHomePage() {
             <>
               <p className="type-help py-6 text-center">No booking requests</p>
               <div className="flex justify-center">
-                <Button href="/counsellor/bookings">Publish a slot</Button>
+                <Button href="/counsellor/bookings">Open request queue</Button>
               </div>
             </>
           ) : (

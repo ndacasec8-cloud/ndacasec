@@ -4,7 +4,6 @@ import { BookOpen, CheckCircle, Monitor, Users } from "lucide-react"
 import { getLiveHomeContent } from "@/server/config/school"
 import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { listAnnouncements, listPublicEvents } from "@/server/services/content"
-import { listOpenSlots } from "@/server/services/counselling"
 import { listPublicOpportunities } from "@/server/services/opportunities"
 import { getSetting } from "@/server/services/settings"
 import { AnnouncementsPanel } from "@/ui/announcements-panel"
@@ -27,8 +26,6 @@ export default async function HomePage() {
     listAnnouncements("public").catch(() => []),
     getSetting("guestCounsellingEnabled").catch(() => false),
   ])
-  const guestSlots = guestEnabled ? await listOpenSlots().catch(() => []) : []
-
   return (
     <PublicShell wide>
       {sections.includes("hero") ? (
@@ -232,14 +229,7 @@ export default async function HomePage() {
           <p className="mt-4 text-lg text-[var(--color-muted-foreground)]">{home.bookingBody}</p>
           {guestEnabled ? (
             <div className="mt-8">
-              <GuestBookingForm
-                slots={guestSlots.map((slot) => ({
-                  id: slot.id,
-                  startsAt: slot.startsAt.toISOString(),
-                  counsellorName: slot.counsellorName,
-                  mode: slot.mode,
-                }))}
-              />
+              <GuestBookingForm />
             </div>
           ) : (
             <Link href="/login" className="mt-8 inline-flex min-h-11 items-center rounded-lg bg-[var(--color-primary)] px-8 font-bold text-white">

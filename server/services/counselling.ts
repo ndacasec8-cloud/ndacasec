@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, ilike, inArray, or, sql } from "drizzle-orm"
+import { and, asc, desc, eq, gt, ilike, inArray, or, sql } from "drizzle-orm"
 import { getDb, getSql } from "@/server/db/client"
 import { accounts, availabilitySlots, bookings, notificationJobs, rateLimits } from "@/server/db/schema"
 import { enqueueJob } from "@/server/jobs/queue"
@@ -241,47 +241,77 @@ export const listBookingsForAccount = async (actor: PortalAccount, accountId: st
   await requireModule("counselling")
   if (!isCentreAdmin(actor.role)) throw new Error("Booking not found")
   const db = getDb()
-  return db
+  const rows = await db
     .select({
       id: bookings.id,
       status: bookings.status,
       purpose: bookings.purpose,
-      startsAt: availabilitySlots.startsAt,
+      confirmedStartsAt: bookings.confirmedStartsAt,
+      slotStartsAt: availabilitySlots.startsAt,
     })
     .from(bookings)
-    .innerJoin(availabilitySlots, eq(availabilitySlots.id, bookings.slotId))
+    .leftJoin(availabilitySlots, eq(availabilitySlots.id, bookings.slotId))
     .where(eq(bookings.requesterAccountId, accountId))
-    .orderBy(asc(availabilitySlots.startsAt))
+    .orderBy(desc(bookings.createdAt))
+  return rows.map((row) => ({
+    id: row.id,
+    status: row.status,
+    purpose: row.purpose,
+    startsAt: row.confirmedStartsAt ?? row.slotStartsAt ?? null,
+  }))
 }
 
 export const listOwnBookings = async (account: PortalAccount) => {
   await requireModule("counselling")
   const db = getDb()
-  return db
+  const provider = accounts
+  const rows = await db
     .select({
       id: bookings.id,
       status: bookings.status,
       purpose: bookings.purpose,
       details: bookings.details,
       meetingLink: bookings.meetingLink,
-      startsAt: availabilitySlots.startsAt,
-      endsAt: availabilitySlots.endsAt,
+      preferredDate: bookings.preferredDate,
+      preferredTime: bookings.preferredTime,
+      confirmedStartsAt: bookings.confirmedStartsAt,
+      confirmedEndsAt: bookings.confirmedEndsAt,
+      mode: bookings.mode,
+      locationOrLink: bookings.locationOrLink,
+      staffNote: bookings.staffNote,
       slotId: bookings.slotId,
+      slotStartsAt: availabilitySlots.startsAt,
+      slotEndsAt: availabilitySlots.endsAt,
+      providerName: provider.fullName,
     })
     .from(bookings)
-    .innerJoin(availabilitySlots, eq(availabilitySlots.id, bookings.slotId))
+    .leftJoin(availabilitySlots, eq(availabilitySlots.id, bookings.slotId))
+    .leftJoin(provider, eq(provider.id, bookings.providerAccountId))
     .where(eq(bookings.requesterAccountId, account.id))
-    .orderBy(asc(availabilitySlots.startsAt))
+    .orderBy(desc(bookings.createdAt))
+  return rows.map((row) => ({
+    ...row,
+    startsAt: row.confirmedStartsAt ?? row.slotStartsAt ?? null,
+    endsAt: row.confirmedEndsAt ?? row.slotEndsAt ?? null,
+  }))
 }
 
 export const listStaffBookings = async (
   actor: PortalAccount,
-  input: { query?: string; status?: string; faculty?: string; department?: string; level?: string; graduationYear?: number } = {},
+  input: {
+    query?: string
+    status?: string
+    faculty?: string
+    department?: string
+    level?: string
+    graduationYear?: number
+  } = {},
 ) => {
   await requireModule("counselling")
   assertStaff(actor)
   const db = getDb()
   const term = input.query?.trim() ? `%${input.query.trim()}%` : null
+  const requester = accounts
   const rows = await db
     .select({
       id: bookings.id,
@@ -291,33 +321,51 @@ export const listStaffBookings = async (
       meetingLink: bookings.meetingLink,
       staffNote: bookings.staffNote,
       guestEmail: bookings.guestEmail,
-      startsAt: availabilitySlots.startsAt,
+      guestName: bookings.guestName,
+      preferredDate: bookings.preferredDate,
+      preferredTime: bookings.preferredTime,
+      confirmedStartsAt: bookings.confirmedStartsAt,
+      confirmedEndsAt: bookings.confirmedEndsAt,
+      mode: bookings.mode,
+      locationOrLink: bookings.locationOrLink,
+      providerAccountId: bookings.providerAccountId,
       slotId: bookings.slotId,
+      slotStartsAt: availabilitySlots.startsAt,
       requesterAccountId: bookings.requesterAccountId,
-      requesterName: accounts.fullName,
+      requesterName: requester.fullName,
+      requesterEmail: requester.email,
+      createdAt: bookings.createdAt,
     })
     .from(bookings)
-    .innerJoin(availabilitySlots, eq(availabilitySlots.id, bookings.slotId))
-    .leftJoin(accounts, eq(accounts.id, bookings.requesterAccountId))
+    .leftJoin(availabilitySlots, eq(availabilitySlots.id, bookings.slotId))
+    .leftJoin(requester, eq(requester.id, bookings.requesterAccountId))
     .where(
       and(
-        isCentreAdmin(actor.role) ? undefined : eq(availabilitySlots.providerAccountId, actor.id),
+        isCentreAdmin(actor.role)
+          ? undefined
+          : or(eq(bookings.providerAccountId, actor.id), sql`${bookings.providerAccountId} IS NULL`),
         input.status ? eq(bookings.status, input.status) : undefined,
         term
           ? or(
               ilike(bookings.purpose, term),
               ilike(bookings.details, term),
               ilike(bookings.guestEmail, term),
-              ilike(accounts.fullName, term),
-              ilike(accounts.email, term),
+              ilike(requester.fullName, term),
+              ilike(requester.email, term),
             )
           : undefined,
       ),
     )
-    .orderBy(asc(availabilitySlots.startsAt))
-  const academics = await loadAcademicRecords(rows.map((row) => row.requesterAccountId).filter((id): id is string => Boolean(id)))
+    .orderBy(desc(bookings.createdAt))
+  const academics = await loadAcademicRecords(
+    rows.map((row) => row.requesterAccountId).filter((id): id is string => Boolean(id)),
+  )
   return rows
-    .map((row) => ({ ...row, ...academicOf(academics, row.requesterAccountId) }))
+    .map((row) => ({
+      ...row,
+      startsAt: row.confirmedStartsAt ?? row.slotStartsAt ?? null,
+      ...academicOf(academics, row.requesterAccountId),
+    }))
     .filter((row) => {
       if (input.faculty && row.faculty !== input.faculty) return false
       if (input.department && row.department !== input.department) return false
@@ -331,12 +379,10 @@ const loadBooking = async (bookingId: string) => {
   const db = getDb()
   const [booking] = await db.select().from(bookings).where(eq(bookings.id, bookingId))
   if (!booking) throw new Error("Booking not found")
-  const [slot] = await db
-    .select()
-    .from(availabilitySlots)
-    .where(eq(availabilitySlots.id, booking.slotId))
-  if (!slot) throw new Error("Booking not found")
-  return { booking, slot }
+  const [slot] = booking.slotId
+    ? await db.select().from(availabilitySlots).where(eq(availabilitySlots.id, booking.slotId))
+    : []
+  return { booking, slot: slot ?? null }
 }
 
 const notifyRequester = async (
@@ -364,25 +410,47 @@ const notifyRequester = async (
   })
 }
 
+const canManageBooking = (actor: PortalAccount, booking: typeof bookings.$inferSelect, slotProviderId?: string | null) => {
+  if (isCentreAdmin(actor.role)) return true
+  if (booking.providerAccountId === actor.id) return true
+  if (!booking.providerAccountId && slotProviderId === actor.id) return true
+  if (!booking.providerAccountId && actor.role === "counsellor") return true
+  return false
+}
+
 export const reviewBooking = async (input: {
   actor: PortalAccount
   bookingId: string
   decision: "approved" | "rejected" | "completed"
   meetingLink?: string
   staffNote?: string
+  confirmedStartsAt?: string
+  confirmedEndsAt?: string
+  mode?: "in_person" | "online"
+  locationOrLink?: string
 }) => {
   await requireModule("counselling")
   assertStaff(input.actor)
   const { booking, slot } = await loadBooking(input.bookingId)
-  if (slot.providerAccountId !== input.actor.id && !isCentreAdmin(input.actor.role)) {
+  if (!canManageBooking(input.actor, booking, slot?.providerAccountId)) {
     throw new Error("Booking not found")
   }
   if (input.decision === "approved" && booking.status !== "pending" && booking.status !== "rescheduled") {
     throw new Error("This booking cannot be approved")
   }
+  const confirmedStartsAt = input.confirmedStartsAt
+    ? new Date(input.confirmedStartsAt)
+    : booking.confirmedStartsAt ?? slot?.startsAt ?? null
+  const confirmedEndsAt = input.confirmedEndsAt
+    ? new Date(input.confirmedEndsAt)
+    : booking.confirmedEndsAt ?? slot?.endsAt ?? null
   if (input.decision === "approved") {
-    const link = input.meetingLink?.trim() ?? ""
-    if (!/^https?:\/\//.test(link)) throw new Error("A meeting link is required")
+    if (!confirmedStartsAt || Number.isNaN(confirmedStartsAt.getTime())) {
+      throw new Error("Confirm a date and time before approving")
+    }
+    if (confirmedEndsAt && confirmedEndsAt <= confirmedStartsAt) {
+      throw new Error("End time must be after the start time")
+    }
   }
   if (input.decision === "rejected" && booking.status !== "pending") {
     throw new Error("This booking cannot be rejected")
@@ -399,12 +467,20 @@ export const reviewBooking = async (input: {
     .update(bookings)
     .set({
       status: input.decision,
-      meetingLink: input.decision === "approved" ? input.meetingLink?.trim() : (input.meetingLink ?? booking.meetingLink),
+      meetingLink:
+        input.decision === "approved"
+          ? input.meetingLink?.trim() || booking.meetingLink
+          : (input.meetingLink ?? booking.meetingLink),
       staffNote: input.staffNote ?? booking.staffNote,
+      providerAccountId: booking.providerAccountId ?? input.actor.id,
+      confirmedStartsAt: input.decision === "approved" ? confirmedStartsAt : booking.confirmedStartsAt,
+      confirmedEndsAt: input.decision === "approved" ? confirmedEndsAt : booking.confirmedEndsAt,
+      mode: input.mode === "online" || input.mode === "in_person" ? input.mode : booking.mode,
+      locationOrLink: input.locationOrLink?.trim() || booking.locationOrLink,
       updatedAt: new Date(),
     })
     .where(eq(bookings.id, booking.id))
-  if (input.decision === "rejected") {
+  if (input.decision === "rejected" && slot) {
     await db
       .update(availabilitySlots)
       .set({ status: "open", updatedAt: new Date() })
@@ -433,13 +509,13 @@ export const reviewBooking = async (input: {
         ? "Your counselling booking was rejected."
         : "Your counselling booking was marked completed.",
   )
-  if (input.decision === "approved" && booking.requesterAccountId) {
+  if (input.decision === "approved" && booking.requesterAccountId && confirmedStartsAt) {
     const [account] = await db
       .select()
       .from(accounts)
       .where(eq(accounts.id, booking.requesterAccountId))
     if (account) {
-      await scheduleReminder(booking.id, slot.startsAt, {
+      await scheduleReminder(booking.id, confirmedStartsAt, {
         id: account.id,
         userId: account.userId,
         role: account.role as PortalAccount["role"],
@@ -462,40 +538,65 @@ export const reviewBooking = async (input: {
 export const rescheduleBooking = async (input: {
   actor: PortalAccount
   bookingId: string
-  newSlotId: string
+  preferredDate?: string
+  preferredTime?: string
+  confirmedStartsAt?: string
+  confirmedEndsAt?: string
+  staffNote?: string
+  newSlotId?: string
 }) => {
   await requireModule("counselling")
   const { booking, slot } = await loadBooking(input.bookingId)
   const isOwner = booking.requesterAccountId === input.actor.id
   const isStaff = input.actor.role === "counsellor" || isCentreAdmin(input.actor.role)
   if (!isOwner && !isStaff) throw new Error("Booking not found")
-  if (isOwner) {
+  const startsAt = booking.confirmedStartsAt ?? slot?.startsAt ?? null
+  if (isOwner && startsAt) {
     const noticeHours = Number(await getSetting("counsellingNoticeHours"))
-    if (slot.startsAt.getTime() - Date.now() < noticeHours * 60 * 60 * 1000) {
+    if (startsAt.getTime() - Date.now() < noticeHours * 60 * 60 * 1000) {
       throw new Error("The notice period for reschedule has passed")
     }
   }
-  const sqlClient = getSql()
-  await sqlClient.begin(async (tx) => {
-    const locked = await tx`
-      SELECT id, status FROM availability_slots WHERE id = ${input.newSlotId} FOR UPDATE
-    `
-    const next = locked[0] as { id: string; status: string } | undefined
-    if (!next || next.status !== "open") {
-      throw new Error("This slot is already booked")
-    }
-    await tx`
-      UPDATE availability_slots SET status = 'open', updated_at = now() WHERE id = ${slot.id}
-    `
-    await tx`
-      UPDATE availability_slots SET status = 'booked', updated_at = now() WHERE id = ${input.newSlotId}
-    `
-    await tx`
-      UPDATE bookings
-      SET slot_id = ${input.newSlotId}, status = 'rescheduled', updated_at = now()
-      WHERE id = ${booking.id}
-    `
-  })
+  if (input.newSlotId && slot) {
+    const newSlotId = input.newSlotId
+    const sqlClient = getSql()
+    await sqlClient.begin(async (tx) => {
+      const locked = await tx`
+        SELECT id, status FROM availability_slots WHERE id = ${newSlotId} FOR UPDATE
+      `
+      const next = locked[0] as { id: string; status: string } | undefined
+      if (!next || next.status !== "open") {
+        throw new Error("This slot is already booked")
+      }
+      await tx`
+        UPDATE availability_slots SET status = 'open', updated_at = now() WHERE id = ${slot.id}
+      `
+      await tx`
+        UPDATE availability_slots SET status = 'booked', updated_at = now() WHERE id = ${newSlotId}
+      `
+      await tx`
+        UPDATE bookings
+        SET slot_id = ${newSlotId}, status = 'rescheduled', updated_at = now()
+        WHERE id = ${booking.id}
+      `
+    })
+  } else {
+    const db = getDb()
+    const confirmedStartsAt = input.confirmedStartsAt ? new Date(input.confirmedStartsAt) : null
+    const confirmedEndsAt = input.confirmedEndsAt ? new Date(input.confirmedEndsAt) : null
+    await db
+      .update(bookings)
+      .set({
+        preferredDate: input.preferredDate || booking.preferredDate,
+        preferredTime: input.preferredTime?.trim() || booking.preferredTime,
+        confirmedStartsAt: isStaff && confirmedStartsAt ? confirmedStartsAt : null,
+        confirmedEndsAt: isStaff && confirmedEndsAt ? confirmedEndsAt : null,
+        staffNote: input.staffNote?.trim() || booking.staffNote,
+        status: "pending",
+        updatedAt: new Date(),
+      })
+      .where(eq(bookings.id, booking.id))
+  }
   await writeAudit({
     actorAccountId: input.actor.id,
     actorUserId: input.actor.userId,
@@ -507,7 +608,9 @@ export const rescheduleBooking = async (input: {
     booking,
     "counselling.rescheduled",
     "Counselling booking rescheduled",
-    "Your counselling booking was rescheduled.",
+    isStaff
+      ? "A counsellor proposed a new time for your counselling session."
+      : "Your counselling reschedule request was received.",
   )
   return { ok: true }
 }
@@ -521,9 +624,10 @@ export const cancelBooking = async (actor: PortalAccount, bookingId: string) => 
   if (!ACTIVE_BOOKING.includes(booking.status as (typeof ACTIVE_BOOKING)[number])) {
     throw new Error("This booking cannot be cancelled")
   }
-  if (isOwner) {
+  const startsAt = booking.confirmedStartsAt ?? slot?.startsAt ?? null
+  if (isOwner && startsAt) {
     const noticeHours = Number(await getSetting("counsellingNoticeHours"))
-    if (slot.startsAt.getTime() - Date.now() < noticeHours * 60 * 60 * 1000) {
+    if (startsAt.getTime() - Date.now() < noticeHours * 60 * 60 * 1000) {
       throw new Error("The notice period for cancellation has passed")
     }
   }
@@ -532,10 +636,12 @@ export const cancelBooking = async (actor: PortalAccount, bookingId: string) => 
     .update(bookings)
     .set({ status: "cancelled", updatedAt: new Date() })
     .where(eq(bookings.id, booking.id))
-  await db
-    .update(availabilitySlots)
-    .set({ status: "open", updatedAt: new Date() })
-    .where(eq(availabilitySlots.id, slot.id))
+  if (slot) {
+    await db
+      .update(availabilitySlots)
+      .set({ status: "open", updatedAt: new Date() })
+      .where(eq(availabilitySlots.id, slot.id))
+  }
   await cancelReminderJobsForBooking(booking.id)
   await writeAudit({
     actorAccountId: actor.id,
@@ -583,11 +689,14 @@ export const deliverCounsellingReminder = async (input: {
   if (booking.status !== "approved" && booking.status !== "rescheduled") {
     return { sent: false, reason: `booking_${booking.status}` as const }
   }
-  const [slot] = await db.select().from(availabilitySlots).where(eq(availabilitySlots.id, booking.slotId))
-  if (!slot) {
+  const [slot] = booking.slotId
+    ? await db.select().from(availabilitySlots).where(eq(availabilitySlots.id, booking.slotId))
+    : []
+  const startsAt = booking.confirmedStartsAt ?? slot?.startsAt
+  if (!startsAt) {
     return { sent: false, reason: "booking_missing" as const }
   }
-  if (slot.startsAt.getTime() <= Date.now()) return { sent: false, reason: "slot_passed" as const }
+  if (startsAt.getTime() <= Date.now()) return { sent: false, reason: "slot_passed" as const }
   const [account] = await db.select().from(accounts).where(eq(accounts.id, input.accountId))
   if (!account || account.status === "retired" || account.status === "deactivated" || account.status === "suspended") {
     return { sent: false, reason: "account_unavailable" as const }
@@ -638,4 +747,198 @@ export const listActiveBookingsForSlot = async (slotId: string) => {
     .select()
     .from(bookings)
     .where(and(eq(bookings.slotId, slotId), inArray(bookings.status, [...ACTIVE_BOOKING])))
+}
+
+export const COUNSELLING_PURPOSES = [
+  "CV & Cover Letter Review",
+  "Interview Preparation",
+  "Career Path Guidance",
+  "Internship/Job Search Support",
+  "Other",
+] as const
+
+const enforceGuestBookingRateLimit = async (email: string) => {
+  const db = getDb()
+  const key = `guest-booking:${email}`
+  const now = Date.now()
+  const [row] = await db.select().from(rateLimits).where(eq(rateLimits.key, key))
+  if (row && now - row.lastRequest < 60 * 60 * 1000 && row.count >= 5) {
+    throw new Error("Too many guest booking requests are not allowed right now.")
+  }
+  if (!row || now - row.lastRequest >= 60 * 60 * 1000) {
+    await db
+      .insert(rateLimits)
+      .values({ key, count: 1, lastRequest: now })
+      .onConflictDoUpdate({ target: rateLimits.key, set: { count: 1, lastRequest: now } })
+  } else {
+    await db.update(rateLimits).set({ count: row.count + 1, lastRequest: now }).where(eq(rateLimits.key, key))
+  }
+}
+
+export const requestCounsellingBooking = async (input: {
+  actor?: PortalAccount
+  purpose: string
+  details?: string
+  preferredDate: string
+  preferredTime: string
+  guestName?: string
+  guestEmail?: string
+  requesterAccountId?: string
+  providerAccountId?: string
+}) => {
+  await requireModule("counselling")
+  if (!input.purpose.trim()) throw new Error("Purpose of session is required")
+  if (!input.preferredDate.trim() || !input.preferredTime.trim()) {
+    throw new Error("Preferred date and time are required")
+  }
+  const db = getDb()
+  let requesterAccountId: string | null = null
+  let guestName: string | null = null
+  let guestEmail: string | null = null
+  let providerAccountId: string | null = null
+
+  if (input.actor) {
+    const isStaff = input.actor.role === "counsellor" || isCentreAdmin(input.actor.role)
+    if (isStaff) {
+      if (!input.requesterAccountId) throw new Error("Select a student or graduate")
+      const [person] = await db.select().from(accounts).where(eq(accounts.id, input.requesterAccountId))
+      if (!person || (person.role !== "student" && person.role !== "alumni")) {
+        throw new Error("Select a student or graduate")
+      }
+      requesterAccountId = person.id
+      if (input.providerAccountId) {
+        const [counsellor] = await db.select().from(accounts).where(eq(accounts.id, input.providerAccountId))
+        if (!counsellor || (counsellor.role !== "counsellor" && !isCentreAdmin(counsellor.role as PortalAccount["role"]))) {
+          throw new Error("Select a counsellor")
+        }
+        providerAccountId = counsellor.id
+      } else if (input.actor.role === "counsellor") {
+        providerAccountId = input.actor.id
+      }
+    } else {
+      await assertCanBook(input.actor)
+      requesterAccountId = input.actor.id
+    }
+  } else {
+    if (!(await getSetting("guestCounsellingEnabled"))) {
+      throw new Error("Guest booking is turned off")
+    }
+    if (!input.guestEmail?.trim() || !input.guestName?.trim()) {
+      throw new Error("Guest name and email are required")
+    }
+    guestEmail = input.guestEmail.trim().toLowerCase()
+    guestName = input.guestName.trim()
+    await enforceGuestBookingRateLimit(guestEmail)
+  }
+
+  const [created] = await db
+    .insert(bookings)
+    .values({
+      slotId: null,
+      requesterAccountId,
+      guestName,
+      guestEmail,
+      purpose: input.purpose.trim(),
+      details: input.details?.trim() || null,
+      preferredDate: input.preferredDate,
+      preferredTime: input.preferredTime.trim(),
+      providerAccountId,
+      status: "pending",
+    })
+    .returning()
+  if (input.actor) {
+    await writeAudit({
+      actorAccountId: input.actor.id,
+      actorUserId: input.actor.userId,
+      action: "counselling.booked",
+      entityType: "booking",
+      entityId: created.id,
+      newValue: { status: "pending" },
+    })
+  }
+  if (requesterAccountId) {
+    const [requester] = await db.select().from(accounts).where(eq(accounts.id, requesterAccountId))
+    if (requester) {
+      await notifyRecipient({
+        recipientAccountId: requester.id,
+        recipientEmail: requester.email,
+        eventType: "counselling.booked",
+        entityId: created.id,
+        title: "Counselling booking request received",
+        body: "Your counselling booking request was received. A counsellor will confirm the final time.",
+        href: "/counselling",
+        sendEmail: true,
+      })
+    }
+  }
+  return created
+}
+
+export const assignBookingCounsellor = async (input: {
+  actor: PortalAccount
+  bookingId: string
+  providerAccountId?: string
+}) => {
+  await requireModule("counselling")
+  assertStaff(input.actor)
+  const { booking } = await loadBooking(input.bookingId)
+  const providerAccountId = input.providerAccountId || input.actor.id
+  const db = getDb()
+  const [counsellor] = await db.select().from(accounts).where(eq(accounts.id, providerAccountId))
+  if (!counsellor || (counsellor.role !== "counsellor" && !isCentreAdmin(counsellor.role as PortalAccount["role"]))) {
+    throw new Error("Select a counsellor")
+  }
+  if (!isCentreAdmin(input.actor.role) && providerAccountId !== input.actor.id) {
+    throw new Error("Counsellors can only claim requests for themselves")
+  }
+  const [updated] = await db
+    .update(bookings)
+    .set({ providerAccountId, updatedAt: new Date() })
+    .where(eq(bookings.id, booking.id))
+    .returning()
+  await writeAudit({
+    actorAccountId: input.actor.id,
+    actorUserId: input.actor.userId,
+    action: "counselling.booked",
+    entityType: "booking",
+    entityId: booking.id,
+    newValue: { assigned: providerAccountId },
+  })
+  return updated
+}
+
+export const listCounsellorsForBooking = async (actor: PortalAccount) => {
+  await requireModule("counselling")
+  assertStaff(actor)
+  const db = getDb()
+  return db
+    .select({ id: accounts.id, fullName: accounts.fullName, email: accounts.email, role: accounts.role })
+    .from(accounts)
+    .where(and(eq(accounts.status, "active"), or(eq(accounts.role, "counsellor"), eq(accounts.role, "casec_admin"))))
+    .orderBy(asc(accounts.fullName))
+}
+
+export const listBookableAccounts = async (actor: PortalAccount, query?: string) => {
+  await requireModule("counselling")
+  assertStaff(actor)
+  const db = getDb()
+  const term = query?.trim() ? `%${query.trim()}%` : null
+  return db
+    .select({
+      id: accounts.id,
+      fullName: accounts.fullName,
+      email: accounts.email,
+      role: accounts.role,
+      department: accounts.department,
+    })
+    .from(accounts)
+    .where(
+      and(
+        eq(accounts.status, "active"),
+        or(eq(accounts.role, "student"), eq(accounts.role, "alumni")),
+        term ? or(ilike(accounts.fullName, term), ilike(accounts.email, term), ilike(accounts.matricNumber, term)) : undefined,
+      ),
+    )
+    .orderBy(asc(accounts.fullName))
+    .limit(40)
 }

@@ -162,7 +162,7 @@ export default async function AdminStudentPage({ params }: { params: Promise<{ i
                     <span className="type-value">{booking.purpose}</span>
                     <span className="flex items-center gap-3">
                       <StatusBadge status={booking.status} />
-                      <span className="type-help">{formatDate(booking.startsAt)}</span>
+                      <span className="type-help">{booking.startsAt ? formatDate(booking.startsAt) : "Time to be confirmed"}</span>
                     </span>
                   </li>
                 ))}

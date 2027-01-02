@@ -1,6 +1,5 @@
 import Link from "next/link"
 import { getLiveSchoolConfig } from "@/server/services/overlay"
-import { listOpenSlots } from "@/server/services/counselling"
 import { getSetting } from "@/server/services/settings"
 import { alumniConnectStats, listPublishedStories } from "@/server/services/stories"
 import { GuestBookingForm } from "@/ui/guest-booking-form"
@@ -13,7 +12,6 @@ export default async function AlumniConnectPage() {
   const stats = await alumniConnectStats().catch(() => ({ alumni: 0, directory: 0, employers: 0, employed: 0 }))
   const stories = await listPublishedStories().catch(() => [])
   const guestEnabled = Boolean(await getSetting("guestCounsellingEnabled").catch(() => false))
-  const slots = guestEnabled ? await listOpenSlots().catch(() => []) : []
   const bands = [
     { label: "Alumni", value: stats.alumni },
     { label: "Directory", value: stats.directory },
@@ -65,14 +63,7 @@ export default async function AlumniConnectPage() {
         <section className="mt-10">
           <h3 className="text-2xl font-semibold">Request counselling</h3>
           <div className="mt-4">
-            <GuestBookingForm
-              slots={slots.map((slot) => ({
-                id: slot.id,
-                startsAt: slot.startsAt.toISOString(),
-                counsellorName: slot.counsellorName,
-                mode: slot.mode,
-              }))}
-            />
+            <GuestBookingForm />
           </div>
         </section>
       ) : null}

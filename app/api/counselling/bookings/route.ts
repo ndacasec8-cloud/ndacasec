@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server"
 import { requireGatedAccess, requireSession } from "@/server/auth/session"
 import { assertSameOrigin, handleRouteError } from "@/server/http"
-import { bookSlot, listOwnBookings, listStaffBookings } from "@/server/services/counselling"
+import {
+  listOwnBookings,
+  listStaffBookings,
+  requestCounsellingBooking,
+} from "@/server/services/counselling"
 import { getSetting } from "@/server/services/settings"
 
 export const GET = async (request: Request) => {
@@ -23,26 +27,34 @@ export const POST = async (request: Request) => {
   try {
     assertSameOrigin(request)
     const body = (await request.json()) as {
-      slotId?: string
       purpose?: string
       details?: string
+      preferredDate?: string
+      preferredTime?: string
       guestEmail?: string
       guestName?: string
+      requesterAccountId?: string
+      providerAccountId?: string
       website?: string
+      slotId?: string
     }
-    if (!body.slotId || !body.purpose) {
-      return NextResponse.json({ error: "Slot and purpose are required" }, { status: 400 })
+    if (!body.purpose || !body.preferredDate || !body.preferredTime) {
+      return NextResponse.json(
+        { error: "Purpose, preferred date, and preferred time are required" },
+        { status: 400 },
+      )
     }
-    const guestEnabled = Boolean(await getSetting("guestCounsellingEnabled"))
     if (body.website?.trim()) {
       return NextResponse.json({ ok: true }, { status: 201 })
     }
+    const guestEnabled = Boolean(await getSetting("guestCounsellingEnabled"))
     if (body.guestEmail && guestEnabled) {
       return NextResponse.json(
-        await bookSlot({
-          slotId: body.slotId,
+        await requestCounsellingBooking({
           purpose: body.purpose,
           details: body.details,
+          preferredDate: body.preferredDate,
+          preferredTime: body.preferredTime,
           guestEmail: body.guestEmail,
           guestName: body.guestName,
         }),
@@ -50,15 +62,20 @@ export const POST = async (request: Request) => {
       )
     }
     const session = await requireGatedAccess(request.headers)
-    if (!session.permissions.includes("booking.self")) {
+    const canSelf = session.permissions.includes("booking.self")
+    const canManage = session.permissions.includes("booking.manage")
+    if (!canSelf && !canManage) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
     return NextResponse.json(
-      await bookSlot({
-        account: session.account,
-        slotId: body.slotId,
+      await requestCounsellingBooking({
+        actor: session.account,
         purpose: body.purpose,
         details: body.details,
+        preferredDate: body.preferredDate,
+        preferredTime: body.preferredTime,
+        requesterAccountId: body.requesterAccountId,
+        providerAccountId: body.providerAccountId,
       }),
       { status: 201 },
     )

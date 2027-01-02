@@ -5,72 +5,34 @@ import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { Field, Input, Select, Textarea } from "@/ui/field"
 
-const PURPOSES = [
-  "CV & cover letter review",
-  "Interview prep",
-  "Career path",
-  "Internship/job search",
+export const COUNSELLING_PURPOSES = [
+  "CV & Cover Letter Review",
+  "Interview Preparation",
+  "Career Path Guidance",
+  "Internship/Job Search Support",
   "Other",
-]
+] as const
 
-export const PublishSlotForm = () => {
-  const [message, setMessage] = useState("")
-  const [error, setError] = useState("")
+const SERVICES = [
+  "CV & Cover Letter Review",
+  "Interview Preparation",
+  "Career Path Guidance",
+  "Internship Support",
+] as const
 
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    setError("")
-    setMessage("")
-    const form = new FormData(event.currentTarget)
-    const response = await fetch("/api/counselling/slots", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        startsAt: new Date(String(form.get("startsAt") ?? "")).toISOString(),
-        endsAt: new Date(String(form.get("endsAt") ?? "")).toISOString(),
-        mode: String(form.get("mode") ?? "in_person"),
-        locationOrLink: String(form.get("locationOrLink") ?? ""),
-      }),
-    })
-    const body = (await response.json()) as { error?: string }
-    if (!response.ok) {
-      setError(body.error ?? "Slot could not be published")
-      return
-    }
-    setMessage("Slot published.")
-  }
-
-  return (
-    <form className="mb-8 grid max-w-xl gap-4" onSubmit={(event) => void submit(event)}>
-      <h2 className="text-2xl font-semibold">Publish a slot</h2>
-      {message ? <Alert tone="success">{message}</Alert> : null}
-      {error ? <Alert tone="error">{error}</Alert> : null}
-      <Field id="startsAt" label="Starts" required>
-        <Input id="startsAt" name="startsAt" type="datetime-local" required />
-      </Field>
-      <Field id="endsAt" label="Ends" required>
-        <Input id="endsAt" name="endsAt" type="datetime-local" required />
-      </Field>
-      <Field id="mode" label="Mode" required>
-        <Select id="mode" name="mode" required defaultValue="in_person">
-          <option value="in_person">In person</option>
-          <option value="online">Online</option>
-        </Select>
-      </Field>
-      <Field
-        id="locationOrLink"
-        label="Location or meeting link"
-        required
-        hint="For in-person slots, enter the room or campus location. For online slots, enter the meeting link."
-      >
-        <Input id="locationOrLink" name="locationOrLink" required />
-      </Field>
-      <Button type="submit">Publish slot</Button>
-    </form>
-  )
-}
-
-export const BookSlotForm = ({ slotId }: { slotId: string }) => {
+export const BookingRequestForm = ({
+  mode,
+  fullName = "",
+  email = "",
+  students = [],
+  counsellors = [],
+}: {
+  mode: "self" | "staff"
+  fullName?: string
+  email?: string
+  students?: { id: string; fullName: string; email: string; role: string }[]
+  counsellors?: { id: string; fullName: string; email: string }[]
+}) => {
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
 
@@ -83,54 +45,120 @@ export const BookSlotForm = ({ slotId }: { slotId: string }) => {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        slotId,
         purpose: String(form.get("purpose") ?? ""),
         details: String(form.get("details") ?? ""),
+        preferredDate: String(form.get("preferredDate") ?? ""),
+        preferredTime: String(form.get("preferredTime") ?? ""),
+        fullName: String(form.get("fullName") ?? ""),
+        email: String(form.get("email") ?? ""),
+        requesterAccountId: String(form.get("requesterAccountId") ?? "") || undefined,
+        providerAccountId: String(form.get("providerAccountId") ?? "") || undefined,
       }),
     })
     const body = (await response.json()) as { error?: string }
     if (!response.ok) {
-      setError(body.error ?? "Booking could not be saved")
+      setError(body.error ?? "Booking request could not be saved")
       return
     }
-    setMessage("Booking requested.")
+    setMessage("Booking request submitted.")
+    event.currentTarget.reset()
   }
 
   return (
-    <form className="space-y-2" onSubmit={(event) => void submit(event)}>
-      <Field id={`purpose-${slotId}`} label="Purpose">
-        <Select id={`purpose-${slotId}`} name="purpose" required>
-          {PURPOSES.map((purpose) => (
-            <option key={purpose} value={purpose}>
-              {purpose}
-            </option>
+    <div className="mb-10 grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
+      <form className="grid max-w-xl gap-4" onSubmit={(event) => void submit(event)}>
+        <h2 className="text-2xl font-semibold">Book a Counselling Session</h2>
+        {message ? <Alert tone="success">{message}</Alert> : null}
+        {error ? <Alert tone="error">{error}</Alert> : null}
+        {mode === "staff" ? (
+          <Field id="requesterAccountId" label="Student or graduate" required>
+            <Select id="requesterAccountId" name="requesterAccountId" required defaultValue="">
+              <option value="">Choose a person</option>
+              {students.map((person) => (
+                <option key={person.id} value={person.id}>
+                  {person.fullName} · {person.email}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        ) : (
+          <>
+            <Field id="fullName" label="Full Name" required>
+              <Input id="fullName" name="fullName" required defaultValue={fullName} />
+            </Field>
+            <Field id="email" label="Email Address" required>
+              <Input id="email" name="email" type="email" required defaultValue={email} />
+            </Field>
+          </>
+        )}
+        <Field id="preferredDate" label="Preferred Date" required>
+          <Input id="preferredDate" name="preferredDate" type="date" required />
+        </Field>
+        <Field id="preferredTime" label="Preferred Time" required>
+          <Input id="preferredTime" name="preferredTime" type="time" required />
+        </Field>
+        <Field id="purpose" label="Purpose of Session" required>
+          <Select id="purpose" name="purpose" required defaultValue="">
+            <option value="">Select a purpose</option>
+            {COUNSELLING_PURPOSES.map((purpose) => (
+              <option key={purpose} value={purpose}>
+                {purpose}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field id="details" label="Additional Notes">
+          <Textarea id="details" name="details" />
+        </Field>
+        {mode === "staff" && counsellors.length > 0 ? (
+          <Field id="providerAccountId" label="Assign counsellor">
+            <Select id="providerAccountId" name="providerAccountId" defaultValue="">
+              <option value="">Unassigned queue</option>
+              {counsellors.map((person) => (
+                <option key={person.id} value={person.id}>
+                  {person.fullName} · {person.email}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        ) : null}
+        <Button type="submit">Submit Booking Request</Button>
+      </form>
+      <aside className="rounded-[var(--radius)] border border-[var(--color-border)] p-4">
+        <h3 className="font-semibold">Services</h3>
+        <ul className="mt-3 space-y-2 text-sm text-[var(--color-muted-foreground)]">
+          {SERVICES.map((service) => (
+            <li key={service}>{service}</li>
           ))}
-        </Select>
-      </Field>
-      <Field id={`details-${slotId}`} label="Notes">
-        <Textarea id={`details-${slotId}`} name="details" />
-      </Field>
-      <Button type="submit">Book slot</Button>
-      {message ? <Alert tone="success">{message}</Alert> : null}
-      {error ? <Alert tone="error">{error}</Alert> : null}
-    </form>
+        </ul>
+      </aside>
+    </div>
   )
 }
 
 export const BookingActions = ({
   bookingId,
   status,
-  openSlots,
+  preferredDate,
+  preferredTime,
+  assigned,
 }: {
   bookingId: string
   status: string
-  openSlots: { id: string; label: string }[]
+  preferredDate?: string | null
+  preferredTime?: string | null
+  assigned: boolean
 }) => {
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
   const [meetingLink, setMeetingLink] = useState("")
   const [staffNote, setStaffNote] = useState("")
-  const [newSlotId, setNewSlotId] = useState(openSlots[0]?.id ?? "")
+  const [confirmedStartsAt, setConfirmedStartsAt] = useState(
+    preferredDate && preferredTime ? `${preferredDate}T${preferredTime}` : "",
+  )
+  const [confirmedEndsAt, setConfirmedEndsAt] = useState("")
+  const [proposeDate, setProposeDate] = useState(preferredDate ?? "")
+  const [proposeTime, setProposeTime] = useState(preferredTime ?? "")
 
   const send = async (payload: Record<string, string>) => {
     setError("")
@@ -152,16 +180,40 @@ export const BookingActions = ({
   if (!active) return <span>—</span>
 
   return (
-    <div className="grid min-w-56 gap-2">
+    <div className="grid min-w-64 gap-2">
+      {!assigned && status === "pending" ? (
+        <Button type="button" variant="secondary" onClick={() => void send({ action: "claim" })}>
+          Claim request
+        </Button>
+      ) : null}
       {status === "pending" || status === "rescheduled" ? (
-        <Field id={`link-${bookingId}`} label="Meeting link">
-          <Input
-            id={`link-${bookingId}`}
-            value={meetingLink}
-            onChange={(event) => setMeetingLink(event.target.value)}
-            placeholder="https://"
-          />
-        </Field>
+        <>
+          <Field id={`starts-${bookingId}`} label="Confirm date and time">
+            <Input
+              id={`starts-${bookingId}`}
+              type="datetime-local"
+              value={confirmedStartsAt}
+              onChange={(event) => setConfirmedStartsAt(event.target.value)}
+              required
+            />
+          </Field>
+          <Field id={`ends-${bookingId}`} label="End time (optional)">
+            <Input
+              id={`ends-${bookingId}`}
+              type="datetime-local"
+              value={confirmedEndsAt}
+              onChange={(event) => setConfirmedEndsAt(event.target.value)}
+            />
+          </Field>
+          <Field id={`link-${bookingId}`} label="Meeting link">
+            <Input
+              id={`link-${bookingId}`}
+              value={meetingLink}
+              onChange={(event) => setMeetingLink(event.target.value)}
+              placeholder="https://"
+            />
+          </Field>
+        </>
       ) : null}
       <Field id={`note-${bookingId}`} label="Staff note">
         <Textarea id={`note-${bookingId}`} value={staffNote} onChange={(event) => setStaffNote(event.target.value)} />
@@ -170,14 +222,22 @@ export const BookingActions = ({
         {status === "pending" || status === "rescheduled" ? (
           <Button
             type="button"
-            onClick={() => void send({ action: "approve", meetingLink, staffNote })}
+            onClick={() =>
+              void send({
+                action: "approve",
+                meetingLink,
+                staffNote,
+                confirmedStartsAt: confirmedStartsAt ? new Date(confirmedStartsAt).toISOString() : "",
+                confirmedEndsAt: confirmedEndsAt ? new Date(confirmedEndsAt).toISOString() : "",
+              })
+            }
           >
-            Approve booking
+            Confirm session
           </Button>
         ) : null}
         {status === "pending" ? (
           <Button type="button" variant="secondary" onClick={() => void send({ action: "reject", staffNote })}>
-            Reject booking
+            Reject
           </Button>
         ) : null}
         {status === "approved" || status === "rescheduled" ? (
@@ -186,27 +246,40 @@ export const BookingActions = ({
           </Button>
         ) : null}
       </div>
-      {openSlots.length > 0 ? (
-        <Field id={`slot-${bookingId}`} label="Move to another open slot">
-          <select
-            id={`slot-${bookingId}`}
-            className="min-h-11 w-full rounded border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm"
-            value={newSlotId}
-            onChange={(event) => setNewSlotId(event.target.value)}
+      {(status === "pending" || status === "approved" || status === "rescheduled") && (
+        <div className="grid gap-2 border-t border-[var(--color-border)] pt-2">
+          <Field id={`propose-date-${bookingId}`} label="Propose another date">
+            <Input
+              id={`propose-date-${bookingId}`}
+              type="date"
+              value={proposeDate}
+              onChange={(event) => setProposeDate(event.target.value)}
+            />
+          </Field>
+          <Field id={`propose-time-${bookingId}`} label="Propose another time">
+            <Input
+              id={`propose-time-${bookingId}`}
+              type="time"
+              value={proposeTime}
+              onChange={(event) => setProposeTime(event.target.value)}
+            />
+          </Field>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() =>
+              void send({
+                action: "reschedule",
+                preferredDate: proposeDate,
+                preferredTime: proposeTime,
+                staffNote,
+              })
+            }
           >
-            {openSlots.map((slot) => (
-              <option key={slot.id} value={slot.id}>
-                {slot.label}
-              </option>
-            ))}
-          </select>
-        </Field>
-      ) : null}
-      {openSlots.length > 0 ? (
-        <Button type="button" variant="secondary" onClick={() => void send({ action: "reschedule", newSlotId })}>
-          Reschedule booking
-        </Button>
-      ) : null}
+            Propose new time
+          </Button>
+        </div>
+      )}
       {message ? <p role="status">{message}</p> : null}
       {error ? <p role="alert">{error}</p> : null}
     </div>
@@ -218,18 +291,21 @@ export const StudentBookingActions = ({
   status,
   noticeHours,
   canChange,
-  openSlots,
+  preferredDate,
+  preferredTime,
 }: {
   bookingId: string
   status: string
-  startsAt: string
+  startsAt: string | null
   noticeHours: number
   canChange: boolean
-  openSlots: { id: string; label: string }[]
+  preferredDate?: string | null
+  preferredTime?: string | null
 }) => {
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
-  const [newSlotId, setNewSlotId] = useState(openSlots[0]?.id ?? "")
+  const [date, setDate] = useState(preferredDate ?? "")
+  const [time, setTime] = useState(preferredTime ?? "")
   const active = status === "pending" || status === "approved" || status === "rescheduled"
   if (!active) return null
   if (!canChange) {
@@ -253,29 +329,37 @@ export const StudentBookingActions = ({
   }
 
   return (
-    <div className="mt-2 flex flex-wrap gap-2">
-      <Button type="button" variant="secondary" onClick={() => void send({ action: "cancel" })}>
-        Cancel
-      </Button>
-      {openSlots.length > 0 ? (
-        <>
-          <select
-            className="min-h-11 rounded border border-[var(--color-border)] px-3 text-sm"
-            value={newSlotId}
-            onChange={(event) => setNewSlotId(event.target.value)}
-            aria-label="New slot"
-          >
-            {openSlots.map((slot) => (
-              <option key={slot.id} value={slot.id}>
-                {slot.label}
-              </option>
-            ))}
-          </select>
-          <Button type="button" variant="secondary" onClick={() => void send({ action: "reschedule", newSlotId })}>
-            Reschedule
-          </Button>
-        </>
-      ) : null}
+    <div className="mt-3 grid gap-2">
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="secondary" onClick={() => void send({ action: "cancel" })}>
+          Cancel
+        </Button>
+      </div>
+      <div className="flex flex-wrap items-end gap-2">
+        <Field id={`reschedule-date-${bookingId}`} label="New preferred date">
+          <Input
+            id={`reschedule-date-${bookingId}`}
+            type="date"
+            value={date}
+            onChange={(event) => setDate(event.target.value)}
+          />
+        </Field>
+        <Field id={`reschedule-time-${bookingId}`} label="New preferred time">
+          <Input
+            id={`reschedule-time-${bookingId}`}
+            type="time"
+            value={time}
+            onChange={(event) => setTime(event.target.value)}
+          />
+        </Field>
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => void send({ action: "reschedule", preferredDate: date, preferredTime: time })}
+        >
+          Reschedule
+        </Button>
+      </div>
       {message ? <p role="status">{message}</p> : null}
       {error ? <p role="alert">{error}</p> : null}
     </div>
@@ -285,7 +369,18 @@ export const StudentBookingActions = ({
 export const CaseNoteForm = ({
   subjects,
 }: {
-  subjects: { id: string; fullName: string; email: string; role: string; faculty?: string | null; department?: string | null; programme?: string | null; level?: string | null; graduationYear?: number | null; academicStatus?: string | null }[]
+  subjects: {
+    id: string
+    fullName: string
+    email: string
+    role: string
+    faculty?: string | null
+    department?: string | null
+    programme?: string | null
+    level?: string | null
+    graduationYear?: number | null
+    academicStatus?: string | null
+  }[]
 }) => {
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
@@ -343,7 +438,9 @@ export const CaseNoteForm = ({
           {subjects.map((subject) => (
             <option key={subject.id} value={subject.id}>
               {subject.fullName} · {subject.email}
-              {subject.faculty || subject.department ? ` · ${[subject.faculty, subject.department, subject.programme, subject.level, subject.graduationYear, subject.academicStatus].filter(Boolean).join(" · ")}` : ""}
+              {subject.faculty || subject.department
+                ? ` · ${[subject.faculty, subject.department, subject.programme, subject.level, subject.graduationYear, subject.academicStatus].filter(Boolean).join(" · ")}`
+                : ""}
             </option>
           ))}
         </select>
@@ -351,7 +448,10 @@ export const CaseNoteForm = ({
       {notes.length > 0 ? (
         <ul className="space-y-2">
           {notes.map((note) => (
-            <li key={note.id} className="rounded border border-[var(--color-border)] bg-[var(--color-card)] p-3 text-sm text-[var(--color-foreground)]">
+            <li
+              key={note.id}
+              className="rounded border border-[var(--color-border)] bg-[var(--color-card)] p-3 text-sm text-[var(--color-foreground)]"
+            >
               <p>{note.body}</p>
               <p className="mt-1 type-help">{note.createdAt.slice(0, 16).replace("T", " ")}</p>
             </li>

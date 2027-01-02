@@ -349,29 +349,24 @@ test("scenario 2 verification setting can be turned on and a new registration st
   await restore.context.close()
 })
 
-test("core flow: scenario 4 counselling slot, booking, approval, and private case note", async ({ browser }) => {
+test("core flow: scenario 4 counselling request, confirmation, and private case note", async ({ browser }) => {
   test.skip(!hasAccount("counsellor"), "Minimal live runs skip counselling")
-  const counsellor = await pageFor(browser, "counsellor")
-  await counsellor.page.goto("/counsellor/bookings")
-  await counsellor.page.getByLabel("Starts").fill(futureLocal(48))
-  await counsellor.page.getByLabel("Ends").fill(futureLocal(49))
-  await counsellor.page.getByRole("button", { name: "Publish slot" }).click()
-  await expect(counsellor.page.getByText("Slot published.")).toBeVisible()
-  await counsellor.context.close()
-
   const student = await pageFor(browser, "student")
   const me = await student.page.request.get("/api/account/me")
   const meBody = (await me.json()) as { id: string }
   await student.page.goto("/counselling")
-  await student.page.getByLabel("Purpose").first().fill("Career planning")
-  await student.page.getByRole("button", { name: "Book slot" }).first().click()
-  await expect(student.page.getByText("Booking requested.")).toBeVisible()
+  await student.page.getByLabel("Preferred Date").fill("2030-06-15")
+  await student.page.getByLabel("Preferred Time").fill("10:00")
+  await student.page.getByLabel("Purpose of Session").selectOption("Career Path Guidance")
+  await student.page.getByRole("button", { name: "Submit Booking Request" }).click()
+  await expect(student.page.getByText("Booking request submitted.")).toBeVisible()
   await student.context.close()
 
   const review = await pageFor(browser, "counsellor")
   await review.page.goto("/counsellor/bookings")
+  await review.page.getByLabel("Confirm date and time").first().fill(futureLocal(48))
   await review.page.getByLabel("Meeting link").first().fill("https://meet.example.edu/e2e-cns")
-  await review.page.getByRole("button", { name: "Approve booking" }).first().click()
+  await review.page.getByRole("button", { name: "Confirm session" }).first().click()
   await expect(review.page.getByText("Booking updated.")).toBeVisible()
   await review.page.goto("/counsellor/cases")
   await review.page.getByLabel("Student or graduate").selectOption(meBody.id)

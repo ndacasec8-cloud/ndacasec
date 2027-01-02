@@ -110,7 +110,7 @@ export default async function StudentHomePage() {
                     <div key={booking.id} className="flex items-center justify-between rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-muted)] p-4">
                       <div>
                         <p className="font-semibold text-[var(--color-heading)]">{booking.purpose}</p>
-                        <p className="type-help">{formatDateTime(booking.startsAt)}</p>
+                        <p className="type-help">{booking.startsAt ? formatDateTime(booking.startsAt) : "Time to be confirmed"}</p>
                       </div>
                       <StatusBadge status={booking.status} />
                     </div>

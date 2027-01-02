@@ -52,7 +52,7 @@ export default async function AdminHomePage() {
             <StatCard label="People to verify" value={figures.pendingVerifications} href="/admin/verification" icon={<BadgeCheck size={20} aria-hidden="true" />} />
           ) : null}
           {available.counselling ? (
-            <StatCard label="Bookings waiting for a counsellor" value={figures.counsellingLoad} icon={<CalendarCheck size={20} aria-hidden="true" />} />
+            <StatCard label="Bookings waiting for a counsellor" value={figures.counsellingLoad} href="/counsellor/bookings?status=pending" icon={<CalendarCheck size={20} aria-hidden="true" />} />
           ) : null}
           {available.siwes ? (
             <StatCard label="Industrial training requests" value={figures.siwesQueue} href="/admin/siwes" icon={<HardHat size={20} aria-hidden="true" />} />
