@@ -1,4 +1,6 @@
 import type { ReactNode } from "react"
+import { ROLE_HOME } from "@/server/auth/roles"
+import { getPortalSession } from "@/server/auth/session"
 import { getPublicNav } from "@/server/config/school"
 import { uploadedLogo } from "@/server/customiser/document"
 import { listPublishedPages } from "@/server/services/content"
@@ -20,7 +22,14 @@ export const PublicShell = async ({
   const document = await getPublishedDocument()
   const nav = await getPublicNav()
   const publishedPages = await listPublishedPages().catch(() => [])
+  const session = await getPortalSession()
   const fullWidth = wide || Boolean(banner)
+  const account = session
+    ? {
+        href: ROLE_HOME[session.account.role],
+        label: session.account.fullName.split(" ")[0] || "My account",
+      }
+    : null
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--color-card)]">
@@ -38,6 +47,7 @@ export const PublicShell = async ({
         logoStyle={document.identity.logoStyle}
         showCentreName={document.identity.showCentreName}
         nav={nav}
+        account={account}
       />
       <main id="main" className={fullWidth ? "flex-1" : "mx-auto w-full max-w-7xl flex-1 px-4 py-10"}>
         {banner ? <PageBanner title={banner.title} crumb={banner.crumb} /> : null}

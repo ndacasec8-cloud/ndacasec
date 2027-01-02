@@ -16,6 +16,7 @@ type PublicHeaderProps = {
   logoStyle?: LogoStyle
   showCentreName?: boolean
   nav: NavItem[]
+  account?: { href: string; label: string } | null
 }
 
 export const PublicHeader = ({
@@ -26,11 +27,14 @@ export const PublicHeader = ({
   logoStyle = "plain",
   showCentreName = true,
   nav,
+  account = null,
 }: PublicHeaderProps) => {
   const pathname = usePathname()
   const [isOpen, setIsOpen] = useState(false)
   const [logoFailed, setLogoFailed] = useState(false)
   const showLogo = Boolean(logo) && !logoFailed
+  const accountHref = account?.href ?? "/login"
+  const accountLabel = account?.label ?? "Login"
 
   return (
     <header className="sticky top-0 z-50 w-full bg-[var(--color-header)] shadow-md">
@@ -75,10 +79,10 @@ export const PublicHeader = ({
             })}
           </nav>
           <Link
-            href="/login"
+            href={accountHref}
             className="hidden min-h-11 items-center rounded-md bg-[var(--color-header-button)] px-6 text-sm font-bold text-[var(--color-header-button-text)] hover:bg-[var(--color-button-hover)] md:inline-flex"
           >
-            Login
+            {accountLabel}
           </Link>
         </div>
       </div>
@@ -102,11 +106,11 @@ export const PublicHeader = ({
             })}
             <li>
               <Link
-                href="/login"
+                href={accountHref}
                 className="mt-2 inline-flex min-h-11 items-center rounded-md bg-[var(--color-header-button)] px-4 text-sm font-bold text-[var(--color-header-button-text)]"
                 onClick={() => setIsOpen(false)}
               >
-                Login
+                {accountLabel}
               </Link>
             </li>
           </ul>
