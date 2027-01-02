@@ -8,6 +8,7 @@ import { ProfileProgress } from "@/ui/profile-progress"
 import { studentFieldVisibility, type ProfileCopy } from "@/ui/profile-fields"
 import { SectionCard } from "@/ui/section-card"
 import { uploadPortalFile } from "@/ui/upload-file"
+import { ConfirmDialog } from "@/ui/confirm-dialog"
 import { UploadRow } from "@/ui/upload-row"
 
 type ProfileState = {
@@ -48,6 +49,7 @@ export const ProfileForm = ({ role, departments, levels, copy, initial }: Profil
   const [academicStatus, setAcademicStatus] = useState(initial.academicStatus ?? "current_student")
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
+  const [removingId, setRemovingId] = useState<string | null>(null)
   const visibility = studentFieldVisibility(role === "alumni" ? "graduated" : academicStatus)
 
   const documentFor = (kind: string) => profile.documents?.find((row) => row.kind === kind)
@@ -116,6 +118,25 @@ export const ProfileForm = ({ role, departments, levels, copy, initial }: Profil
     }
     applyProfile(body)
     setMessage("Document saved.")
+  }
+
+  const removeDocument = async (documentId: string) => {
+    setError("")
+    setMessage("")
+    const removed = await fetch(`/api/profile/documents?documentId=${encodeURIComponent(documentId)}`, { method: "DELETE" })
+    const body = (await removed.json()) as { error?: string }
+    if (!removed.ok) {
+      setError(body.error ?? "Document could not be removed")
+      return
+    }
+    const refreshed = await fetch("/api/profile")
+    const profileBody = (await refreshed.json()) as ProfileState & { error?: string }
+    if (!refreshed.ok) {
+      setError(profileBody.error ?? "Document was removed, but the profile could not be reloaded")
+      return
+    }
+    applyProfile(profileBody)
+    setMessage("Document removed.")
   }
 
   const uploads = useMemo(() => {
@@ -271,12 +292,28 @@ export const ProfileForm = ({ role, departments, levels, copy, initial }: Profil
                 accept={item.accept}
                 current={current ? { id: current.id, filename: current.filename } : null}
                 copy={copy}
-                onSubmit={(event) => void upload(event, item.kind, item.purpose)}
+                onSubmit={(event) => upload(event, item.kind, item.purpose)}
+                onRemove={current ? () => setRemovingId(current.id) : undefined}
               />
             )
           })}
         </div>
       </SectionCard>
+
+      <ConfirmDialog
+        open={Boolean(removingId)}
+        title="Remove this document?"
+        confirmLabel="Remove"
+        tone="danger"
+        onCancel={() => setRemovingId(null)}
+        onConfirm={() => {
+          const id = removingId
+          setRemovingId(null)
+          if (id) void removeDocument(id)
+        }}
+      >
+        The file is removed from this profile. You can upload it again later.
+      </ConfirmDialog>
 
       <div className="sticky bottom-4 z-10" aria-live="polite">
         {message ? <Alert tone="success">{message}</Alert> : null}

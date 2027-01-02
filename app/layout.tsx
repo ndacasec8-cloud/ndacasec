@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next"
 import { connection } from "next/server"
 import { getLiveSchoolConfig, getPublishedDocument, getPublishedVersion } from "@/server/services/overlay"
 import { ThemeStyle } from "@/ui/theme-style"
+import { ToastProvider } from "@/ui/toast"
 import "./globals.css"
 
 export const dynamic = "force-dynamic"
@@ -42,7 +43,7 @@ export default async function RootLayout({
     <html lang="en" className={document.theme.darkMode ? "dark" : undefined}>
       <body className="antialiased">
         <ThemeStyle />
-        {children}
+        <ToastProvider>{children}</ToastProvider>
       </body>
     </html>
   )

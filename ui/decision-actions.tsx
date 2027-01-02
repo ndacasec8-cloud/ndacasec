@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { Field, Select, Textarea } from "@/ui/field"
+import { useToast } from "@/ui/toast"
 
 export type DecisionAction = {
   key: string
@@ -32,6 +33,7 @@ export const DecisionActions = ({
   onDone?: (message: string) => void
 }) => {
   const router = useRouter()
+  const toast = useToast()
   const dialog = useRef<HTMLDialogElement>(null)
   const notice = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState<DecisionAction | null>(null)
@@ -50,6 +52,7 @@ export const DecisionActions = ({
 
   const finish = (text: string) => {
     dialog.current?.close()
+    toast("success", text)
     if (onDone) {
       onDone(text)
     } else {
@@ -108,8 +111,8 @@ export const DecisionActions = ({
             <Button
               key={action.key}
               type="button"
-              variant={action.tone === "primary" ? "primary" : "secondary"}
-              className={`gap-2 text-sm ${action.tone === "danger" ? "text-[var(--color-destructive)]" : ""}`}
+              variant={action.tone === "danger" ? "danger" : action.tone === "primary" ? "primary" : "secondary"}
+              className="gap-2 text-sm"
               onClick={() => open(action)}
             >
               {action.icon}
@@ -164,8 +167,8 @@ export const DecisionActions = ({
               <Button type="button" variant="secondary" disabled={busy} onClick={() => dialog.current?.close()}>
                 Cancel
               </Button>
-              <Button type="submit" variant={active.tone === "danger" ? "danger" : "primary"} disabled={busy}>
-                {busy ? "Saving…" : active.confirmLabel}
+              <Button type="submit" variant={active.tone === "danger" ? "danger" : "primary"} loading={busy}>
+                {active.confirmLabel}
               </Button>
             </div>
           </form>

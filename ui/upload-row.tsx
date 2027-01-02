@@ -1,6 +1,9 @@
-import type { FormEvent } from "react"
+"use client"
+
+import { useState, type FormEvent } from "react"
 import { Button } from "@/ui/button"
-import { Field, Input } from "@/ui/field"
+import { Field } from "@/ui/field"
+import { FileUpload } from "@/ui/file-upload"
 import { checklistLabel, type ProfileCopy } from "@/ui/profile-fields"
 
 type UploadRowProps = {
@@ -8,33 +11,41 @@ type UploadRowProps = {
   accept: string
   current: { id: string; filename: string } | null
   copy: ProfileCopy
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void | Promise<void>
+  onRemove?: () => void | Promise<void>
 }
 
-export const UploadRow = ({ kind, accept, current, copy, onSubmit }: UploadRowProps) => (
-  <form className="rounded-lg border border-gray-200 p-4" onSubmit={onSubmit}>
-    <Field id={kind} label={checklistLabel(kind, copy.labels)}>
-      <p className="mb-2 break-words text-sm text-gray-600">
-        {current ? (
-          <>
-            {copy.uploaded}:{" "}
-            <a
-              className="font-medium text-[var(--color-primary)] underline"
-              href={`/api/files/${current.id}/content`}
-            >
-              {current.filename}
-            </a>
-          </>
-        ) : (
-          copy.notUploaded
-        )}
-      </p>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <Input id={kind} name={kind} type="file" accept={accept} required />
-        <Button type="submit" variant="secondary" className="shrink-0">
-          {current ? copy.replace : copy.upload}
-        </Button>
-      </div>
-    </Field>
-  </form>
-)
+export const UploadRow = ({ kind, accept, current, copy, onSubmit, onRemove }: UploadRowProps) => {
+  const [busy, setBusy] = useState(false)
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setBusy(true)
+    try {
+      await onSubmit(event)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-4" onSubmit={(event) => void submit(event)}>
+      <Field id={kind} label={checklistLabel(kind, copy.labels)}>
+        <FileUpload
+          id={kind}
+          name={kind}
+          accept={accept}
+          required
+          busy={busy}
+          current={current}
+          onRemove={onRemove ? () => void onRemove() : undefined}
+        />
+        <div className="mt-3">
+          <Button type="submit" variant="secondary" loading={busy}>
+            {current ? copy.replace : copy.upload}
+          </Button>
+        </div>
+      </Field>
+    </form>
+  )
+}
