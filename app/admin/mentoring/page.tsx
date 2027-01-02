@@ -20,6 +20,7 @@ export default async function AdminMentoringPage() {
           createdAt: row.createdAt.toISOString(),
           reporterName: row.reporterName,
           reporterEmail: row.reporterEmail,
+          about: row.reportedName ?? (row.mentoringRequestId ? "Mentoring request" : "Not named"),
         }))}
       />
     </RoleShell>

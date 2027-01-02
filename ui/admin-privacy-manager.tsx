@@ -27,6 +27,7 @@ export type DirectoryModerationRow = {
   department: string | null
   graduationYear: number | null
   sector: string | null
+  hidden: boolean
 }
 
 const kindLabel = (kind: string) => {
@@ -113,7 +114,9 @@ export const AdminPrivacyManager = ({
       setError(body.error ?? "The directory entry could not be updated")
       return
     }
-    setDirectory((current) => current.filter((row) => row.accountId !== accountId))
+    setDirectory((current) =>
+      current.map((row) => (row.accountId === accountId ? { ...row, hidden } : row)),
+    )
     setMessage(hidden ? "The directory entry is hidden." : "The directory entry is visible again.")
   }
 
@@ -187,11 +190,11 @@ export const AdminPrivacyManager = ({
 
       <section className="space-y-4">
         <h2 className="text-lg font-semibold text-gray-900">Alumni directory</h2>
-        <Table headers={["Graduate", "Department", "Year", "Sector", "Action"]}>
+        <Table headers={["Graduate", "Department", "Year", "Sector", "Visibility", "Action"]}>
           {directory.length === 0 ? (
             <tr>
-              <td colSpan={5} className="px-3 py-6 text-center text-sm text-gray-500">
-                No visible alumni directory entries.
+              <td colSpan={6} className="px-3 py-6 text-center text-sm text-gray-500">
+                No alumni directory entries.
               </td>
             </tr>
           ) : (
@@ -201,9 +204,14 @@ export const AdminPrivacyManager = ({
                 <td className="px-3 py-3 text-sm">{row.department ?? "—"}</td>
                 <td className="px-3 py-3 text-sm">{row.graduationYear ?? "—"}</td>
                 <td className="px-3 py-3 text-sm">{row.sector ?? "—"}</td>
+                <td className="px-3 py-3 text-sm">{row.hidden ? "Hidden" : "Visible"}</td>
                 <td className="px-3 py-3">
-                  <Button type="button" variant="secondary" onClick={() => void toggleDirectoryEntry(row.accountId, true)}>
-                    Hide entry
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => void toggleDirectoryEntry(row.accountId, !row.hidden)}
+                  >
+                    {row.hidden ? "Show entry" : "Hide entry"}
                   </Button>
                 </td>
               </tr>

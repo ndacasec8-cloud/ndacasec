@@ -87,46 +87,124 @@ export const BookSlotForm = ({ slotId }: { slotId: string }) => {
   )
 }
 
-export const ReviewBookingForm = ({ bookingId }: { bookingId: string }) => {
+export const BookingActions = ({
+  bookingId,
+  status,
+  openSlots,
+}: {
+  bookingId: string
+  status: string
+  openSlots: { id: string; label: string }[]
+}) => {
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
+  const [meetingLink, setMeetingLink] = useState("")
+  const [staffNote, setStaffNote] = useState("")
+  const [newSlotId, setNewSlotId] = useState(openSlots[0]?.id ?? "")
 
-  const decide = async (action: "approve" | "reject") => {
+  const send = async (payload: Record<string, string>) => {
     setError("")
     setMessage("")
     const response = await fetch(`/api/counselling/bookings/${bookingId}`, {
       method: "PATCH",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        action,
-        meetingLink: action === "approve" ? "https://meet.example.edu/session" : undefined,
-      }),
+      body: JSON.stringify(payload),
     })
     const body = (await response.json()) as { error?: string }
     if (!response.ok) {
       setError(body.error ?? "Booking could not be updated")
       return
     }
-    setMessage(action === "approve" ? "Booking approved." : "Booking rejected.")
+    setMessage("Booking updated.")
   }
 
+  const active = status === "pending" || status === "approved" || status === "rescheduled"
+  if (!active) return <span>—</span>
+
   return (
-    <div className="flex flex-wrap gap-2">
-      <Button type="button" onClick={() => void decide("approve")}>
-        Approve booking
-      </Button>
-      <Button type="button" variant="secondary" onClick={() => void decide("reject")}>
-        Reject booking
-      </Button>
+    <div className="grid min-w-56 gap-2">
+      {status === "pending" || status === "rescheduled" ? (
+        <Field id={`link-${bookingId}`} label="Meeting link">
+          <Input
+            id={`link-${bookingId}`}
+            value={meetingLink}
+            onChange={(event) => setMeetingLink(event.target.value)}
+            placeholder="https://"
+          />
+        </Field>
+      ) : null}
+      <Field id={`note-${bookingId}`} label="Staff note">
+        <Textarea id={`note-${bookingId}`} value={staffNote} onChange={(event) => setStaffNote(event.target.value)} />
+      </Field>
+      <div className="flex flex-wrap gap-2">
+        {status === "pending" || status === "rescheduled" ? (
+          <Button
+            type="button"
+            onClick={() => void send({ action: "approve", meetingLink, staffNote })}
+          >
+            Approve booking
+          </Button>
+        ) : null}
+        {status === "pending" ? (
+          <Button type="button" variant="secondary" onClick={() => void send({ action: "reject", staffNote })}>
+            Reject booking
+          </Button>
+        ) : null}
+        {status === "approved" || status === "rescheduled" ? (
+          <Button type="button" variant="secondary" onClick={() => void send({ action: "complete", staffNote })}>
+            Mark completed
+          </Button>
+        ) : null}
+      </div>
+      {openSlots.length > 0 ? (
+        <Field id={`slot-${bookingId}`} label="Move to another open slot">
+          <select
+            id={`slot-${bookingId}`}
+            className="min-h-11 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm"
+            value={newSlotId}
+            onChange={(event) => setNewSlotId(event.target.value)}
+          >
+            {openSlots.map((slot) => (
+              <option key={slot.id} value={slot.id}>
+                {slot.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+      ) : null}
+      {openSlots.length > 0 ? (
+        <Button type="button" variant="secondary" onClick={() => void send({ action: "reschedule", newSlotId })}>
+          Reschedule booking
+        </Button>
+      ) : null}
       {message ? <p role="status">{message}</p> : null}
       {error ? <p role="alert">{error}</p> : null}
     </div>
   )
 }
 
-export const CaseNoteForm = () => {
+export const CaseNoteForm = ({
+  subjects,
+}: {
+  subjects: { id: string; fullName: string; email: string; role: string }[]
+}) => {
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
+  const [subjectAccountId, setSubjectAccountId] = useState("")
+  const [notes, setNotes] = useState<{ id: string; body: string; createdAt: string }[]>([])
+
+  const loadNotes = async (accountId: string) => {
+    setSubjectAccountId(accountId)
+    setNotes([])
+    if (!accountId) return
+    const response = await fetch(`/api/case-notes?subjectAccountId=${encodeURIComponent(accountId)}`)
+    const body = (await response.json()) as { rows?: { id: string; body: string; createdAt: string }[]; error?: string }
+    if (!response.ok) {
+      setError(body.error ?? "Case notes could not be loaded")
+      return
+    }
+    setNotes(body.rows ?? [])
+  }
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -137,7 +215,7 @@ export const CaseNoteForm = () => {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        subjectAccountId: String(form.get("subjectAccountId") ?? ""),
+        subjectAccountId,
         body: String(form.get("body") ?? ""),
       }),
     })
@@ -147,20 +225,49 @@ export const CaseNoteForm = () => {
       return
     }
     setMessage("Private case note saved.")
+    await loadNotes(subjectAccountId)
   }
 
   return (
-    <form className="mt-8 grid max-w-xl gap-4" onSubmit={(event) => void submit(event)}>
-      <h2 className="text-2xl font-semibold">Write a private case note</h2>
+    <div className="mt-8 grid max-w-xl gap-4">
+      <h2 className="text-2xl font-semibold">Private case notes</h2>
       {message ? <Alert tone="success">{message}</Alert> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
-      <Field id="subjectAccountId" label="Student account id">
-        <Input id="subjectAccountId" name="subjectAccountId" required />
+      <Field id="subjectAccountId" label="Student or graduate">
+        <select
+          id="subjectAccountId"
+          className="min-h-11 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm"
+          value={subjectAccountId}
+          onChange={(event) => void loadNotes(event.target.value)}
+        >
+          <option value="">Choose a person</option>
+          {subjects.map((subject) => (
+            <option key={subject.id} value={subject.id}>
+              {subject.fullName} · {subject.email}
+            </option>
+          ))}
+        </select>
       </Field>
-      <Field id="body" label="Note">
-        <Textarea id="body" name="body" required />
-      </Field>
-      <Button type="submit">Save case note</Button>
-    </form>
+      {notes.length > 0 ? (
+        <ul className="space-y-2">
+          {notes.map((note) => (
+            <li key={note.id} className="rounded border border-gray-200 bg-white p-3 text-sm text-gray-800">
+              <p>{note.body}</p>
+              <p className="mt-1 text-xs text-gray-500">{note.createdAt.slice(0, 16).replace("T", " ")}</p>
+            </li>
+          ))}
+        </ul>
+      ) : subjectAccountId ? (
+        <p className="text-sm text-gray-600">No case notes for this person yet.</p>
+      ) : null}
+      <form className="grid gap-4" onSubmit={(event) => void submit(event)}>
+        <Field id="body" label="Note">
+          <Textarea id="body" name="body" required />
+        </Field>
+        <Button type="submit" disabled={!subjectAccountId}>
+          Save case note
+        </Button>
+      </form>
+    </div>
   )
 }

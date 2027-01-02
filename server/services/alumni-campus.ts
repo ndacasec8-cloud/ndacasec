@@ -1,4 +1,5 @@
 import { and, desc, eq } from "drizzle-orm"
+import { alias } from "drizzle-orm/pg-core"
 import { getDb } from "@/server/db/client"
 import {
   accounts,
@@ -179,10 +180,31 @@ export const searchDirectory = async (input: {
     })
 }
 
+export const listDirectoryForStaff = async (actor: PortalAccount) => {
+  await requireModule("alumni")
+  if (!isCentreAdmin(actor.role)) throw new Error("Directory not found")
+  const db = getDb()
+  return db
+    .select({
+      accountId: directoryEntries.accountId,
+      fullName: accounts.fullName,
+      department: alumniProfiles.department,
+      graduationYear: alumniProfiles.graduationYear,
+      sector: directoryEntries.sector,
+      hiddenByStaff: directoryEntries.hiddenByStaff,
+      optedIn: directoryEntries.optedIn,
+    })
+    .from(directoryEntries)
+    .innerJoin(accounts, eq(accounts.id, directoryEntries.accountId))
+    .leftJoin(alumniProfiles, eq(alumniProfiles.accountId, directoryEntries.accountId))
+    .orderBy(accounts.fullName)
+}
+
 export const listMentoringReports = async (actor: PortalAccount) => {
   await requireModule("alumni")
   if (!isCentreAdmin(actor.role)) throw new Error("Mentoring report not found")
   const db = getDb()
+  const reported = alias(accounts, "reported_account")
   return db
     .select({
       id: mentoringReports.id,
@@ -192,9 +214,12 @@ export const listMentoringReports = async (actor: PortalAccount) => {
       reporterName: accounts.fullName,
       reporterEmail: accounts.email,
       directoryAccountId: mentoringReports.directoryAccountId,
+      mentoringRequestId: mentoringReports.mentoringRequestId,
+      reportedName: reported.fullName,
     })
     .from(mentoringReports)
     .innerJoin(accounts, eq(accounts.id, mentoringReports.reporterAccountId))
+    .leftJoin(reported, eq(reported.id, mentoringReports.directoryAccountId))
     .orderBy(desc(mentoringReports.createdAt))
 }
 
@@ -353,7 +378,14 @@ export const reportMentoringAbuse = async (input: {
   mentoringRequestId?: string
   directoryAccountId?: string
 }) => {
+  await requireModule("alumni")
+  if (input.actor.role !== "student" && input.actor.role !== "alumni") {
+    throw new Error("Mentoring report not found")
+  }
   if (!input.reason.trim()) throw new Error("A report reason is required")
+  if (!input.directoryAccountId && !input.mentoringRequestId) {
+    throw new Error("A mentoring report subject is required")
+  }
   const db = getDb()
   const [created] = await db
     .insert(mentoringReports)

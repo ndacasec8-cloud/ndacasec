@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm"
+import { and, asc, desc, eq, inArray } from "drizzle-orm"
 import { getDb } from "@/server/db/client"
 import {
   accounts,
@@ -56,6 +56,22 @@ export const createCaseNote = async (input: {
     newValue: { subjectAccountId: input.subjectAccountId },
   })
   return created
+}
+
+export const listCaseSubjects = async (actor: PortalAccount) => {
+  assertStaff(actor)
+  const db = getDb()
+  return db
+    .select({
+      id: accounts.id,
+      fullName: accounts.fullName,
+      email: accounts.email,
+      role: accounts.role,
+    })
+    .from(accounts)
+    .where(and(inArray(accounts.role, ["student", "alumni"]), eq(accounts.status, "active")))
+    .orderBy(asc(accounts.fullName))
+    .limit(200)
 }
 
 export const listCaseNotes = async (actor: PortalAccount, subjectAccountId: string) => {

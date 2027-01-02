@@ -370,10 +370,11 @@ test("core flow: scenario 4 counselling slot, booking, approval, and private cas
 
   const review = await pageFor(browser, "counsellor")
   await review.page.goto("/counsellor/bookings")
+  await review.page.getByLabel("Meeting link").first().fill("https://meet.example.edu/e2e-cns")
   await review.page.getByRole("button", { name: "Approve booking" }).first().click()
-  await expect(review.page.getByText("Booking approved.")).toBeVisible()
+  await expect(review.page.getByText("Booking updated.")).toBeVisible()
   await review.page.goto("/counsellor/cases")
-  await review.page.getByLabel("Student account id").fill(meBody.id)
+  await review.page.getByLabel("Student or graduate").selectOption(meBody.id)
   await review.page.getByLabel("Note").fill("Private E2E case note")
   await review.page.getByRole("button", { name: "Save case note" }).click()
   await expect(review.page.getByText("Private case note saved.")).toBeVisible()

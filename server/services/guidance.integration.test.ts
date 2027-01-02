@@ -418,6 +418,7 @@ describe("P7 counselling, case notes, CV tools", () => {
       actor: counsellor,
       bookingId: booking.id,
       decision: "approved",
+      meetingLink: "https://meet.example.edu/scenario",
     })
     const reminder = await deliverCounsellingReminder({
       bookingId: booking.id,

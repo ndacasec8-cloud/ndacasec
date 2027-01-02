@@ -3,6 +3,7 @@ import { requirePermission } from "@/server/auth/session"
 import { assertSameOrigin, handleRouteError } from "@/server/http"
 import {
   listMentoringRequests,
+  reportMentoringAbuse,
   requestMentoring,
   respondToMentoring,
 } from "@/server/services/alumni-campus"
@@ -26,6 +27,20 @@ export const POST = async (request: Request) => {
       requestId?: string
       decision?: "accepted" | "declined"
       scheduledAt?: string
+      reportReason?: string
+      directoryAccountId?: string
+      mentoringRequestId?: string
+    }
+    if (body.reportReason) {
+      return NextResponse.json(
+        await reportMentoringAbuse({
+          actor: session.account,
+          reason: body.reportReason,
+          directoryAccountId: body.directoryAccountId,
+          mentoringRequestId: body.mentoringRequestId,
+        }),
+        { status: 201 },
+      )
     }
     if (body.requestId && body.decision) {
       return NextResponse.json(

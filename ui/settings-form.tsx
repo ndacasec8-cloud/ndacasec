@@ -126,6 +126,17 @@ const SETTING_GROUPS: {
       { key: "readinessScores", label: "Readiness scores", description: "Department and student employability readiness indicators." },
     ],
   },
+  {
+    title: "Review rules",
+    icon: <ShieldCheck size={18} className="text-[var(--color-primary)]" aria-hidden="true" />,
+    items: [
+      {
+        key: "materialIdentityReview",
+        label: "Material identity review",
+        description: "Ask staff to review a material identity change before the new details are used.",
+      },
+    ],
+  },
 ]
 
 const LABEL_MAP: Record<string, string> = {
@@ -268,6 +279,50 @@ export const SettingsForm = ({ settings }: SettingsFormProps) => {
               type="number"
               defaultValue={Number(values.retentionDays ?? 1825)}
               onBlur={(event) => void save("retentionDays", Number(event.target.value))}
+            />
+          </Field>
+          <Field id="counsellingNoticeHours" label="Counselling notice period (hours)">
+            <Input
+              id="counsellingNoticeHours"
+              type="number"
+              defaultValue={Number(values.counsellingNoticeHours ?? 24)}
+              onBlur={(event) => void save("counsellingNoticeHours", Number(event.target.value))}
+            />
+          </Field>
+          <Field id="outcomeSurveyWindowDays" label="Outcome survey window (days)">
+            <Input
+              id="outcomeSurveyWindowDays"
+              type="number"
+              defaultValue={Number(values.outcomeSurveyWindowDays ?? 60)}
+              onBlur={(event) => void save("outcomeSurveyWindowDays", Number(event.target.value))}
+            />
+          </Field>
+          <Field id="documentMaxMb" label="Document size limit (MB)">
+            <Input
+              id="documentMaxMb"
+              type="number"
+              defaultValue={Math.round(Number(values.documentMaxBytes ?? 10485760) / (1024 * 1024))}
+              onBlur={(event) => void save("documentMaxBytes", Number(event.target.value) * 1024 * 1024)}
+            />
+          </Field>
+          <Field id="imageMaxMb" label="Image size limit (MB)">
+            <Input
+              id="imageMaxMb"
+              type="number"
+              defaultValue={Math.round(Number(values.imageMaxBytes ?? 2097152) / (1024 * 1024))}
+              onBlur={(event) => void save("imageMaxBytes", Number(event.target.value) * 1024 * 1024)}
+            />
+          </Field>
+          <Field id="deadlineAlertWindows" label="Deadline alerts" hint="Separate the windows with commas, for example 7d, 48h.">
+            <Input
+              id="deadlineAlertWindows"
+              defaultValue={Array.isArray(values.deadlineAlertWindows) ? (values.deadlineAlertWindows as string[]).join(", ") : ""}
+              onBlur={(event) =>
+                void save(
+                  "deadlineAlertWindows",
+                  event.target.value.split(",").map((item) => item.trim()).filter(Boolean),
+                )
+              }
             />
           </Field>
         </div>

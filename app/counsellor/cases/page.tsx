@@ -1,5 +1,5 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
-import { listAtRisk, listFollowUps } from "@/server/services/case-notes"
+import { listAtRisk, listCaseSubjects, listFollowUps } from "@/server/services/case-notes"
 import { AtRiskManager } from "@/ui/at-risk-manager"
 import { CaseNoteForm } from "@/ui/counselling-forms"
 import { StudentAdminNav } from "@/ui/admin-section-nav"
@@ -8,9 +8,10 @@ import { Table } from "@/ui/table"
 
 export default async function CounsellorCasesPage() {
   const session = await requirePagePermission("case_note.write")
-  const [flags, tasks] = await Promise.all([
+  const [flags, tasks, subjects] = await Promise.all([
     listAtRisk(session.account),
     listFollowUps(session.account),
+    listCaseSubjects(session.account),
   ])
   return (
     <RoleShell title="Case notes and at-risk list">
@@ -35,7 +36,7 @@ export default async function CounsellorCasesPage() {
           </tr>
         ))}
       </Table>
-      <CaseNoteForm />
+      <CaseNoteForm subjects={subjects} />
     </RoleShell>
   )
 }
