@@ -4,17 +4,17 @@ import { listActiveOpportunityCategories, searchAdminOpportunities } from "@/ser
 import { getLiveSchoolConfig } from "@/server/services/overlay"
 import { Button } from "@/ui/button"
 import { EmptyState } from "@/ui/empty-state"
-import { Field, Input, Select } from "@/ui/field"
+import { Field, Select } from "@/ui/field"
 import { FilterBar } from "@/ui/filter-bar"
 import { formatDate } from "@/ui/format"
 import { listingStatusLabel } from "@/ui/labels"
-import { LinkedCell } from "@/ui/linked-cell"
-import { PageIntro } from "@/ui/page-intro"
 import { Pagination } from "@/ui/pagination"
-import { buildHref, pageParam, textParam, type SearchParams } from "@/ui/query"
+import { PersonCell } from "@/ui/person-cell"
+import { buildHref, pageParam, pageSizeParam, textParam, type SearchParams } from "@/ui/query"
+import { RecordsTable } from "@/ui/records-table"
 import { RoleShell } from "@/ui/role-shell"
+import { SearchField } from "@/ui/search-field"
 import { StatusBadge } from "@/ui/status-badge"
-import { Table } from "@/ui/table"
 
 const PATH = "/admin/opportunities"
 const WIDE = "hidden md:table-cell"
@@ -23,6 +23,7 @@ const STATUSES = ["pending_review", "approved", "paused", "closed", "rejected", 
 export default async function AdminOpportunitiesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   await requirePagePermission("opportunities.manage")
   const params = await searchParams
+  const pageSize = pageSizeParam(params)
   const filters = {
     query: textParam(params, "query"),
     status: textParam(params, "status"),
@@ -31,25 +32,24 @@ export default async function AdminOpportunitiesPage({ searchParams }: { searchP
   const [school, categories, result] = await Promise.all([
     getLiveSchoolConfig(),
     listActiveOpportunityCategories(),
-    searchAdminOpportunities({ ...filters, page: pageParam(params), pageSize: 20 }),
+    searchAdminOpportunities({ ...filters, page: pageParam(params), pageSize }),
   ])
   const filtered = Object.values(filters).some(Boolean)
+  const queryParams = { ...filters, pageSize }
 
   return (
-    <RoleShell title="Opportunities">
-      <PageIntro
-        action={
-          <Button href="/admin/opportunities/new" className="text-sm">
-            Publish a centre opportunity
-          </Button>
-        }
-      >
-        Jobs, internships and other openings. Those waiting for review come first. Open one to read it before you approve it, or to take it off the site.
-      </PageIntro>
+    <RoleShell
+      title="Opportunities"
+      description="Jobs, internships and other openings. Those waiting for review come first. Open one to read it before you approve it, or to take it off the site."
+      actions={
+        <>
+          <Button href="/admin/opportunities/new">Publish a centre opportunity</Button>
+          <Button href="/admin/opportunities?status=pending_review" variant="secondary">Review queue</Button>
+        </>
+      }
+    >
       <FilterBar path={PATH} filtered={filtered}>
-        <Field id="query" label="Find an opportunity">
-          <Input id="query" name="query" type="search" placeholder="Title or employer" defaultValue={filters.query} />
-        </Field>
+        <SearchField label="Find an opportunity" placeholder="Title or employer" defaultValue={filters.query} />
         <Field id="status" label="Status">
           <Select id="status" name="status" defaultValue={filters.status ?? ""}>
             <option value="">All statuses</option>
@@ -66,28 +66,56 @@ export default async function AdminOpportunitiesPage({ searchParams }: { searchP
             ))}
           </Select>
         </Field>
+        <input type="hidden" name="pageSize" value={String(pageSize)} />
       </FilterBar>
       {result.rows.length === 0 ? (
-        <EmptyState icon={<Briefcase size={28} aria-hidden="true" />} title="No opportunities found">
+        <EmptyState
+          icon={<Briefcase size={28} aria-hidden="true" />}
+          title="No opportunities found"
+          action={
+            filtered ? (
+              <Button href={PATH} variant="secondary">Reset filters</Button>
+            ) : (
+              <Button href="/admin/opportunities/new">Publish a centre opportunity</Button>
+            )
+          }
+        >
           {filtered ? "Change or clear the filters to see more." : "Opportunities appear here when approved employers submit them."}
         </EmptyState>
       ) : (
-        <Table headers={["Opportunity", "Status", { label: "Deadline", className: WIDE }]}>
-          {result.rows.map((row) => (
-            <tr key={row.id} className="border-t border-gray-200">
-              <LinkedCell href={`${PATH}/${row.id}`} title={row.title} detail={row.organisationName ?? school.shortName} />
-              <td className="px-4 py-3"><StatusBadge status={row.status} label={listingStatusLabel(row.status)} /></td>
-              <td className={`whitespace-nowrap px-4 py-3 ${WIDE}`}>{formatDate(row.deadline)}</td>
-            </tr>
-          ))}
-        </Table>
+        <RecordsTable
+          exportFilename="opportunities-selected.csv"
+          exportHeaders={["Title", "Organisation", "Status", "Deadline"]}
+          headers={["Opportunity", "Status", { label: "Deadline", className: WIDE }]}
+          rows={result.rows.map((row) => ({
+            id: row.id,
+            exportValues: [row.title, row.organisationName ?? school.shortName, row.status, formatDate(row.deadline)],
+            cells: [
+              <PersonCell
+                key="opportunity"
+                href={`${PATH}/${row.id}`}
+                name={row.title}
+                detail={row.organisationName ?? school.shortName}
+                badge={row.status === "pending_review" ? { status: row.status, label: listingStatusLabel(row.status) } : undefined}
+              />,
+              <StatusBadge key="status" status={row.status} label={listingStatusLabel(row.status)} />,
+              <span key="deadline" className={`whitespace-nowrap ${WIDE}`}>{formatDate(row.deadline)}</span>,
+            ],
+            actions: [
+              { label: "View listing", href: `${PATH}/${row.id}` },
+              { label: "Edit record", href: `${PATH}/${row.id}` },
+            ],
+          }))}
+        />
       )}
       <Pagination
         page={result.page}
         pageSize={result.pageSize}
         total={result.total}
         noun={{ one: "opportunity", many: "opportunities" }}
-        hrefFor={(page) => buildHref(PATH, { ...filters, page })}
+        hrefFor={(page) => buildHref(PATH, { ...queryParams, page })}
+        path={PATH}
+        params={queryParams}
       />
     </RoleShell>
   )

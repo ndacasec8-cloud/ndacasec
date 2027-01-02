@@ -1,4 +1,3 @@
-import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Ban, CircleCheck, CircleOff, CircleX } from "lucide-react"
 import { requirePagePermission } from "@/server/auth/page-guards"
@@ -6,11 +5,13 @@ import { employerDecisions, type EmployerDecision } from "@/server/review/transi
 import { getEmployerForReview } from "@/server/services/employers"
 import { getPublishedDocument } from "@/server/services/overlay"
 import { Alert } from "@/ui/alert"
+import { Button } from "@/ui/button"
 import { DecisionActions, type DecisionAction } from "@/ui/decision-actions"
 import { documentLabel, DocumentLinks } from "@/ui/document-links"
 import { FactList } from "@/ui/fact-list"
 import { formatDate } from "@/ui/format"
 import { BackLink } from "@/ui/page-intro"
+import { PersonCell } from "@/ui/person-cell"
 import { RecordHistory } from "@/ui/record-history"
 import { buildHref } from "@/ui/query"
 import { EmployerAdminNav } from "@/ui/admin-section-nav"
@@ -95,23 +96,34 @@ export default async function AdminEmployerPage({ params }: { params: Promise<{ 
   )
 
   return (
-    <RoleShell title={organisation.name}>
+    <RoleShell
+      title={organisation.name}
+      description="Organisation details, verification documents, and the people who sign in for this employer."
+      actions={
+        <>
+          <Button href={`/admin/employers/${organisation.id}`} variant="secondary">View profile</Button>
+          {organisation.officialEmail ? <Button href={`mailto:${organisation.officialEmail}`} variant="secondary">Contact</Button> : null}
+        </>
+      }
+    >
       <EmployerAdminNav current="/admin/employers" />
       <BackLink href="/admin/employers">All employers</BackLink>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-4">
+        <PersonCell name={organisation.name} detail={organisation.officialEmail} badge={{ status: organisation.status }} />
+        <DecisionActions actions={actions} />
+      </div>
       <div className="space-y-6">
         <SectionCard title="Decision">
           <div className="space-y-4">
-            <StatusBadge status={organisation.status} />
             {organisation.status === "incomplete" ? (
-              <p className="text-sm text-gray-700">This employer has not sent their details for review yet, so there is nothing to decide.</p>
+              <p className="type-help">This employer has not sent their details for review yet, so there is nothing to decide.</p>
             ) : null}
             {organisation.status === "rejected" ? (
-              <p className="text-sm text-gray-700">You can decide again after the employer corrects their details and sends them for review.</p>
+              <p className="type-help">You can decide again after the employer corrects their details and sends them for review.</p>
             ) : null}
             {organisation.status === "pending_review" && missingDocuments.length > 0 ? (
               <Alert>Not uploaded yet: {missingDocuments.map((kind) => documentLabel(kind, labels)).join(", ")}.</Alert>
             ) : null}
-            <DecisionActions actions={actions} />
           </div>
         </SectionCard>
         <div className="grid gap-6 lg:grid-cols-2">
@@ -140,7 +152,7 @@ export default async function AdminEmployerPage({ params }: { params: Promise<{ 
           </SectionCard>
           <SectionCard title="Documents">
             {documents.length === 0 ? (
-              <p className="text-sm text-gray-700">No documents have been uploaded.</p>
+              <p className="type-help">No documents have been uploaded.</p>
             ) : (
               <DocumentLinks files={documents} labels={labels} />
             )}
@@ -148,19 +160,16 @@ export default async function AdminEmployerPage({ params }: { params: Promise<{ 
         </div>
         <SectionCard title="People who sign in for this employer">
           {members.length === 0 ? (
-            <p className="text-sm text-gray-700">Nobody is linked to this employer.</p>
+            <p className="type-help">Nobody is linked to this employer.</p>
           ) : (
-            <ul className="divide-y divide-gray-200">
+            <ul className="divide-y divide-[var(--color-border)]">
               {members.map((member) => (
                 <li key={member.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                  <div className="min-w-0 text-sm">
-                    {session.permissions.includes("users.manage") ? (
-                      <Link href={`/admin/users/${member.id}`} className="inline-flex min-h-11 items-center font-semibold text-[var(--color-primary)] underline">{member.fullName}</Link>
-                    ) : (
-                      <span className="font-semibold">{member.fullName}</span>
-                    )}
-                    <p className="break-words text-gray-600">{member.email}</p>
-                  </div>
+                  <PersonCell
+                    href={session.permissions.includes("users.manage") ? `/admin/users/${member.id}` : undefined}
+                    name={member.fullName}
+                    detail={member.email}
+                  />
                   <StatusBadge status={member.status} />
                 </li>
               ))}
@@ -168,11 +177,9 @@ export default async function AdminEmployerPage({ params }: { params: Promise<{ 
           )}
         </SectionCard>
         {listings > 0 && session.permissions.includes("opportunities.manage") ? (
-          <p className="text-sm">
-            <Link href={buildHref("/admin/opportunities", { query: organisation.name })} className="inline-flex min-h-11 items-center font-medium text-[var(--color-primary)] underline">
-              See opportunities from {organisation.name}
-            </Link>
-          </p>
+          <Button href={buildHref("/admin/opportunities", { query: organisation.name })} variant="secondary">
+            See opportunities from {organisation.name}
+          </Button>
         ) : null}
         <RecordHistory session={session} record={{ type: "organisation", id: organisation.id }} />
       </div>

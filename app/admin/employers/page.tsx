@@ -1,19 +1,20 @@
 import { Building2 } from "lucide-react"
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { listEmployerIndustries, searchEmployers } from "@/server/services/employers"
+import { Button } from "@/ui/button"
 import { EmptyState } from "@/ui/empty-state"
 import { Field, Input, Select } from "@/ui/field"
 import { FilterBar } from "@/ui/filter-bar"
 import { formatDate } from "@/ui/format"
 import { statusLabel } from "@/ui/labels"
-import { LinkedCell } from "@/ui/linked-cell"
-import { PageIntro } from "@/ui/page-intro"
 import { Pagination } from "@/ui/pagination"
-import { buildHref, pageParam, textParam, type SearchParams } from "@/ui/query"
+import { PersonCell } from "@/ui/person-cell"
+import { buildHref, pageParam, pageSizeParam, textParam, type SearchParams } from "@/ui/query"
 import { EmployerAdminNav } from "@/ui/admin-section-nav"
+import { RecordsTable } from "@/ui/records-table"
 import { RoleShell } from "@/ui/role-shell"
+import { SearchField } from "@/ui/search-field"
 import { StatusBadge } from "@/ui/status-badge"
-import { Table } from "@/ui/table"
 
 const PATH = "/admin/employers"
 const WIDE = "hidden md:table-cell"
@@ -22,6 +23,7 @@ const STATUSES = ["pending_review", "approved", "rejected", "suspended", "deacti
 export default async function AdminEmployersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   await requirePagePermission("employers.manage")
   const params = await searchParams
+  const pageSize = pageSizeParam(params)
   const filters = {
     query: textParam(params, "query"),
     status: textParam(params, "status"),
@@ -31,20 +33,25 @@ export default async function AdminEmployersPage({ searchParams }: { searchParam
   }
   const [industries, result] = await Promise.all([
     listEmployerIndustries(),
-    searchEmployers({ ...filters, page: pageParam(params), pageSize: 20 }),
+    searchEmployers({ ...filters, page: pageParam(params), pageSize }),
   ])
   const filtered = Object.values(filters).some(Boolean)
+  const queryParams = { ...filters, pageSize }
 
   return (
-    <RoleShell title="Employers">
+    <RoleShell
+      title="Employers"
+      description="Organisations that want to recruit. Those waiting for review come first. Open one to check its details and documents before you decide."
+      actions={
+        <>
+          <Button href="/admin/employers?status=pending_review">Review queue</Button>
+          <Button href="/admin/employers" variant="secondary">All employers</Button>
+        </>
+      }
+    >
       <EmployerAdminNav current={filters.status === "pending_review" ? "/admin/employers?status=pending_review" : "/admin/employers"} />
-      <PageIntro>
-        Organisations that want to recruit. Those waiting for review come first. Open one to check its details and documents before you decide.
-      </PageIntro>
       <FilterBar path={PATH} filtered={filtered}>
-        <Field id="query" label="Find an employer">
-          <Input id="query" name="query" type="search" placeholder="Name, email or CAC number" defaultValue={filters.query} />
-        </Field>
+        <SearchField label="Find an employer" placeholder="Name, email or CAC number" defaultValue={filters.query} />
         <Field id="status" label="Status">
           <Select id="status" name="status" defaultValue={filters.status ?? ""}>
             <option value="">All statuses</option>
@@ -69,29 +76,52 @@ export default async function AdminEmployersPage({ searchParams }: { searchParam
             <Input id="to" name="to" type="date" defaultValue={filters.to} />
           </Field>
         </div>
+        <input type="hidden" name="pageSize" value={String(pageSize)} />
       </FilterBar>
       {result.rows.length === 0 ? (
-        <EmptyState icon={<Building2 size={28} aria-hidden="true" />} title="No employers found">
+        <EmptyState
+          icon={<Building2 size={28} aria-hidden="true" />}
+          title="No employers found"
+          action={filtered ? <Button href={PATH} variant="secondary">Reset filters</Button> : undefined}
+        >
           {filtered ? "Change or clear the filters to see more." : "Employers appear here after they sign up."}
         </EmptyState>
       ) : (
-        <Table headers={["Employer", { label: "Industry", className: WIDE }, "Status", { label: "Registered", className: WIDE }]}>
-          {result.rows.map((row) => (
-            <tr key={row.id} className="border-t border-gray-200">
-              <LinkedCell href={`${PATH}/${row.id}`} title={row.name} detail={row.officialEmail} />
-              <td className={`px-4 py-3 ${WIDE}`}>{row.industry || "Not provided"}</td>
-              <td className="px-4 py-3"><StatusBadge status={row.status} /></td>
-              <td className={`whitespace-nowrap px-4 py-3 ${WIDE}`}>{formatDate(row.createdAt)}</td>
-            </tr>
-          ))}
-        </Table>
+        <RecordsTable
+          exportFilename="employers-selected.csv"
+          exportHeaders={["Name", "Email", "Industry", "Status", "Registered"]}
+          headers={["Employer", { label: "Industry", className: WIDE }, "Status", { label: "Registered", className: WIDE }]}
+          rows={result.rows.map((row) => ({
+            id: row.id,
+            exportValues: [row.name, row.officialEmail, row.industry || "Not provided", row.status, formatDate(row.createdAt)],
+            cells: [
+              <PersonCell
+                key="employer"
+                href={`${PATH}/${row.id}`}
+                name={row.name}
+                detail={row.officialEmail}
+                badge={row.status === "pending_review" ? { status: row.status } : undefined}
+              />,
+              <span key="industry" className={WIDE}>{row.industry || "Not provided"}</span>,
+              <StatusBadge key="status" status={row.status} />,
+              <span key="registered" className={`whitespace-nowrap ${WIDE}`}>{formatDate(row.createdAt)}</span>,
+            ],
+            actions: [
+              { label: "View profile", href: `${PATH}/${row.id}` },
+              { label: "Edit record", href: `${PATH}/${row.id}` },
+              { label: "Contact", href: `mailto:${row.officialEmail}` },
+            ],
+          }))}
+        />
       )}
       <Pagination
         page={result.page}
         pageSize={result.pageSize}
         total={result.total}
         noun={{ one: "employer", many: "employers" }}
-        hrefFor={(page) => buildHref(PATH, { ...filters, page })}
+        hrefFor={(page) => buildHref(PATH, { ...queryParams, page })}
+        path={PATH}
+        params={queryParams}
       />
     </RoleShell>
   )
