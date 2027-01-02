@@ -16,6 +16,7 @@ export const COLOUR_AUTO_KEYS = [
   "link",
   "bannerBackground",
   "bannerText",
+  "footerHeading",
 ] as const
 
 export type ColourAutoKey = (typeof COLOUR_AUTO_KEYS)[number]
@@ -88,6 +89,26 @@ export const darkenHex = (hex: string, points: number): string => {
   if (!/^#[0-9A-Fa-f]{6}$/.test(hex)) return hex
   const hsl = rgbToHsl(hex)
   return hslToHex(hsl.h, hsl.s, hsl.l - points)
+}
+
+const mixHex = (from: string, toward: string, amount: number) => {
+  const start = parseHex(from)
+  const end = parseHex(toward)
+  return toHex(
+    start.r + (end.r - start.r) * amount,
+    start.g + (end.g - start.g) * amount,
+    start.b + (end.b - start.b) * amount,
+  )
+}
+
+/** Footer headings stay lighter than the footer text when that still meets WCAG AA. */
+export const footerHeadingColour = (footer: string, footerText: string) => {
+  const pole = contrastRatio("#FFFFFF", footer) >= contrastRatio(DARK_TEXT, footer) ? "#FFFFFF" : DARK_TEXT
+  if (/^#[0-9A-Fa-f]{6}$/.test(footerText) && contrastRatio(footerText, footer) >= 4.5) {
+    const lifted = mixHex(footerText, pole, 0.45)
+    return contrastRatio(lifted, footer) >= 4.5 ? lifted : footerText
+  }
+  return readableText(footer)
 }
 
 export const readableText = (background: string): string => {
@@ -170,5 +191,6 @@ export const resolveAutoColours = (document: OverlayDocument, raw?: unknown): Ov
   } else if (auto.bannerText) {
     theme.bannerText = readableText(theme.bannerBackground)
   }
+  if (auto.footerHeading) theme.footerHeading = footerHeadingColour(theme.footer, theme.footerMuted)
   return next
 }

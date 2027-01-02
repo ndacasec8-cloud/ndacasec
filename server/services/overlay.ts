@@ -160,6 +160,7 @@ export const getLiveTheme = async () => {
       heading: document.theme.heading,
       footer: document.theme.footer,
       footerMuted: document.theme.footerMuted,
+      footerHeading: document.theme.footerHeading,
       onPrimary: readableText(document.theme.primary),
       ring: document.theme.focusRing,
     },
