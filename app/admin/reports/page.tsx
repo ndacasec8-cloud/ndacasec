@@ -42,28 +42,22 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
       year: filters.year,
     }),
     getLiveSchoolConfig(),
-    manageCategories.list(),
+    manageCategories.list("opportunity"),
   ])
   return (
     <RoleShell
       title="Reports"
-      description="Choose a report, narrow it by date, department, type, or graduation year, then download every matching row."
+      description="Choose a report, open Filters to narrow it, then download CSV or PDF."
     >
       <FilterToolbar
         path={PATH}
         searchPlaceholder="Filter by status..."
         searchKey="status"
         values={filters}
+        preserve={{ key }}
         resultCount={report.total}
         resultLabel="records"
         fields={[
-          {
-            key: "key",
-            label: "Report",
-            type: "select",
-            emptyLabel: "Applications",
-            options: Object.entries(REPORT_TITLES).map(([value, label]) => ({ value, label })),
-          },
           { key: "from", label: "From date", type: "date", emptyLabel: "Any start" },
           { key: "to", label: "To date", type: "date", emptyLabel: "Any end" },
           ...facultyDepartmentFields(school),

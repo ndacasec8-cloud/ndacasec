@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm"
-import { renderCvPdf } from "@/server/cv/pdf"
+import { renderReportPdf } from "@/server/reports/pdf"
 import { getDb } from "@/server/db/client"
+import { getLiveSchoolConfig } from "@/server/services/overlay"
 import {
   accounts,
   applications,
@@ -408,24 +409,37 @@ export const exportReportCsv = async (
   return `${report.title}\n${lines.join("\n")}\n`
 }
 
+const describeFilters = (filters: ReportFilters) => {
+  const lines: string[] = []
+  if (filters.from) lines.push(`From: ${filters.from}`)
+  if (filters.to) lines.push(`To: ${filters.to}`)
+  if (filters.department) lines.push(`Department: ${filters.department}`)
+  if (filters.category) lines.push(`Opportunity type: ${filters.category}`)
+  if (filters.status) lines.push(`Status: ${filters.status}`)
+  if (filters.year) lines.push(`Graduation year: ${filters.year}`)
+  return lines
+}
+
 export const exportReportPdf = async (
   actor: PortalAccount,
   key: ReportKey,
   filters: ReportFilters = {},
 ) => {
-  const report = await buildReport(actor, key, filters)
-  const bytes = renderCvPdf({
+  const [report, school] = await Promise.all([buildReport(actor, key, filters), getLiveSchoolConfig()])
+  const headers = report.rows[0] ? Object.keys(report.rows[0]) : ["total"]
+  const filterLines = describeFilters(filters)
+  if (report.summary?.length) {
+    filterLines.push(
+      ...report.summary.map((row) => `Summary ${row.department} / ${row.year}: ${row.total}`),
+    )
+  }
+  const bytes = renderReportPdf({
+    centreName: school.centreName || school.schoolName || "CASEC",
     title: report.title,
-    template: "report",
-    sections: {
-      total: String(report.total),
-      ...(report.summary
-        ? {
-            totals: report.summary.map((row) => `${row.department} | ${row.year} | ${row.total}`),
-          }
-        : {}),
-      rows: report.rows.map((row) => Object.values(row).join(" | ")),
-    },
+    filters: filterLines,
+    headers,
+    rows: report.rows.map((row) => headers.map((header) => String(row[header] ?? ""))),
+    total: report.total,
   })
   await writeAudit({
     actorAccountId: actor.id,

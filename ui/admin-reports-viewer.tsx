@@ -1,7 +1,8 @@
 "use client"
 
-import { useMemo } from "react"
 import { useRouter } from "next/navigation"
+import { Button } from "@/ui/button"
+import { Field, Select } from "@/ui/field"
 import { sentenceCase, statusLabel } from "@/ui/labels"
 import { buildHref } from "@/ui/query"
 import { Table } from "@/ui/table"
@@ -11,6 +12,20 @@ export type ReportData = {
   total: number
   rows: Record<string, unknown>[]
   summary?: { department: string; year: string; total: number }[]
+}
+
+const REPORT_HELP: Record<string, string> = {
+  users: "Active student and alumni accounts with department and join date.",
+  employers: "Employer organisations and approval status.",
+  opportunities: "Job and internship listings by category and status.",
+  applications: "Applications with applicant, listing, and recruitment status.",
+  interviews: "Scheduled interviews linked to applications.",
+  appointments: "Counselling booking requests and confirmed sessions.",
+  siwes: "Industrial training placements and request status.",
+  seasons: "Graduate-trainee seasons and open or closed status.",
+  clinic: "CV clinic cases submitted for review.",
+  readiness: "Latest readiness scores by student or graduate.",
+  outcomes: "Graduate destination surveys, with a department and year summary.",
 }
 
 const chartLabel = (value: string) => {
@@ -31,55 +46,51 @@ export const AdminReportsViewer = ({
 }) => {
   const router = useRouter()
 
-  const downloadQuery = (format?: "csv" | "pdf") => {
+  const downloadQuery = (format: "csv" | "pdf") => {
     const params = new URLSearchParams()
     for (const [key, value] of Object.entries(filterQuery)) {
       if (value && value.trim()) params.set(key, value.trim())
     }
-    if (format) params.set("format", format)
+    params.set("format", format)
     return params.toString()
   }
-
-  const chartBars = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const row of report.rows) {
-      const raw = String(row.status ?? row.destination ?? row.role ?? row.category ?? "Other")
-      const label = chartLabel(raw)
-      counts.set(label, (counts.get(label) ?? 0) + 1)
-    }
-    const entries = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8)
-    const max = Math.max(1, ...entries.map((entry) => entry[1]))
-    return entries.map(([label, count]) => ({ label, count, pct: Math.round((count / max) * 100) }))
-  }, [report.rows])
 
   const headers = report.rows[0] ? Object.keys(report.rows[0]) : ["No records"]
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-3 md:grid-cols-3">
-        {Object.entries(titles).map(([key, title]) => (
-          <button
-            key={key}
-            type="button"
-            className={`min-h-11 rounded-xl border px-4 py-3 text-left text-sm font-medium text-[var(--color-heading)] ${
-              selectedKey === key ? "border-[var(--color-primary)] bg-[var(--color-card)]" : "border-[var(--color-border)] bg-[var(--color-card)]"
-            }`}
-            onClick={() => router.push(buildHref("/admin/reports", { ...filterQuery, key }))}
+      <div className="max-w-xl">
+        <Field id="report-type" label="Report type" hint="Choose one report, then download every matching row.">
+          <Select
+            id="report-type"
+            value={selectedKey}
+            onChange={(event) =>
+              router.push(buildHref("/admin/reports", { ...filterQuery, key: event.target.value }))
+            }
           >
-            {title}
-          </button>
-        ))}
+            {Object.entries(titles).map(([key, title]) => (
+              <option key={key} value={key}>
+                {title}
+              </option>
+            ))}
+          </Select>
+        </Field>
       </div>
 
       <section className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-[var(--color-heading)]">{report.title}</h2>
-            <p className="type-help">{report.total} matching {report.total === 1 ? "record" : "records"}</p>
+            <p className="mt-1 type-help">{REPORT_HELP[selectedKey] ?? "Centre analytics export."}</p>
+            <p className="mt-2 text-sm font-medium text-[var(--color-foreground)]">
+              {report.total} matching {report.total === 1 ? "record" : "records"}
+            </p>
           </div>
-          <div className="flex gap-3 text-sm font-semibold text-[var(--color-primary)]">
-            <a href={`/api/reports?${downloadQuery("csv")}`} className="underline">Download CSV</a>
-            <a href={`/api/reports?${downloadQuery("pdf")}`} className="underline">Download PDF</a>
+          <div className="flex flex-wrap gap-2">
+            <Button href={`/api/reports?${downloadQuery("csv")}`} variant="secondary">
+              Download CSV
+            </Button>
+            <Button href={`/api/reports?${downloadQuery("pdf")}`}>Download PDF</Button>
           </div>
         </div>
 
@@ -95,21 +106,6 @@ export const AdminReportsViewer = ({
           </Table>
         ) : null}
 
-        {chartBars.length > 0 ? (
-          <div className="space-y-2 rounded-lg bg-[var(--color-muted)] p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">Breakdown</p>
-            {chartBars.map((bar) => (
-              <div key={bar.label} className="grid grid-cols-[140px_1fr_48px] items-center gap-3 text-xs">
-                <span className="truncate font-medium text-[var(--color-foreground)]">{bar.label}</span>
-                <div className="h-3 overflow-hidden rounded-full bg-gray-200">
-                  <div className="h-full rounded-full bg-[var(--color-primary)]" style={{ width: `${bar.pct}%` }} />
-                </div>
-                <span className="text-right font-semibold text-[var(--color-foreground)]">{bar.count}</span>
-              </div>
-            ))}
-          </div>
-        ) : null}
-
         <Table headers={headers.map((header) => sentenceCase(header))}>
           {report.rows.length === 0 ? (
             <tr>
@@ -118,7 +114,7 @@ export const AdminReportsViewer = ({
               </td>
             </tr>
           ) : (
-            report.rows.map((row, index) => (
+            report.rows.slice(0, 200).map((row, index) => (
               <tr key={index} className="border-t border-[var(--color-border)]">
                 {headers.map((header) => (
                   <td key={header} className="px-3 py-2 text-sm text-[var(--color-foreground)]">
@@ -131,6 +127,9 @@ export const AdminReportsViewer = ({
             ))
           )}
         </Table>
+        {report.rows.length > 200 ? (
+          <p className="type-help">Showing the first 200 rows on screen. Downloads include every matching row.</p>
+        ) : null}
       </section>
     </div>
   )

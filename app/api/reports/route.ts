@@ -33,13 +33,19 @@ export const GET = async (request: Request) => {
     if (format === "csv") {
       const csv = await exportReportCsv(session.account, key, filters)
       return new NextResponse(csv, {
-        headers: { "content-type": "text/csv; charset=utf-8" },
+        headers: {
+          "content-type": "text/csv; charset=utf-8",
+          "content-disposition": `attachment; filename="${key}-report.csv"`,
+        },
       })
     }
     if (format === "pdf") {
       const pdf = await exportReportPdf(session.account, key, filters)
       return new NextResponse(Buffer.from(pdf), {
-        headers: { "content-type": "application/pdf" },
+        headers: {
+          "content-type": "application/pdf",
+          "content-disposition": `attachment; filename="${key}-report.pdf"`,
+        },
       })
     }
     return NextResponse.json(await buildReport(session.account, key, filters))
