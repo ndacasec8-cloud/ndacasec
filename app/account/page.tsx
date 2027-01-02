@@ -7,6 +7,7 @@ import { Pagination } from "@/ui/pagination"
 import { buildHref, pageParam, type SearchParams } from "@/ui/query"
 import { ChangePasswordForm } from "@/ui/change-password-form"
 import { NotificationCentre } from "@/ui/notification-centre"
+import { AvatarField } from "@/ui/avatar-field"
 import { RoleShell } from "@/ui/role-shell"
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
@@ -22,6 +23,12 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       title="Account"
       description="Your sign-in details, password, and notification preferences."
     >
+      <AvatarField
+        accountId={session.account.id}
+        name={session.account.fullName}
+        ready={session.account.avatarStatus === "ready"}
+        version={session.account.avatarUpdatedAt?.getTime() ?? null}
+      />
       <p>
         Signed in as {session.account.fullName} ({session.account.email}).
       </p>

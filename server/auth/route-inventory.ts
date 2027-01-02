@@ -47,6 +47,9 @@ const ACCESS: Record<string, RouteAccess> = {
   "api/files/complete": "session",
   "api/files/[id]/download": "session",
   "api/files/[id]/content": "session",
+  "api/avatars": "session",
+  "api/avatars/[accountId]/[size]": "session",
+  "api/admin/avatars/[accountId]": ["casec_admin", "system_admin"],
   "api/profile": ["student", "alumni"],
   "api/profile/[accountId]": ["student", "alumni", "casec_admin", "system_admin"],
   "api/profile/documents": ["student", "alumni"],
@@ -65,6 +68,10 @@ const ACCESS: Record<string, RouteAccess> = {
   "api/siwes": ["student", "employer", "casec_admin", "system_admin"],
   "api/siwes/[id]": "session",
   "api/directory": ["student", "alumni", "casec_admin", "system_admin"],
+  "api/directory/[id]": ["student", "alumni", "casec_admin", "system_admin"],
+  "api/directory/[id]/photo": ["student", "alumni", "casec_admin", "system_admin"],
+  "api/connections": ["student", "alumni", "casec_admin", "system_admin"],
+  "api/connections/[id]": ["student", "alumni"],
   "api/mentoring": ["student", "alumni"],
   "api/outcomes": ["alumni", "casec_admin", "system_admin"],
   "api/readiness": ["student", "casec_admin", "system_admin"],
@@ -139,7 +146,11 @@ export const buildRouteInventory = async (): Promise<RouteInventoryEntry[]> => {
     }
     return {
       file,
-      path: `/${file.replace("[id]", FAKE_ID).replace("[accountId]", FAKE_ID).replace("[...all]", "session")}`,
+      path: `/${file
+        .replace("[id]", FAKE_ID)
+        .replace("[accountId]", FAKE_ID)
+        .replace("[size]", "128")
+        .replace("[...all]", "session")}`,
       methods: ["GET"],
       access,
     }

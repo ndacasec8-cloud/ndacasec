@@ -5,7 +5,15 @@ import { Alert } from "@/ui/alert"
 import { Button } from "@/ui/button"
 import { Field, Input, Select, Textarea } from "@/ui/field"
 
-export const DirectoryPreferenceForm = () => {
+export type DirectoryPreference = {
+  optedIn: boolean
+  mentoringAvailable: boolean
+  allowContact: boolean
+  visibleFields: string[]
+  sector: string
+}
+
+export const DirectoryPreferenceForm = ({ initial }: { initial: DirectoryPreference }) => {
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
 
@@ -14,6 +22,9 @@ export const DirectoryPreferenceForm = () => {
     setError("")
     setMessage("")
     const form = new FormData(event.currentTarget)
+    const visibleFields = ["fullName", "graduationYear", "department", "sector"].filter(
+      (field) => field === "fullName" || form.get(`field-${field}`) === "on",
+    )
     const response = await fetch("/api/directory", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -21,7 +32,7 @@ export const DirectoryPreferenceForm = () => {
         optedIn: form.get("optedIn") === "on",
         mentoringAvailable: form.get("mentoringAvailable") === "on",
         allowContact: form.get("allowContact") === "on",
-        visibleFields: ["fullName", "graduationYear", "department"],
+        visibleFields,
         sector: String(form.get("sector") ?? ""),
       }),
     })
@@ -39,19 +50,51 @@ export const DirectoryPreferenceForm = () => {
       {message ? <Alert tone="success">{message}</Alert> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
       <label className="flex min-h-11 items-center gap-3">
-        <input id="optedIn" name="optedIn" type="checkbox" defaultChecked />
+        <input id="optedIn" name="optedIn" type="checkbox" defaultChecked={initial.optedIn} />
         <span>Show me in the alumni directory</span>
       </label>
       <label className="flex min-h-11 items-center gap-3">
-        <input id="mentoringAvailable" name="mentoringAvailable" type="checkbox" defaultChecked />
+        <input
+          id="mentoringAvailable"
+          name="mentoringAvailable"
+          type="checkbox"
+          defaultChecked={initial.mentoringAvailable}
+        />
         <span>Available for mentoring</span>
       </label>
       <label className="flex min-h-11 items-center gap-3">
-        <input id="allowContact" name="allowContact" type="checkbox" />
-        <span>Allow contact email to be shown</span>
+        <input id="allowContact" name="allowContact" type="checkbox" defaultChecked={initial.allowContact} />
+        <span>Allow email and LinkedIn to be shown to accepted connections</span>
+      </label>
+      <label className="flex min-h-11 items-center gap-3">
+        <input
+          id="field-department"
+          name="field-department"
+          type="checkbox"
+          defaultChecked={initial.visibleFields.includes("department")}
+        />
+        <span>Show department</span>
+      </label>
+      <label className="flex min-h-11 items-center gap-3">
+        <input
+          id="field-graduationYear"
+          name="field-graduationYear"
+          type="checkbox"
+          defaultChecked={initial.visibleFields.includes("graduationYear")}
+        />
+        <span>Show graduation year</span>
+      </label>
+      <label className="flex min-h-11 items-center gap-3">
+        <input
+          id="field-sector"
+          name="field-sector"
+          type="checkbox"
+          defaultChecked={initial.visibleFields.includes("sector")}
+        />
+        <span>Show sector</span>
       </label>
       <Field id="sector" label="Sector">
-        <Input id="sector" name="sector" />
+        <Input id="sector" name="sector" defaultValue={initial.sector} />
       </Field>
       <Button type="submit">Save directory preference</Button>
     </form>

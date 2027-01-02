@@ -1,30 +1,25 @@
 import Link from "next/link"
+import { Avatar } from "@/ui/avatar"
 import { StatusBadge } from "@/ui/status-badge"
-
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("") || "?"
 
 export const PersonCell = ({
   href,
   name,
   detail,
   badge,
+  accountId,
+  avatarReady,
 }: {
   href?: string
   name: string
   detail?: string | null
   badge?: { status: string; label?: string }
+  accountId?: string
+  avatarReady?: boolean
 }) => {
   const content = (
     <>
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-muted)] text-xs font-semibold text-[var(--color-heading)]" aria-hidden="true">
-        {initials(name)}
-      </span>
+      <Avatar accountId={accountId} name={name} size={32} ready={Boolean(avatarReady)} />
       <span className="min-w-0">
         <span className={`block font-semibold ${href ? "text-[var(--color-link)]" : "text-[var(--color-heading)]"}`}>{name}</span>
         {detail ? <span className="type-help mt-0.5 block [overflow-wrap:anywhere]">{detail}</span> : null}

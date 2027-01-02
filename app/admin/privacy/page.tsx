@@ -1,5 +1,6 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { listDirectoryForStaff } from "@/server/services/alumni-campus"
+import { listConnectionsForStaff } from "@/server/services/alumni-connect"
 import { listPrivacyQueue } from "@/server/services/privacy"
 import { AdminPrivacyManager } from "@/ui/admin-privacy-manager"
 import { FilterToolbar } from "@/ui/filter-toolbar"
@@ -16,9 +17,10 @@ export default async function AdminPrivacyPage({ searchParams }: { searchParams:
     status: textParam(params, "status"),
     kind: textParam(params, "kind"),
   }
-  const [privacy, directory] = await Promise.all([
+  const [privacy, directory, connections] = await Promise.all([
     listPrivacyQueue(session.account, filters).catch(() => []),
     listDirectoryForStaff(session.account).catch(() => []),
+    listConnectionsForStaff(session.account).catch(() => []),
   ])
   return (
     <RoleShell
@@ -76,6 +78,13 @@ export default async function AdminPrivacyPage({ searchParams }: { searchParams:
           graduationYear: row.graduationYear,
           sector: row.sector,
           hidden: row.hiddenByStaff,
+        }))}
+        initialConnections={connections.map((row) => ({
+          id: row.id,
+          status: row.status,
+          requesterName: row.requesterName,
+          addresseeName: row.addresseeName,
+          message: row.message,
         }))}
       />
     </RoleShell>

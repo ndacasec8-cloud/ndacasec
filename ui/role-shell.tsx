@@ -46,6 +46,9 @@ export const RoleShell = async ({
       portalTitle={document.portalTitles[role]}
       accountLabel={`${roleLabel(role, school.roleLabels)} Account`}
       userName={session?.account.fullName ?? "Account"}
+      accountId={session?.account.id}
+      avatarReady={session?.account.avatarStatus === "ready"}
+      avatarVersion={session?.account.avatarUpdatedAt?.getTime() ?? null}
       title={title}
       description={description}
       actions={actions}

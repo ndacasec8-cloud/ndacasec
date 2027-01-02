@@ -14,6 +14,9 @@ export const handleRouteError = (error: unknown) => {
   if (
     message === "Document not found" ||
     message === "Account not found" ||
+    message === "Profile picture must be 5 MB or smaller" ||
+    message === "Use a JPEG, PNG, WebP, or HEIC picture" ||
+    message === "The picture could not be processed" ||
     message === "Profile not found" ||
     message === "Opportunity not found" ||
     message === "Organisation not found" ||
@@ -31,6 +34,7 @@ export const handleRouteError = (error: unknown) => {
     message === "SIWES record not found" ||
     message === "Season not found" ||
     message === "Directory not found" ||
+    message === "Connection not found" ||
     message === "Mentoring request not found" ||
     message === "Outcome survey not found" ||
     message === "Readiness score not found" ||

@@ -28,6 +28,11 @@ export const handleJob = async (jobType: string, payload: JobPayload): Promise<v
     }
     return
   }
+  if (jobType === "process_avatar") {
+    const { processAvatar } = await import("@/server/services/avatars")
+    await processAvatar(String(payload.accountId ?? ""))
+    return
+  }
   if (jobType === "mentoring_reminder") {
     const { deliverMentoringReminder } = await import("@/server/services/alumni-campus")
     await deliverMentoringReminder(String(payload.requestId ?? ""))

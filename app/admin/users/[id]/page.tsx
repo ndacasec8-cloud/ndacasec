@@ -6,7 +6,9 @@ import type { AccountStatus } from "@/server/auth/roles"
 import { getAccountDetail } from "@/server/services/account-admin"
 import { listAuditEntries } from "@/server/services/audit"
 import { getLiveSchoolConfig } from "@/server/services/overlay"
+import { AdminAvatarRemove } from "@/ui/admin-avatar-remove"
 import { AlumniConvertForm } from "@/ui/alumni-convert-form"
+import { Avatar } from "@/ui/avatar"
 import { Alert } from "@/ui/alert"
 import { AuditList } from "@/ui/audit-list"
 import { DecisionActions, type DecisionAction } from "@/ui/decision-actions"
@@ -140,6 +142,16 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
       <div className="space-y-6">
         <SectionCard title="Account">
           <div className="space-y-5">
+            <div className="flex flex-wrap items-center gap-3">
+              <Avatar
+                accountId={account.id}
+                name={account.fullName}
+                size={64}
+                ready={account.avatarStatus === "ready"}
+                version={account.avatarUpdatedAt?.getTime() ?? null}
+              />
+              {account.avatarStatus === "ready" ? <AdminAvatarRemove accountId={account.id} name={account.fullName} /> : null}
+            </div>
             <p className="flex flex-wrap items-center gap-2 text-sm text-[var(--color-foreground)]">
               <StatusBadge status={account.status} />
               {roleLabel(account.role, roleLabels)}

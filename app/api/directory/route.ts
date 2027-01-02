@@ -27,6 +27,10 @@ export const GET = async (request: Request) => {
         graduationYear: url.searchParams.get("graduationYear")
           ? Number(url.searchParams.get("graduationYear"))
           : undefined,
+        employer: url.searchParams.get("employer") ?? undefined,
+        industry: url.searchParams.get("industry") ?? undefined,
+        jobType: url.searchParams.get("jobType") ?? undefined,
+        faculty: url.searchParams.get("faculty") ?? undefined,
       }),
     })
   } catch (error) {

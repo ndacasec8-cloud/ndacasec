@@ -3,6 +3,7 @@ import { getDb } from "@/server/db/client"
 import {
   accounts,
   alumniProfiles,
+  directoryEntries,
   documents,
   profileDocuments,
   studentProfiles,
@@ -34,6 +35,15 @@ export type ProfileInput = {
   biography?: string
   links?: string[]
   employmentStatus?: string
+  currentEmployer?: string
+  jobTitle?: string
+  jobType?: string
+  industry?: string
+  location?: string
+  linkedinUrl?: string
+  highlights?: string
+  mentoringAvailability?: "available" | "limited" | "not_available"
+  fieldVisibility?: Record<string, boolean>
 }
 
 export type ProfileView = {
@@ -58,6 +68,15 @@ export type ProfileView = {
   biography: string | null
   links: string[]
   employmentStatus: string | null
+  currentEmployer: string | null
+  jobTitle: string | null
+  jobType: string | null
+  industry: string | null
+  location: string | null
+  linkedinUrl: string | null
+  highlights: string | null
+  mentoringAvailability: "available" | "limited" | "not_available"
+  fieldVisibility: Record<string, boolean>
   cvDocumentId: string | null
   completeness: number
   missing: string[]
@@ -278,6 +297,15 @@ export const getProfileForAccount = async (
       biography: profile.biography,
       links: (profile.links as string[]) ?? [],
       employmentStatus: null,
+      currentEmployer: null,
+      jobTitle: null,
+      jobType: null,
+      industry: null,
+      location: null,
+      linkedinUrl: null,
+      highlights: null,
+      mentoringAvailability: "not_available",
+      fieldVisibility: {},
       cvDocumentId: profile.cvDocumentId,
       completeness: completenessOf(missing, Math.max(total, missing.length)),
       missing,
@@ -317,6 +345,18 @@ export const getProfileForAccount = async (
     biography: profile.biography,
     links: (profile.links as string[]) ?? [],
     employmentStatus: profile.employmentStatus,
+    currentEmployer: profile.currentEmployer,
+    jobTitle: profile.jobTitle,
+    jobType: profile.jobType,
+    industry: profile.industry,
+    location: profile.location,
+    linkedinUrl: profile.linkedinUrl,
+    highlights: profile.highlights,
+    mentoringAvailability:
+      profile.mentoringAvailability === "available" || profile.mentoringAvailability === "limited"
+        ? profile.mentoringAvailability
+        : "not_available",
+    fieldVisibility: (profile.fieldVisibility as Record<string, boolean>) ?? {},
     cvDocumentId: profile.cvDocumentId,
     completeness: completenessOf(missing, REQUIRED_ALUMNI.length + graduatePack.length),
     missing,
@@ -402,8 +442,28 @@ export const updateProfile = async (
         ...(input.employmentStatus !== undefined
           ? { employmentStatus: input.employmentStatus }
           : {}),
+        ...(input.currentEmployer !== undefined ? { currentEmployer: input.currentEmployer } : {}),
+        ...(input.jobTitle !== undefined ? { jobTitle: input.jobTitle } : {}),
+        ...(input.jobType !== undefined ? { jobType: input.jobType } : {}),
+        ...(input.industry !== undefined ? { industry: input.industry } : {}),
+        ...(input.location !== undefined ? { location: input.location } : {}),
+        ...(input.linkedinUrl !== undefined ? { linkedinUrl: input.linkedinUrl } : {}),
+        ...(input.highlights !== undefined ? { highlights: input.highlights } : {}),
+        ...(input.mentoringAvailability !== undefined
+          ? { mentoringAvailability: input.mentoringAvailability }
+          : {}),
+        ...(input.fieldVisibility !== undefined ? { fieldVisibility: input.fieldVisibility } : {}),
       })
       .where(eq(alumniProfiles.accountId, account.id))
+    if (input.mentoringAvailability !== undefined) {
+      await db
+        .update(directoryEntries)
+        .set({
+          mentoringAvailable: input.mentoringAvailability !== "not_available",
+          updatedAt: new Date(),
+        })
+        .where(eq(directoryEntries.accountId, account.id))
+    }
   }
   if (input.matricNumber || input.department || input.level || input.graduationYear || input.phone) {
     await db

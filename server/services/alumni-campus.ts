@@ -132,52 +132,18 @@ export const searchDirectory = async (input: {
   query?: string
   department?: string
   graduationYear?: number
+  employer?: string
+  industry?: string
+  jobType?: string
+  faculty?: string
 }) => {
-  await requireModule("alumni")
-  if (input.viewer.role !== "student" && input.viewer.role !== "alumni" && !isCentreAdmin(input.viewer.role)) {
-    throw new Error("Directory not found")
-  }
-  const db = getDb()
-  const rows = await db
-    .select({
-      accountId: directoryEntries.accountId,
-      visibleFields: directoryEntries.visibleFields,
-      allowContact: directoryEntries.allowContact,
-      mentoringAvailable: directoryEntries.mentoringAvailable,
-      sector: directoryEntries.sector,
-      optedIn: directoryEntries.optedIn,
-      hiddenByStaff: directoryEntries.hiddenByStaff,
-      fullName: accounts.fullName,
-      email: accounts.email,
-      status: accounts.status,
-      phone: accounts.phone,
-      department: alumniProfiles.department,
-      graduationYear: alumniProfiles.graduationYear,
-      employmentStatus: alumniProfiles.employmentStatus,
-    })
-    .from(directoryEntries)
-    .innerJoin(accounts, eq(accounts.id, directoryEntries.accountId))
-    .innerJoin(alumniProfiles, eq(alumniProfiles.accountId, directoryEntries.accountId))
-  return rows
-    .filter((row) => row.optedIn && !row.hiddenByStaff && row.status !== "retired")
-    .filter((row) => {
-      if (input.department && row.department !== input.department) return false
-      if (input.graduationYear && row.graduationYear !== input.graduationYear) return false
-      if (input.query && !row.fullName.toLowerCase().includes(input.query.toLowerCase())) return false
-      return true
-    })
-    .map((row) => {
-      const fields = (row.visibleFields as string[]) ?? []
-      return {
-        accountId: row.accountId,
-        fullName: fields.includes("fullName") ? row.fullName : "Alumni",
-        department: fields.includes("department") ? row.department : null,
-        graduationYear: fields.includes("graduationYear") ? row.graduationYear : null,
-        sector: fields.includes("sector") ? row.sector : null,
-        mentoringAvailable: row.mentoringAvailable,
-        contactEmail: row.allowContact ? row.email : null,
-      }
-    })
+  const { searchAlumniDirectory } = await import("@/server/services/alumni-connect")
+  const rows = await searchAlumniDirectory(input)
+  return rows.map((row) => ({
+    ...row,
+    sector: row.sector,
+    contactEmail: null as string | null,
+  }))
 }
 
 export const listDirectoryForStaff = async (actor: PortalAccount) => {

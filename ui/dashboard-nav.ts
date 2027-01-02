@@ -76,6 +76,7 @@ export const dashboardNav = (role: Role): DashboardNavItem[] => {
       { href: "/siwes", label: "Industrial training", icon: "training", module: "siwes" },
       { href: "/seasons", label: "Trainee seasons", icon: "jobs", module: "traineeSeasons" },
       { href: "/directory", label: "Alumni Connect", icon: "directory", module: "alumni" },
+      { href: "/connections", label: "My connections", icon: "directory", module: "alumni" },
       { href: "/student/profile", label: "My Profile", icon: "profile" },
       { href: "/account", label: "Account", icon: "settings" },
     ]
@@ -94,6 +95,7 @@ export const dashboardNav = (role: Role): DashboardNavItem[] => {
       { href: "/cv-clinic", label: "CV clinic", icon: "clinic", module: "cvClinic" },
       { href: "/seasons", label: "Trainee seasons", icon: "jobs", module: "traineeSeasons" },
       { href: "/directory", label: "Alumni Connect", icon: "directory", module: "alumni" },
+      { href: "/connections", label: "My connections", icon: "directory", module: "alumni" },
       { href: "/outcomes", label: "Outcomes", icon: "outcomes" },
       { href: "/alumni/profile", label: "My Profile", icon: "profile" },
       { href: "/account", label: "Account", icon: "settings" },

@@ -1,6 +1,7 @@
 import { requirePageRole } from "@/server/auth/page-guards"
 import { getLiveSchoolConfig, getPublishedDocument } from "@/server/services/overlay"
 import { getOwnProfile } from "@/server/services/profiles"
+import { AvatarField } from "@/ui/avatar-field"
 import { ProfileForm } from "@/ui/profile-form"
 import { RoleShell } from "@/ui/role-shell"
 
@@ -14,6 +15,12 @@ export default async function StudentProfilePage() {
       title="Student profile"
       description="Your student profile, documents, and readiness."
     >
+      <AvatarField
+        accountId={session.account.id}
+        name={session.account.fullName}
+        ready={session.account.avatarStatus === "ready"}
+        version={session.account.avatarUpdatedAt?.getTime() ?? null}
+      />
       <ProfileForm
         role="student"
         departments={school.departments}

@@ -109,6 +109,8 @@ export const accounts = pgTable(
     privacyNoticeVersion: text("privacy_notice_version"),
     privacyAcceptedAt: timestamp("privacy_accepted_at", { withTimezone: true }),
     organisationId: uuid("organisation_id"),
+    avatarStatus: text("avatar_status").notNull().default("none"),
+    avatarUpdatedAt: timestamp("avatar_updated_at", { withTimezone: true }),
     ...timestamps,
   },
   (table) => [
@@ -393,6 +395,15 @@ export const alumniProfiles = pgTable(
     biography: text("biography"),
     links: jsonb("links").notNull().default([]),
     employmentStatus: text("employment_status"),
+    currentEmployer: text("current_employer"),
+    jobTitle: text("job_title"),
+    jobType: text("job_type"),
+    industry: text("industry"),
+    location: text("location"),
+    linkedinUrl: text("linkedin_url"),
+    highlights: text("highlights"),
+    mentoringAvailability: text("mentoring_availability").notNull().default("not_available"),
+    fieldVisibility: jsonb("field_visibility").notNull().default({}),
     cvDocumentId: uuid("cv_document_id").references(() => documents.id),
     completeness: integer("completeness").notNull().default(0),
     ...timestamps,
@@ -888,6 +899,26 @@ export const directoryEntries = pgTable("directory_entries", {
   ...timestamps,
 })
 
+export const alumniConnections = pgTable(
+  "alumni_connections",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    requesterAccountId: uuid("requester_account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    addresseeAccountId: uuid("addressee_account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    status: text("status").notNull(),
+    message: text("message"),
+    ...timestamps,
+  },
+  (table) => [
+    index("alumni_connections_addressee_idx").on(table.addresseeAccountId, table.status),
+    index("alumni_connections_requester_idx").on(table.requesterAccountId, table.status),
+  ],
+)
+
 export const mentoringRequests = pgTable("mentoring_requests", {
   id: uuid("id").primaryKey().defaultRandom(),
   mentorAccountId: uuid("mentor_account_id")
@@ -1245,6 +1276,7 @@ export const schema = {
   traineeSeasons,
   traineeSeasonEmployers,
   directoryEntries,
+  alumniConnections,
   mentoringRequests,
   mentoringReports,
   outcomeSurveys,

@@ -21,6 +21,7 @@ import {
   X,
 } from "lucide-react"
 import type { BrandLogoImage } from "@/server/customiser/document"
+import { Avatar } from "@/ui/avatar"
 import { BrandLogo, type LogoStyle } from "@/ui/brand-logo"
 import { LogoutButton } from "@/ui/logout-button"
 import { NotificationBell } from "@/ui/notification-bell"
@@ -54,6 +55,9 @@ export const DashboardFrame = ({
   portalTitle,
   accountLabel,
   userName,
+  accountId,
+  avatarReady,
+  avatarVersion,
   title,
   description,
   actions,
@@ -67,6 +71,9 @@ export const DashboardFrame = ({
   portalTitle: string
   accountLabel: string
   userName: string
+  accountId?: string
+  avatarReady?: boolean
+  avatarVersion?: number | null
   title: string
   description?: string
   actions?: ReactNode
@@ -168,7 +175,8 @@ export const DashboardFrame = ({
           </div>
           <div className="flex items-center gap-3">
             <NotificationBell />
-            <Link href="/account" className="hidden min-h-11 items-center text-sm font-medium text-[var(--color-foreground)] sm:inline-flex">
+            <Link href="/account" className="hidden min-h-11 items-center gap-2 text-sm font-medium text-[var(--color-foreground)] sm:inline-flex">
+              <Avatar accountId={accountId} name={userName} size={32} ready={Boolean(avatarReady)} version={avatarVersion} />
               {userName}
             </Link>
             <LogoutButton />

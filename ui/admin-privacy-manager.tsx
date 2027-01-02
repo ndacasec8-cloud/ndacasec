@@ -39,15 +39,26 @@ const kindLabel = (kind: string) => {
 
 const openStatus = (status: string) => status === "pending" || status === "submitted"
 
+export type ConnectionModerationRow = {
+  id: string
+  status: string
+  requesterName: string
+  addresseeName: string
+  message: string | null
+}
+
 export const AdminPrivacyManager = ({
   initialPrivacy,
   initialDirectory,
+  initialConnections = [],
 }: {
   initialPrivacy: PrivacyRow[]
   initialDirectory: DirectoryModerationRow[]
+  initialConnections?: ConnectionModerationRow[]
 }) => {
   const [privacy, setPrivacy] = useState(initialPrivacy)
   const [directory, setDirectory] = useState(initialDirectory)
+  const [connections, setConnections] = useState(initialConnections)
   const [reasons, setReasons] = useState<Record<string, string>>({})
   const [exports, setExports] = useState<Record<string, unknown>>({})
   const [message, setMessage] = useState("")
@@ -99,6 +110,27 @@ export const AdminPrivacyManager = ({
     link.download = `privacy-export-${row.id}.json`
     link.click()
     URL.revokeObjectURL(href)
+  }
+
+  const moderateConnection = async (connectionId: string, action: "remove" | "block") => {
+    setError("")
+    setMessage("")
+    const response = await fetch("/api/connections", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ connectionId, action }),
+    })
+    const body = (await response.json()) as { error?: string }
+    if (!response.ok) {
+      setError(body.error ?? "The connection could not be updated")
+      return
+    }
+    setConnections((current) =>
+      action === "remove"
+        ? current.filter((row) => row.id !== connectionId)
+        : current.map((row) => (row.id === connectionId ? { ...row, status: "blocked" } : row)),
+    )
+    setMessage(action === "remove" ? "The connection was removed." : "The connection was blocked.")
   }
 
   const toggleDirectoryEntry = async (accountId: string, hidden: boolean) => {
@@ -213,6 +245,39 @@ export const AdminPrivacyManager = ({
                   >
                     {row.hidden ? "Show entry" : "Hide entry"}
                   </Button>
+                </td>
+              </tr>
+            ))
+          )}
+        </Table>
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="text-base font-semibold text-[var(--color-heading)]">Alumni connections</h2>
+        <Table headers={["People", "Status", "Note", "Action"]}>
+          {connections.length === 0 ? (
+            <tr>
+              <td colSpan={4} className="px-3 py-6 text-center type-help">
+                No connection requests.
+              </td>
+            </tr>
+          ) : (
+            connections.map((row) => (
+              <tr key={row.id} className="border-t border-[var(--color-border)]">
+                <td className="px-3 py-3 text-sm">
+                  {row.requesterName} → {row.addresseeName}
+                </td>
+                <td className="px-3 py-3 text-sm">{row.status}</td>
+                <td className="px-3 py-3 text-sm">{row.message ?? "—"}</td>
+                <td className="px-3 py-3">
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" variant="secondary" onClick={() => void moderateConnection(row.id, "block")}>
+                      Block
+                    </Button>
+                    <Button type="button" variant="danger" onClick={() => void moderateConnection(row.id, "remove")}>
+                      Remove
+                    </Button>
+                  </div>
                 </td>
               </tr>
             ))

@@ -90,7 +90,14 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
             id: row.id,
             exportValues: [row.fullName, row.email, roleLabel(row.role, roleLabels), row.status, formatDate(row.createdAt)],
             cells: [
-              <PersonCell key="person" href={`${PATH}/${row.id}`} name={row.fullName} detail={row.email} />,
+              <PersonCell
+                key="person"
+                href={`${PATH}/${row.id}`}
+                name={row.fullName}
+                detail={row.email}
+                accountId={row.id}
+                avatarReady={row.avatarStatus === "ready"}
+              />,
               <span key="role" className={WIDE}>{roleLabel(row.role, roleLabels)}</span>,
               <StatusBadge key="status" status={row.status} />,
               <span key="joined" className={`whitespace-nowrap ${WIDE}`}>{formatDate(row.createdAt)}</span>,
