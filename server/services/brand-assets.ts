@@ -7,7 +7,28 @@ import { getDb } from "@/server/db/client"
 import { brandAssets } from "@/server/db/schema"
 import type { PortalAccount } from "@/server/services/accounts"
 
-const ALLOWED = new Set(["logo", "favicon", "hero-1", "hero-2", "hero-3", "hero-4", "hero-5", "hero-6"])
+const ALLOWED = new Set([
+  "logo",
+  "favicon",
+  "hero-1",
+  "hero-2",
+  "hero-3",
+  "hero-4",
+  "hero-5",
+  "hero-6",
+  "team-1",
+  "team-2",
+  "team-3",
+  "team-4",
+  "team-5",
+  "team-6",
+  "team-7",
+  "team-8",
+  "team-9",
+  "team-10",
+  "team-11",
+  "team-12",
+])
 
 export const storeBrandAsset = async (input: {
   actor: PortalAccount

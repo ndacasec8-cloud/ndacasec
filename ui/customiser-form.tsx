@@ -637,9 +637,21 @@ export const CustomiserForm = ({
             {document.home.slides.map((slide, index) => (
               <fieldset key={index} className="min-w-0 space-y-4 rounded-xl border border-[var(--color-border)] p-4">
                 <legend className="px-2 font-semibold">Slide {index + 1}</legend>
+                <Field id={`slide-eyebrow-${index}`} label="Eyebrow">
+                  <Input id={`slide-eyebrow-${index}`} value={slide.eyebrow} onChange={(event) => {
+                    const slides = document.home.slides.map((item, itemIndex) => itemIndex === index ? { ...item, eyebrow: event.target.value } : item)
+                    setDocument({ ...document, home: { ...document.home, slides } })
+                  }} />
+                </Field>
                 <Field id={`slide-title-${index}`} label="Headline">
                   <Input id={`slide-title-${index}`} value={slide.title} onChange={(event) => {
                     const slides = document.home.slides.map((item, itemIndex) => itemIndex === index ? { ...item, title: event.target.value } : item)
+                    setDocument({ ...document, home: { ...document.home, slides } })
+                  }} />
+                </Field>
+                <Field id={`slide-subtitle-${index}`} label="Subtitle">
+                  <Input id={`slide-subtitle-${index}`} value={slide.subtitle} onChange={(event) => {
+                    const slides = document.home.slides.map((item, itemIndex) => itemIndex === index ? { ...item, subtitle: event.target.value } : item)
                     setDocument({ ...document, home: { ...document.home, slides } })
                   }} />
                 </Field>
@@ -649,6 +661,32 @@ export const CustomiserForm = ({
                     setDocument({ ...document, home: { ...document.home, slides } })
                   }} />
                 </Field>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <Field id={`slide-primary-label-${index}`} label="Primary button label">
+                    <Input id={`slide-primary-label-${index}`} value={slide.primary.label} onChange={(event) => {
+                      const slides = document.home.slides.map((item, itemIndex) => itemIndex === index ? { ...item, primary: { ...item.primary, label: event.target.value } } : item)
+                      setDocument({ ...document, home: { ...document.home, slides } })
+                    }} />
+                  </Field>
+                  <Field id={`slide-primary-href-${index}`} label="Primary button link" hint="Use a site path such as /about, or an https:// address.">
+                    <Input id={`slide-primary-href-${index}`} value={slide.primary.href} onChange={(event) => {
+                      const slides = document.home.slides.map((item, itemIndex) => itemIndex === index ? { ...item, primary: { ...item.primary, href: event.target.value } } : item)
+                      setDocument({ ...document, home: { ...document.home, slides } })
+                    }} />
+                  </Field>
+                  <Field id={`slide-secondary-label-${index}`} label="Secondary button label">
+                    <Input id={`slide-secondary-label-${index}`} value={slide.secondary.label} onChange={(event) => {
+                      const slides = document.home.slides.map((item, itemIndex) => itemIndex === index ? { ...item, secondary: { ...item.secondary, label: event.target.value } } : item)
+                      setDocument({ ...document, home: { ...document.home, slides } })
+                    }} />
+                  </Field>
+                  <Field id={`slide-secondary-href-${index}`} label="Secondary button link" hint="Use a site path such as /opportunities, or an https:// address.">
+                    <Input id={`slide-secondary-href-${index}`} value={slide.secondary.href} onChange={(event) => {
+                      const slides = document.home.slides.map((item, itemIndex) => itemIndex === index ? { ...item, secondary: { ...item.secondary, href: event.target.value } } : item)
+                      setDocument({ ...document, home: { ...document.home, slides } })
+                    }} />
+                  </Field>
+                </div>
                 <ImageUpload
                   label={`Slide ${index + 1} image`}
                   help="A wide photo works best because it fills the top of the homepage."
@@ -692,6 +730,113 @@ export const CustomiserForm = ({
                 </label>
               ))}
             </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field id="featuresEyebrow" label="Features eyebrow">
+                <Input id="featuresEyebrow" value={document.home.featuresEyebrow} onChange={(event) => setDocument({ ...document, home: { ...document.home, featuresEyebrow: event.target.value } })} />
+              </Field>
+              <Field id="featuresTitle" label="Features title">
+                <Input id="featuresTitle" value={document.home.featuresTitle} onChange={(event) => setDocument({ ...document, home: { ...document.home, featuresTitle: event.target.value } })} />
+              </Field>
+              <Field id="aboutEyebrow" label="About eyebrow">
+                <Input id="aboutEyebrow" value={document.home.aboutEyebrow} onChange={(event) => setDocument({ ...document, home: { ...document.home, aboutEyebrow: event.target.value } })} />
+              </Field>
+              <Field id="aboutTitle" label="About title">
+                <Input id="aboutTitle" value={document.home.aboutTitle} onChange={(event) => setDocument({ ...document, home: { ...document.home, aboutTitle: event.target.value } })} />
+              </Field>
+              <Field id="buildingCaption" label="Building caption">
+                <Input id="buildingCaption" value={document.home.buildingCaption} onChange={(event) => setDocument({ ...document, home: { ...document.home, buildingCaption: event.target.value } })} />
+              </Field>
+              <Field id="visionTitle" label="Vision heading">
+                <Input id="visionTitle" value={document.home.visionTitle} onChange={(event) => setDocument({ ...document, home: { ...document.home, visionTitle: event.target.value } })} />
+              </Field>
+              <Field id="missionTitle" label="Mission heading">
+                <Input id="missionTitle" value={document.home.missionTitle} onChange={(event) => setDocument({ ...document, home: { ...document.home, missionTitle: event.target.value } })} />
+              </Field>
+              <Field id="opportunitiesEyebrow" label="Opportunities eyebrow">
+                <Input id="opportunitiesEyebrow" value={document.home.opportunitiesEyebrow} onChange={(event) => setDocument({ ...document, home: { ...document.home, opportunitiesEyebrow: event.target.value } })} />
+              </Field>
+              <Field id="opportunitiesTitle" label="Opportunities title">
+                <Input id="opportunitiesTitle" value={document.home.opportunitiesTitle} onChange={(event) => setDocument({ ...document, home: { ...document.home, opportunitiesTitle: event.target.value } })} />
+              </Field>
+              <Field id="eventsEyebrow" label="Events eyebrow">
+                <Input id="eventsEyebrow" value={document.home.eventsEyebrow} onChange={(event) => setDocument({ ...document, home: { ...document.home, eventsEyebrow: event.target.value } })} />
+              </Field>
+              <Field id="eventsTitle" label="Events title">
+                <Input id="eventsTitle" value={document.home.eventsTitle} onChange={(event) => setDocument({ ...document, home: { ...document.home, eventsTitle: event.target.value } })} />
+              </Field>
+              <Field id="testimonialsEyebrow" label="Testimonials eyebrow">
+                <Input id="testimonialsEyebrow" value={document.home.testimonialsEyebrow} onChange={(event) => setDocument({ ...document, home: { ...document.home, testimonialsEyebrow: event.target.value } })} />
+              </Field>
+              <Field id="testimonialsTitle" label="Testimonials title">
+                <Input id="testimonialsTitle" value={document.home.testimonialsTitle} onChange={(event) => setDocument({ ...document, home: { ...document.home, testimonialsTitle: event.target.value } })} />
+              </Field>
+              <Field id="bookingEyebrow" label="Booking eyebrow">
+                <Input id="bookingEyebrow" value={document.home.bookingEyebrow} onChange={(event) => setDocument({ ...document, home: { ...document.home, bookingEyebrow: event.target.value } })} />
+              </Field>
+              <Field id="bookingTitle" label="Booking title">
+                <Input id="bookingTitle" value={document.home.bookingTitle} onChange={(event) => setDocument({ ...document, home: { ...document.home, bookingTitle: event.target.value } })} />
+              </Field>
+            </div>
+            <Field id="bookingBody" label="Booking text">
+              <Textarea id="bookingBody" value={document.home.bookingBody} onChange={(event) => setDocument({ ...document, home: { ...document.home, bookingBody: event.target.value } })} />
+            </Field>
+            <fieldset className="space-y-3 rounded-xl border border-[var(--color-border)] p-4">
+              <legend className="px-2 font-semibold">Feature cards</legend>
+              {document.home.features.map((feature, index) => (
+                <div key={index} className="grid gap-2">
+                  <Input
+                    aria-label={`Feature ${index + 1} title`}
+                    value={feature.title}
+                    onChange={(event) => {
+                      const features = document.home.features.map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, title: event.target.value } : row,
+                      )
+                      setDocument({ ...document, home: { ...document.home, features } })
+                    }}
+                  />
+                  <Textarea
+                    aria-label={`Feature ${index + 1} body`}
+                    value={feature.body}
+                    onChange={(event) => {
+                      const features = document.home.features.map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, body: event.target.value } : row,
+                      )
+                      setDocument({ ...document, home: { ...document.home, features } })
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() =>
+                      setDocument({
+                        ...document,
+                        home: {
+                          ...document.home,
+                          features: document.home.features.filter((_, rowIndex) => rowIndex !== index),
+                        },
+                      })
+                    }
+                  >
+                    Remove feature
+                  </Button>
+                </div>
+              ))}
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() =>
+                  setDocument({
+                    ...document,
+                    home: {
+                      ...document.home,
+                      features: [...document.home.features, { title: "New feature", body: "Describe this service." }],
+                    },
+                  })
+                }
+              >
+                Add feature
+              </Button>
+            </fieldset>
             <Field id="vision" label="Vision">
               <Textarea id="vision" value={document.home.vision} onChange={(event) => setDocument({ ...document, home: { ...document.home, vision: event.target.value } })} />
             </Field>
@@ -722,6 +867,27 @@ export const CustomiserForm = ({
                       setDocument({ ...document, home: { ...document.home, testimonials } })
                     }}
                   />
+                  <Input
+                    aria-label={`Testimonial ${index + 1} department`}
+                    value={item.dept}
+                    onChange={(event) => {
+                      const testimonials = document.home.testimonials.map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, dept: event.target.value } : row,
+                      )
+                      setDocument({ ...document, home: { ...document.home, testimonials } })
+                    }}
+                  />
+                  <Input
+                    aria-label={`Testimonial ${index + 1} initials`}
+                    value={item.initials}
+                    maxLength={4}
+                    onChange={(event) => {
+                      const testimonials = document.home.testimonials.map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, initials: event.target.value } : row,
+                      )
+                      setDocument({ ...document, home: { ...document.home, testimonials } })
+                    }}
+                  />
                   <Button
                     type="button"
                     variant="secondary"
@@ -747,7 +913,7 @@ export const CustomiserForm = ({
                     ...document,
                     home: {
                       ...document.home,
-                      testimonials: [...document.home.testimonials, { text: "New testimonial", author: "Name", dept: "", initials: "NA" }],
+                      testimonials: [...document.home.testimonials, { text: "New testimonial", author: "Name", dept: "Department", initials: "NA" }],
                     },
                   })
                 }
@@ -766,27 +932,58 @@ export const CustomiserForm = ({
             <fieldset className="space-y-3 rounded-xl border border-[var(--color-border)] p-4">
               <legend className="px-2 font-semibold">Our Team</legend>
               {(document.pages.aboutTeam ?? []).map((member, index) => (
-                <div key={index} className="grid gap-2 md:grid-cols-2">
-                  <Input
-                    aria-label={`Team member ${index + 1} name`}
-                    value={member.name}
-                    onChange={(event) => {
-                      const aboutTeam = (document.pages.aboutTeam ?? []).map((row, rowIndex) =>
-                        rowIndex === index ? { ...row, name: event.target.value } : row,
-                      )
-                      setDocument({ ...document, pages: { ...document.pages, aboutTeam } })
-                    }}
-                  />
-                  <Input
-                    aria-label={`Team member ${index + 1} role`}
-                    value={member.role}
-                    onChange={(event) => {
-                      const aboutTeam = (document.pages.aboutTeam ?? []).map((row, rowIndex) =>
-                        rowIndex === index ? { ...row, role: event.target.value } : row,
-                      )
-                      setDocument({ ...document, pages: { ...document.pages, aboutTeam } })
-                    }}
-                  />
+                <div key={index} className="space-y-2 rounded-lg border border-[var(--color-border)] p-3">
+                  <div className="grid gap-2 md:grid-cols-2">
+                    <Input
+                      aria-label={`Team member ${index + 1} name`}
+                      value={member.name}
+                      onChange={(event) => {
+                        const aboutTeam = (document.pages.aboutTeam ?? []).map((row, rowIndex) =>
+                          rowIndex === index ? { ...row, name: event.target.value } : row,
+                        )
+                        setDocument({ ...document, pages: { ...document.pages, aboutTeam } })
+                      }}
+                    />
+                    <Input
+                      aria-label={`Team member ${index + 1} role`}
+                      value={member.role}
+                      onChange={(event) => {
+                        const aboutTeam = (document.pages.aboutTeam ?? []).map((row, rowIndex) =>
+                          rowIndex === index ? { ...row, role: event.target.value } : row,
+                        )
+                        setDocument({ ...document, pages: { ...document.pages, aboutTeam } })
+                      }}
+                    />
+                  </div>
+                  {index < 12 ? (
+                    <ImageUpload
+                      label={`Team member ${index + 1} photo`}
+                      help="A square portrait works best on the About page."
+                      slot={`team-${index + 1}`}
+                      src={member.photo || ""}
+                      isDefault={!member.photo}
+                      defaultText="No photo uploaded. The About page shows the name and role only."
+                      defaultPreview={
+                        <span className="px-2 text-center text-xs font-semibold text-[var(--color-foreground)]">
+                          {member.name.slice(0, 2).toUpperCase() || "NA"}
+                        </span>
+                      }
+                      onChange={(src) => {
+                        const aboutTeam = (document.pages.aboutTeam ?? []).map((row, rowIndex) =>
+                          rowIndex === index ? { ...row, photo: src } : row,
+                        )
+                        setDocument({ ...document, pages: { ...document.pages, aboutTeam } })
+                      }}
+                      onRemove={() => {
+                        const aboutTeam = (document.pages.aboutTeam ?? []).map((row, rowIndex) =>
+                          rowIndex === index ? { ...row, photo: "" } : row,
+                        )
+                        setDocument({ ...document, pages: { ...document.pages, aboutTeam } })
+                      }}
+                    />
+                  ) : (
+                    <p className="type-help">Photo upload is available for the first 12 team members.</p>
+                  )}
                   <Button
                     type="button"
                     variant="secondary"
@@ -812,7 +1009,7 @@ export const CustomiserForm = ({
                     ...document,
                     pages: {
                       ...document.pages,
-                      aboutTeam: [...(document.pages.aboutTeam ?? []), { name: "Name", role: "Role" }],
+                      aboutTeam: [...(document.pages.aboutTeam ?? []), { name: "Name", role: "Role", photo: "" }],
                     },
                   })
                 }
@@ -823,9 +1020,112 @@ export const CustomiserForm = ({
             <Field id="contactIntro" label="Contact text">
               <Textarea id="contactIntro" value={document.pages.contactIntro} onChange={(event) => setDocument({ ...document, pages: { ...document.pages, contactIntro: event.target.value } })} />
             </Field>
+            <Field id="faqTitle" label="FAQ title">
+              <Input id="faqTitle" value={document.pages.faqTitle} onChange={(event) => setDocument({ ...document, pages: { ...document.pages, faqTitle: event.target.value } })} />
+            </Field>
             <Field id="faqIntro" label="FAQ intro">
               <Textarea id="faqIntro" value={document.pages.faqIntro} onChange={(event) => setDocument({ ...document, pages: { ...document.pages, faqIntro: event.target.value } })} />
             </Field>
+            <fieldset className="space-y-3 rounded-xl border border-[var(--color-border)] p-4">
+              <legend className="px-2 font-semibold">FAQ items</legend>
+              {(document.pages.faqItems ?? []).map((item, index) => (
+                <div key={index} className="grid gap-2">
+                  <Input
+                    aria-label={`FAQ ${index + 1} question`}
+                    value={item.question}
+                    onChange={(event) => {
+                      const faqItems = (document.pages.faqItems ?? []).map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, question: event.target.value } : row,
+                      )
+                      setDocument({ ...document, pages: { ...document.pages, faqItems } })
+                    }}
+                  />
+                  <Textarea
+                    aria-label={`FAQ ${index + 1} answer`}
+                    value={item.answer}
+                    onChange={(event) => {
+                      const faqItems = (document.pages.faqItems ?? []).map((row, rowIndex) =>
+                        rowIndex === index ? { ...row, answer: event.target.value } : row,
+                      )
+                      setDocument({ ...document, pages: { ...document.pages, faqItems } })
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() =>
+                      setDocument({
+                        ...document,
+                        pages: {
+                          ...document.pages,
+                          faqItems: (document.pages.faqItems ?? []).filter((_, rowIndex) => rowIndex !== index),
+                        },
+                      })
+                    }
+                  >
+                    Remove question
+                  </Button>
+                </div>
+              ))}
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() =>
+                  setDocument({
+                    ...document,
+                    pages: {
+                      ...document.pages,
+                      faqItems: [...(document.pages.faqItems ?? []), { question: "New question", answer: "Answer" }],
+                    },
+                  })
+                }
+              >
+                Add question
+              </Button>
+            </fieldset>
+            <fieldset className="space-y-3 rounded-xl border border-[var(--color-border)] p-4">
+              <legend className="px-2 font-semibold">Page banners</legend>
+              {Object.entries(document.pages.banners ?? {}).map(([key, banner]) => (
+                <div key={key} className="grid gap-2 md:grid-cols-2">
+                  <Field id={`banner-${key}-title`} label={`${key} banner title`}>
+                    <Input
+                      id={`banner-${key}-title`}
+                      value={banner.title}
+                      onChange={(event) =>
+                        setDocument({
+                          ...document,
+                          pages: {
+                            ...document.pages,
+                            banners: {
+                              ...document.pages.banners,
+                              [key]: { ...banner, title: event.target.value },
+                            },
+                          },
+                        })
+                      }
+                    />
+                  </Field>
+                  <Field id={`banner-${key}-crumb`} label={`${key} breadcrumb`}>
+                    <Input
+                      id={`banner-${key}-crumb`}
+                      value={banner.crumb}
+                      onChange={(event) =>
+                        setDocument({
+                          ...document,
+                          pages: {
+                            ...document.pages,
+                            banners: {
+                              ...document.pages.banners,
+                              [key]: { ...banner, crumb: event.target.value },
+                            },
+                          },
+                        })
+                      }
+                    />
+                  </Field>
+                </div>
+              ))}
+            </fieldset>
             <Field id="privacyBody" label="Privacy page">
               <Textarea id="privacyBody" value={document.pages.privacyBody} onChange={(event) => setDocument({ ...document, pages: { ...document.pages, privacyBody: event.target.value } })} />
             </Field>
