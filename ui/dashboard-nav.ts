@@ -71,6 +71,7 @@ export const dashboardNav = (role: Role): DashboardNavItem[] => {
       { href: "/resources", label: "Resources", icon: "resources", module: "resources" },
       { href: "/cv", label: "RUN-LAS Forms", icon: "applications" },
       { href: "/siwes", label: "Industrial training", icon: "training", module: "siwes" },
+      { href: "/seasons", label: "Trainee seasons", icon: "jobs", module: "traineeSeasons" },
       { href: "/student/profile", label: "My Profile", icon: "profile" },
     ]
   }
@@ -80,6 +81,7 @@ export const dashboardNav = (role: Role): DashboardNavItem[] => {
       { href: "/opportunities", label: "Find Jobs", icon: "jobs", module: "opportunities" },
       { href: "/applications", label: "My Applications", icon: "applications" },
       { href: "/directory", label: "Alumni Connect", icon: "directory", module: "alumni" },
+      { href: "/seasons", label: "Trainee seasons", icon: "jobs", module: "traineeSeasons" },
       { href: "/outcomes", label: "Outcomes", icon: "outcomes" },
       { href: "/alumni/profile", label: "My Profile", icon: "profile" },
     ]

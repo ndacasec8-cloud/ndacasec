@@ -118,7 +118,11 @@ export const AdminSiwesManager = ({
             <li key={row.id} className="rounded-xl border border-[var(--color-border)] bg-white p-4">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <p className="font-medium text-gray-900">
-                  {row.fullName} · {row.organisationName}
+                  <a href={`/admin/siwes/${row.id}`} className="text-[var(--color-primary)] underline">
+                    {row.fullName}
+                  </a>
+                  {" · "}
+                  {row.organisationName}
                 </p>
                 <StatusBadge status={row.status} />
               </div>

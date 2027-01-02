@@ -1,23 +1,42 @@
 import { requirePageRole } from "@/server/auth/page-guards"
 import { listAssignedEvaluations } from "@/server/services/siwes"
-import { SiwesEvaluationForm } from "@/ui/siwes-forms"
+import { DocumentLinks } from "@/ui/document-links"
 import { RoleShell } from "@/ui/role-shell"
+import { SiwesEvaluationForm } from "@/ui/siwes-forms"
+import { StatusBadge } from "@/ui/status-badge"
 
 export default async function EmployerSiwesPage() {
   const session = await requirePageRole(["employer"])
   const rows = await listAssignedEvaluations(session.account)
   return (
     <RoleShell title="Placement evaluations">
-      <ul className="space-y-6">
-        {rows.map((row) => (
-          <li key={row.id} className="rounded-[var(--radius)] border border-[var(--color-border)] p-4">
-            <p>
-              {row.organisationName} · {row.status.replaceAll("_", " ")}
-            </p>
-            {row.status === "final_submitted" ? <SiwesEvaluationForm placementId={row.id} /> : null}
-          </li>
-        ))}
-      </ul>
+      {rows.length === 0 ? (
+        <p className="text-sm text-gray-700">No placements are assigned to you yet.</p>
+      ) : (
+        <ul className="space-y-6">
+          {rows.map((row) => (
+            <li key={row.id} className="rounded-[var(--radius)] border border-[var(--color-border)] bg-white p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-medium text-gray-900">
+                  {row.fullName} · {row.organisationName}
+                </p>
+                <StatusBadge status={row.status} />
+              </div>
+              {row.files.length > 0 ? (
+                <div className="mt-3">
+                  <DocumentLinks
+                    files={row.files}
+                    labels={{ request: "Request form", placement: "Placement document", report: "Final report" }}
+                  />
+                </div>
+              ) : (
+                <p className="mt-3 text-sm text-gray-700">No placement files uploaded yet.</p>
+              )}
+              {row.status === "final_submitted" ? <SiwesEvaluationForm placementId={row.id} /> : null}
+            </li>
+          ))}
+        </ul>
+      )}
     </RoleShell>
   )
 }

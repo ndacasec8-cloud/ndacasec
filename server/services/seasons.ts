@@ -173,10 +173,20 @@ export const getAdminSeason = async (account: PortalAccount, seasonId: string) =
   return { season, employers, listings, report: await seasonReport(account, season.id) }
 }
 
-export const listSeasonOpportunities = async (seasonId: string) => {
+export const listSeasonOpportunities = async (seasonId: string, viewer: PortalAccount) => {
   await requireModule("traineeSeasons")
   const db = getDb()
-  return db.select().from(opportunities).where(eq(opportunities.seasonId, seasonId))
+  if (isCentreAdmin(viewer.role)) {
+    return db.select().from(opportunities).where(eq(opportunities.seasonId, seasonId))
+  }
+  if (viewer.role !== "student" && viewer.role !== "alumni") {
+    throw new Error("Season not found")
+  }
+  const open = await listOpenSeasons(viewer)
+  if (!open.some((season) => season.id === seasonId)) throw new Error("Season not found")
+  const rows = await db.select().from(opportunities).where(eq(opportunities.seasonId, seasonId))
+  const now = Date.now()
+  return rows.filter((row) => row.status === "approved" && row.deadline.getTime() > now)
 }
 
 export const assertSeasonAllowsApplication = async (

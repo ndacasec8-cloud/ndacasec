@@ -1,6 +1,8 @@
+import Link from "next/link"
 import { notFound } from "next/navigation"
 import { getPortalSession } from "@/server/auth/session"
 import { getPublicOpportunity } from "@/server/services/opportunities"
+import { listOpenSeasons } from "@/server/services/seasons"
 import { ApplyForm } from "@/ui/apply-form"
 import { PublicShell } from "@/ui/public-shell"
 import { SaveJobButton } from "@/ui/save-job-button"
@@ -21,11 +23,23 @@ export default async function OpportunityDetailPage({
   const canApply =
     session?.account.status === "active" &&
     (session.account.role === "student" || session.account.role === "alumni")
+  const season =
+    canApply && detail.listing.seasonId && session
+      ? (await listOpenSeasons(session.account).catch(() => [])).find((row) => row.id === detail.listing.seasonId)
+      : null
   return (
     <PublicShell banner={{ title: detail.listing.title, crumb: "Career Opportunities" }}>
       <p className="text-lg text-gray-600">
         {detail.organisation?.name ?? "Centre listing"} · {detail.listing.location}
       </p>
+      {season ? (
+        <p className="mt-2 text-sm">
+          Part of{" "}
+          <Link href={`/seasons/${season.id}`} className="font-medium text-[var(--color-primary)] underline">
+            {season.name}
+          </Link>
+        </p>
+      ) : null}
       <p className="mt-4">{detail.listing.description}</p>
       <dl className="mt-6 space-y-3 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
         <div>

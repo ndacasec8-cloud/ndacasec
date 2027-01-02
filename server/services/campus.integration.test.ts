@@ -29,6 +29,7 @@ import {
   getAdminSeason,
   listAdminSeasons,
   listOpenSeasons,
+  listSeasonOpportunities,
   seasonReport,
 } from "@/server/services/seasons"
 import {
@@ -194,6 +195,8 @@ describe("P8 campus processes", () => {
     const view = await getSiwesForViewer(request.id, student)
     expect(view.placement.status).toBe("completed")
     expect(view.logs).toHaveLength(1)
+    expect(view.student.fullName).toBeTruthy()
+    expect(view.evaluation?.comments).toBe("Good work")
     const stranger = await makeStudent("siwes-other@example.edu")
     await expect(getSiwesForViewer(request.id, stranger)).rejects.toThrow("SIWES record not found")
     await expect(
@@ -284,7 +287,11 @@ describe("P8 campus processes", () => {
       answers: [],
     })
     expect(applied.status).toBe("submitted")
+    const visible = await listSeasonOpportunities(season.id, student)
+    expect(visible.map((row) => row.id)).toContain(listing.id)
+    await expect(listSeasonOpportunities(season.id, employer)).rejects.toThrow("Season not found")
     await closeSeason(admin, season.id)
+    await expect(listSeasonOpportunities(season.id, student)).rejects.toThrow("Season not found")
     const other = await makeStudent("season-other@example.edu")
     await expect(
       submitApplication({ account: other, opportunityId: listing.id, answers: [] }),
