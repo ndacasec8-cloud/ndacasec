@@ -42,6 +42,9 @@ export const getAdminDashboard = async (actor: PortalAccount) => {
   const [{ applicationTotal }] = await db
     .select({ applicationTotal: sql<number>`count(*)` })
     .from(applications)
+  const [{ organisationTotal }] = await db
+    .select({ organisationTotal: sql<number>`count(*)` })
+    .from(organisations)
   const [{ pendingEmployers }] = await db
     .select({ pendingEmployers: sql<number>`count(*)` })
     .from(organisations)
@@ -86,6 +89,7 @@ export const getAdminDashboard = async (actor: PortalAccount) => {
     students,
     alumni,
     employers,
+    organisations: Number(organisationTotal),
     publishedOpportunities: Number(published),
     pendingListings: Number(pendingListings),
     applications: Number(applicationTotal),

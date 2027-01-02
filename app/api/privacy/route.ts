@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server"
+import { isCentreAdmin } from "@/server/auth/roles"
 import { requirePermission, requireSession } from "@/server/auth/session"
 import { assertSameOrigin, handleRouteError } from "@/server/http"
 import {
+  downloadPrivacyExport,
   fulfilPrivacyRequest,
   listOwnPrivacyRequests,
   listPrivacyQueue,
@@ -11,7 +13,12 @@ import {
 export const GET = async (request: Request) => {
   try {
     const session = await requireSession(request.headers)
-    if (session.account.role === "casec_admin") {
+    const requestId = new URL(request.url).searchParams.get("requestId")
+    if (requestId) {
+      await requirePermission("users.manage", request.headers)
+      return NextResponse.json(await downloadPrivacyExport(session.account, requestId))
+    }
+    if (isCentreAdmin(session.account.role)) {
       return NextResponse.json({ rows: await listPrivacyQueue(session.account) })
     }
     return NextResponse.json({ rows: await listOwnPrivacyRequests(session.account) })

@@ -1,5 +1,6 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { listOpenSeasons } from "@/server/services/seasons"
+import { StudentAdminNav } from "@/ui/admin-section-nav"
 import { AdminSeasonsManager } from "@/ui/admin-seasons-manager"
 import { RoleShell } from "@/ui/role-shell"
 
@@ -8,6 +9,7 @@ export default async function AdminSeasonsPage() {
   const rows = await listOpenSeasons(session.account)
   return (
     <RoleShell title="Graduate-trainee seasons">
+      <StudentAdminNav current="/admin/seasons" />
       <AdminSeasonsManager
         initialRows={rows.map((row) => ({
           id: row.id,

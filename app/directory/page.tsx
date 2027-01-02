@@ -13,7 +13,8 @@ export default async function DirectoryPage() {
   if (
     session.account.role !== "student" &&
     session.account.role !== "alumni" &&
-    session.account.role !== "casec_admin"
+    session.account.role !== "casec_admin" &&
+    session.account.role !== "system_admin"
   ) {
     return (
       <RoleShell title="Alumni directory">

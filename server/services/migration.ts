@@ -16,6 +16,7 @@ import { parseCsv } from "@/server/identity/csv"
 import { writeAudit } from "@/server/services/audit"
 import { notifyRecipient } from "@/server/services/notifications"
 import type { PortalAccount } from "@/server/services/accounts"
+import { isCentreAdmin } from "@/server/auth/roles"
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex")
 
@@ -96,7 +97,7 @@ export const importMigrationCsv = async (input: {
   kind: keyof typeof MIGRATION_TEMPLATES
   csv: string
 }) => {
-  if (input.actor.role !== "casec_admin") throw new Error("Import not found")
+  if (!isCentreAdmin(input.actor.role)) throw new Error("Import not found")
   const rows = parseCsv(input.csv)
   const errors: { line: number; message: string }[] = []
   let accepted = 0

@@ -14,6 +14,14 @@ describe("permission matrix", () => {
     expect(DEFAULT_ROLE_PERMISSIONS.system_admin).toContain("roles.manage")
   })
 
+  it("lets system administrators do the centre administrator's operational work", () => {
+    for (const permission of ["employers.manage", "opportunities.manage", "applications.oversee", "content.manage", "reports.read"] as const) {
+      expect(DEFAULT_ROLE_PERMISSIONS.system_admin).toContain(permission)
+      expect(DEFAULT_ROLE_PERMISSIONS.casec_admin).toContain(permission)
+    }
+    expect(DEFAULT_ROLE_PERMISSIONS.casec_admin).not.toContain("settings.write")
+  })
+
   it("gives centre administrators audit access without settings write", () => {
     expect(DEFAULT_ROLE_PERMISSIONS.casec_admin).toContain("audit.read")
     expect(DEFAULT_ROLE_PERMISSIONS.casec_admin).not.toContain("settings.write")

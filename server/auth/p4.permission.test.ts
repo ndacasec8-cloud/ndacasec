@@ -26,7 +26,7 @@ describe("P4 permission matrix", () => {
     const response = await getEmployers(
       new Request("http://localhost:3000/api/admin/employers", { headers }),
     )
-    expect(response.status).toBe(role === "casec_admin" ? 200 : 403)
+    expect(response.status).toBe(role === "casec_admin" || role === "system_admin" ? 200 : 403)
   })
 
   it.each(ROLES)("opportunity admin queue for %s", async (role: Role) => {
@@ -34,6 +34,6 @@ describe("P4 permission matrix", () => {
     const response = await getAdminOpps(
       new Request("http://localhost:3000/api/admin/opportunities", { headers }),
     )
-    expect(response.status).toBe(role === "casec_admin" ? 200 : 403)
+    expect(response.status).toBe(role === "casec_admin" || role === "system_admin" ? 200 : 403)
   })
 })

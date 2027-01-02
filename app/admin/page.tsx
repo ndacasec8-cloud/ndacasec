@@ -31,7 +31,9 @@ const Group = ({ title, children }: { title: string; children: ReactNode }) => (
 
 export default async function AdminHomePage() {
   const session = await requirePagePermission("admin.access")
-  if (session.account.role !== "casec_admin") redirect(ROLE_HOME[session.account.role])
+  if (session.account.role !== "casec_admin" && session.account.role !== "system_admin") {
+    redirect(ROLE_HOME[session.account.role])
+  }
   const [figures, { roleLabels }] = await Promise.all([
     getAdminDashboard(session.account),
     getLiveSchoolConfig(),
@@ -58,9 +60,15 @@ export default async function AdminHomePage() {
             <StatCard label="CVs waiting in the clinic" value={figures.clinicQueue} href="/counsellor/clinic" icon={<FileText size={20} aria-hidden="true" />} />
           ) : null}
         </Group>
+        <Group title="Career services">
+          <StatCard label="Students and graduates" value={figures.students + figures.alumni} href="/admin/students" icon={<GraduationCap size={20} aria-hidden="true" />} />
+          <StatCard label="Employers" value={figures.organisations} href="/admin/employers" icon={<Building2 size={20} aria-hidden="true" />} />
+          <StatCard label="Opportunities waiting for a decision" value={figures.pendingListings} href="/admin/opportunities?status=pending_review" icon={<Briefcase size={20} aria-hidden="true" />} />
+          <StatCard label="Applications" value={figures.applications} href="/admin/applications" icon={<ClipboardList size={20} aria-hidden="true" />} />
+        </Group>
         <Group title="The portal in numbers">
-          <StatCard label="Students" value={figures.students} href="/admin/users?role=student" icon={<Users size={20} aria-hidden="true" />} />
-          <StatCard label="Alumni" value={figures.alumni} href="/admin/users?role=alumni" icon={<GraduationCap size={20} aria-hidden="true" />} />
+          <StatCard label="Students" value={figures.students} href="/admin/students?role=student" icon={<Users size={20} aria-hidden="true" />} />
+          <StatCard label="Alumni" value={figures.alumni} href="/admin/students?role=alumni" icon={<GraduationCap size={20} aria-hidden="true" />} />
           <StatCard label="Employer accounts" value={figures.employers} href="/admin/users?role=employer" icon={<Building2 size={20} aria-hidden="true" />} />
           <StatCard label="Published opportunities" value={figures.publishedOpportunities} href="/admin/opportunities?status=approved" icon={<Briefcase size={20} aria-hidden="true" />} />
           <StatCard label="Applications" value={figures.applications} href="/admin/applications" icon={<ClipboardList size={20} aria-hidden="true" />} />

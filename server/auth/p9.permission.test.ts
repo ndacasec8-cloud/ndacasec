@@ -27,7 +27,7 @@ describe("P9 permission matrix", () => {
     const response = await getReports(
       new Request("http://localhost:3000/api/reports?key=users", { headers }),
     )
-    expect(response.status).toBe(role === "casec_admin" ? 200 : 403)
+    expect(response.status).toBe(role === "casec_admin" || role === "system_admin" ? 200 : 403)
   })
 
   it.each(ROLES)("dashboard for %s", async (role: Role) => {
@@ -53,6 +53,6 @@ describe("P9 permission matrix", () => {
         }),
       }),
     )
-    expect(response.status).toBe(role === "casec_admin" ? 201 : 403)
+    expect(response.status).toBe(role === "casec_admin" || role === "system_admin" ? 201 : 403)
   })
 })

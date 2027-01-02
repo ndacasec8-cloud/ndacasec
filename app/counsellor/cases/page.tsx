@@ -2,6 +2,7 @@ import { requirePagePermission } from "@/server/auth/page-guards"
 import { listAtRisk, listFollowUps } from "@/server/services/case-notes"
 import { AtRiskManager } from "@/ui/at-risk-manager"
 import { CaseNoteForm } from "@/ui/counselling-forms"
+import { StudentAdminNav } from "@/ui/admin-section-nav"
 import { RoleShell } from "@/ui/role-shell"
 import { Table } from "@/ui/table"
 
@@ -13,6 +14,7 @@ export default async function CounsellorCasesPage() {
   ])
   return (
     <RoleShell title="Case notes and at-risk list">
+      <StudentAdminNav current="/counsellor/cases" />
       <AtRiskManager
         initialFlags={flags.map((flag) => ({
           id: flag.id,

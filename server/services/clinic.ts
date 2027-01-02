@@ -5,6 +5,7 @@ import { writeAudit } from "@/server/services/audit"
 import { requireModule } from "@/server/services/configuration"
 import { notifyRecipient } from "@/server/services/notifications"
 import type { PortalAccount } from "@/server/services/accounts"
+import { isCentreAdmin } from "@/server/auth/roles"
 
 const assertStudent = (account: PortalAccount) => {
   if (account.role !== "student" && account.role !== "alumni") {
@@ -13,7 +14,7 @@ const assertStudent = (account: PortalAccount) => {
 }
 
 const assertReviewer = (account: PortalAccount) => {
-  if (account.role !== "counsellor" && account.role !== "casec_admin") {
+  if (account.role !== "counsellor" && !isCentreAdmin(account.role)) {
     throw new Error("Clinic review is not available")
   }
 }
@@ -111,7 +112,7 @@ export const listClinicQueue = async (actor: PortalAccount) => {
 }
 
 export const canAccessClinicDocument = async (documentId: string, viewer: PortalAccount) => {
-  if (viewer.role !== "counsellor" && viewer.role !== "casec_admin") return false
+  if (viewer.role !== "counsellor" && !isCentreAdmin(viewer.role)) return false
   const db = getDb()
   const [clinicCase] = await db
     .select({ id: cvClinicCases.id })
@@ -126,7 +127,7 @@ export const getClinicCase = async (actor: PortalAccount, caseId: string) => {
   const [clinicCase] = await db.select().from(cvClinicCases).where(eq(cvClinicCases.id, caseId))
   if (!clinicCase) throw new Error("Clinic case not found")
   const isOwner = clinicCase.accountId === actor.id
-  const isReviewer = actor.role === "counsellor" || actor.role === "casec_admin"
+  const isReviewer = actor.role === "counsellor" || isCentreAdmin(actor.role)
   if (!isOwner && !isReviewer) throw new Error("Clinic case not found")
   const events = await db
     .select()

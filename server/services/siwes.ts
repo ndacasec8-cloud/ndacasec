@@ -12,6 +12,7 @@ import { writeAudit } from "@/server/services/audit"
 import { requireModule } from "@/server/services/configuration"
 import { notifyRecipient } from "@/server/services/notifications"
 import type { PortalAccount } from "@/server/services/accounts"
+import { isCentreAdmin } from "@/server/auth/roles"
 
 const loadPlacement = async (id: string) => {
   const db = getDb()
@@ -97,7 +98,7 @@ export const reviewSiwesRequest = async (input: {
   remarks?: string
 }) => {
   await requireModule("siwes")
-  if (input.actor.role !== "casec_admin") throw new Error("SIWES record not found")
+  if (!isCentreAdmin(input.actor.role)) throw new Error("SIWES record not found")
   const placement = await loadPlacement(input.placementId)
   if (placement.status !== "requested" && placement.status !== "placement_submitted") {
     throw new Error("This SIWES request cannot be reviewed")
@@ -200,7 +201,7 @@ export const recordMidpoint = async (input: {
   await requireModule("siwes")
   const placement = await loadPlacement(input.placementId)
   const isStudent = placement.studentAccountId === input.actor.id
-  const isStaff = input.actor.role === "casec_admin"
+  const isStaff = isCentreAdmin(input.actor.role)
   if (!isStudent && !isStaff) throw new Error("SIWES record not found")
   const db = getDb()
   const [existing] = await db
@@ -274,7 +275,7 @@ export const submitEvaluation = async (input: {
   await requireModule("siwes")
   const placement = await loadPlacement(input.placementId)
   const isAssigned = input.actor.role === "employer" && placement.evaluatorAccountId === input.actor.id
-  const isStaff = input.actor.role === "casec_admin"
+  const isStaff = isCentreAdmin(input.actor.role)
   if (!isAssigned && !isStaff) throw new Error("SIWES record not found")
   if (placement.status !== "final_submitted") {
     throw new Error("Evaluation opens after the final report")
@@ -303,7 +304,7 @@ export const completePlacement = async (input: {
   remarks?: string
 }) => {
   await requireModule("siwes")
-  if (input.actor.role !== "casec_admin") throw new Error("SIWES record not found")
+  if (!isCentreAdmin(input.actor.role)) throw new Error("SIWES record not found")
   const placement = await loadPlacement(input.placementId)
   if (placement.status !== "evaluated") {
     throw new Error("Completion opens after evaluation")
@@ -358,9 +359,10 @@ export const searchSiwes = async (input: {
   department?: string
   status?: string
   session?: string
+  studentAccountId?: string
 }) => {
   await requireModule("siwes")
-  if (input.actor.role !== "casec_admin") throw new Error("SIWES record not found")
+  if (!isCentreAdmin(input.actor.role)) throw new Error("SIWES record not found")
   const db = getDb()
   const rows = await db
     .select({
@@ -378,6 +380,7 @@ export const searchSiwes = async (input: {
         input.status ? eq(siwesPlacements.status, input.status) : undefined,
         input.session ? eq(siwesPlacements.sessionLabel, input.session) : undefined,
         input.department ? eq(accounts.department, input.department) : undefined,
+        input.studentAccountId ? eq(siwesPlacements.studentAccountId, input.studentAccountId) : undefined,
       ),
     )
   return rows

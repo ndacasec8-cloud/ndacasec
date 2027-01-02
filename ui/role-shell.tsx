@@ -3,7 +3,7 @@ import { getPortalSession } from "@/server/auth/session"
 import { uploadedLogo } from "@/server/customiser/document"
 import { getLiveSchoolConfig, getPublishedDocument } from "@/server/services/overlay"
 import { DashboardFrame } from "@/ui/dashboard-frame"
-import { applySidebarLabels, dashboardNav } from "@/ui/dashboard-nav"
+import { applySidebarLabels, dashboardNavGroups } from "@/ui/dashboard-nav"
 import { roleLabel } from "@/ui/labels"
 
 export const RoleShell = async ({
@@ -17,18 +17,20 @@ export const RoleShell = async ({
   const document = await getPublishedDocument()
   const session = await getPortalSession()
   const role = session?.account.role ?? "student"
-  const nav = applySidebarLabels(
-    dashboardNav(role).filter((item) => {
-      if (item.href.includes("opportunit") && !school.modules.opportunities) return false
-      if (item.href.includes("event") && !school.modules.events) return false
-      if (item.href.includes("resource") && !school.modules.resources) return false
-      if (item.href.includes("counsel") && !school.modules.counselling) return false
-      if (item.href.includes("siwes") && !school.modules.siwes) return false
-      if (item.href.includes("directory") && !school.modules.alumni) return false
-      return true
-    }),
-    document.sidebar[role],
-  )
+  const permissions = new Set(session?.permissions ?? [])
+  const groups = dashboardNavGroups(role)
+    .map((group) => ({
+      heading: group.heading,
+      items: applySidebarLabels(
+        group.items.filter((item) => {
+          if (item.permission && !permissions.has(item.permission)) return false
+          if (item.module && !school.modules[item.module]) return false
+          return true
+        }),
+        document.sidebar[role],
+      ),
+    }))
+    .filter((group) => group.items.length > 0)
   return (
     <DashboardFrame
       shortName={school.shortName}
@@ -38,7 +40,7 @@ export const RoleShell = async ({
       accountLabel={`${roleLabel(role, school.roleLabels)} Account`}
       userName={session?.account.fullName ?? "Account"}
       title={title}
-      nav={nav}
+      groups={groups}
     >
       {children}
     </DashboardFrame>

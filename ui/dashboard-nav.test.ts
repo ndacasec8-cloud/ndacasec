@@ -1,11 +1,32 @@
 import { describe, expect, it } from "vitest"
-import { applySidebarLabels, dashboardNav } from "@/ui/dashboard-nav"
+import { applySidebarLabels, dashboardNav, dashboardNavGroups, reconcileSidebar } from "@/ui/dashboard-nav"
 
 describe("sidebar labels", () => {
-  it("routes admin events and resources to separate pages", () => {
+  it("groups centre administration and keeps announcements separate from resources", () => {
+    const groups = dashboardNavGroups("casec_admin")
+    expect(groups.map((group) => group.heading)).toEqual([
+      "Overview",
+      "Career services management",
+      "Communication & resources",
+      "Reporting",
+    ])
     const adminNav = dashboardNav("casec_admin")
-    expect(adminNav.find((item) => item.label === "Events")?.href).toBe("/admin/events")
-    expect(adminNav.find((item) => item.label === "Resources")?.href).toBe("/admin/resources")
+    expect(adminNav.find((item) => item.label === "Announcements")?.href).toBe("/admin/content")
+    expect(adminNav.find((item) => item.label === "Career Resources")?.href).toBe("/admin/resources")
+    expect(adminNav.find((item) => item.label === "Students & Graduates")?.href).toBe("/admin/students")
+    expect(adminNav.some((item) => item.href === "/admin/users")).toBe(false)
+  })
+
+  it("lets a system administrator see operational groups and system administration", () => {
+    const groups = dashboardNavGroups("system_admin")
+    expect(groups.at(-1)?.heading).toBe("System administration")
+    expect(groups.at(-1)?.items.map((item) => item.href)).toEqual([
+      "/admin/users",
+      "/system/settings",
+      "/system/roles",
+      "/system/customiser",
+      "/admin/audit",
+    ])
   })
 
   it("keeps separate labels when two items share a path", () => {
@@ -22,12 +43,35 @@ describe("sidebar labels", () => {
     expect(nav.map((item) => item.label)).toEqual(["Events", "Resources"])
   })
 
-  it("keeps the content label when an old sidebar still calls that page Events", () => {
+  it("keeps a custom label for a page that is still in the menu", () => {
     const nav = applySidebarLabels(dashboardNav("casec_admin"), [
-      { href: "/admin/content", label: "Events" },
-      { href: "/admin/content", label: "Resources" },
+      { href: "/admin/content", label: "Notices" },
     ])
-    expect(nav.filter((item) => item.label === "Events")).toHaveLength(1)
-    expect(nav.find((item) => item.href === "/admin/content")?.label).toBe("Content & Notices")
+    expect(nav.find((item) => item.href === "/admin/content")?.label).toBe("Notices")
+  })
+
+  it("drops retired sidebar pages and adds the current ones", () => {
+    const reconciled = reconcileSidebar("casec_admin", [
+      { href: "/admin/profiles", label: "Profiles" },
+      { href: "/admin/content", label: "Notices" },
+    ])
+    expect(reconciled.some((item) => item.href === "/admin/profiles")).toBe(false)
+    expect(reconciled.find((item) => item.href === "/admin/students")?.label).toBe("Students & Graduates")
+    expect(reconciled.find((item) => item.href === "/admin/content")?.label).toBe("Notices")
+  })
+
+  it("replaces the previous default sidebar labels with the current names", () => {
+    const nav = applySidebarLabels(dashboardNav("casec_admin"), [
+      { href: "/admin", label: "Overview" },
+      { href: "/admin/opportunities", label: "Opportunities" },
+      { href: "/admin/content", label: "Content & Notices" },
+      { href: "/admin/resources", label: "Resources" },
+      { href: "/admin/reports", label: "Reports" },
+    ])
+    expect(nav.find((item) => item.href === "/admin")?.label).toBe("Dashboard")
+    expect(nav.find((item) => item.href === "/admin/opportunities")?.label).toBe("Career Opportunities")
+    expect(nav.find((item) => item.href === "/admin/content")?.label).toBe("Announcements")
+    expect(nav.find((item) => item.href === "/admin/resources")?.label).toBe("Career Resources")
+    expect(nav.find((item) => item.href === "/admin/reports")?.label).toBe("Reports & Analytics")
   })
 })

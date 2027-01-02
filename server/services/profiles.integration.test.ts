@@ -245,6 +245,32 @@ describe("P3 profiles", () => {
     ).toBe(200)
   })
 
+  it("finds a student by graduation year and exports the filtered list", async () => {
+    const student = await fillProfile("grad-year@example.edu", "student")
+    await updateProfile(student, { academicStatus: "graduated", graduationYear: 2025 })
+    const found = await searchProfiles({ graduationYear: 2025, role: "student" })
+    expect(found.rows.some((row) => row.accountId === student.id && row.graduationYear === 2025)).toBe(true)
+    const missed = await searchProfiles({ graduationYear: 2019, role: "student" })
+    expect(missed.rows.some((row) => row.accountId === student.id)).toBe(false)
+    const waiting = await searchProfiles({ verification: "waiting", query: "grad-year@example.edu" })
+    expect(waiting.rows.some((row) => row.accountId === student.id)).toBe(true)
+    const verified = await searchProfiles({ verification: "verified", query: "grad-year@example.edu" })
+    expect(verified.rows.some((row) => row.accountId === student.id)).toBe(false)
+    const admin = await createPortalUser({
+      email: "csv-admin@example.edu",
+      password: PASSWORD,
+      fullName: "Admin",
+      role: "casec_admin",
+    })
+    const headers = await signInHeaders(admin.email, PASSWORD)
+    const response = await getAdminProfiles(
+      new Request("http://localhost:3000/api/admin/profiles?graduationYear=2025&format=csv", { headers }),
+    )
+    expect(response.status).toBe(200)
+    expect(response.headers.get("content-type")).toContain("text/csv")
+    expect(await response.text()).toContain("grad-year@example.edu")
+  })
+
   it("FR-PRO-07 FR-PRO-08: admin can find a profile by department and completeness", async () => {
     const admin = await createPortalUser({
       email: "profile-admin@example.edu",

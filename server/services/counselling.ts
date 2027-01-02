@@ -7,11 +7,12 @@ import { requireModule } from "@/server/services/configuration"
 import { notifyRecipient } from "@/server/services/notifications"
 import { getSetting } from "@/server/services/settings"
 import type { PortalAccount } from "@/server/services/accounts"
+import { isCentreAdmin } from "@/server/auth/roles"
 
 const ACTIVE_BOOKING = ["pending", "approved", "rescheduled"] as const
 
 const assertStaff = (account: PortalAccount) => {
-  if (account.role !== "counsellor" && account.role !== "casec_admin") {
+  if (account.role !== "counsellor" && !isCentreAdmin(account.role)) {
     throw new Error("Only counselling staff can manage slots")
   }
 }
@@ -208,6 +209,23 @@ export const bookSlot = async (input: {
   return created
 }
 
+export const listBookingsForAccount = async (actor: PortalAccount, accountId: string) => {
+  await requireModule("counselling")
+  if (!isCentreAdmin(actor.role)) throw new Error("Booking not found")
+  const db = getDb()
+  return db
+    .select({
+      id: bookings.id,
+      status: bookings.status,
+      purpose: bookings.purpose,
+      startsAt: availabilitySlots.startsAt,
+    })
+    .from(bookings)
+    .innerJoin(availabilitySlots, eq(availabilitySlots.id, bookings.slotId))
+    .where(eq(bookings.requesterAccountId, accountId))
+    .orderBy(asc(availabilitySlots.startsAt))
+}
+
 export const listOwnBookings = async (account: PortalAccount) => {
   await requireModule("counselling")
   const db = getDb()
@@ -297,7 +315,7 @@ export const reviewBooking = async (input: {
   await requireModule("counselling")
   assertStaff(input.actor)
   const { booking, slot } = await loadBooking(input.bookingId)
-  if (slot.providerAccountId !== input.actor.id && input.actor.role !== "casec_admin") {
+  if (slot.providerAccountId !== input.actor.id && !isCentreAdmin(input.actor.role)) {
     throw new Error("Booking not found")
   }
   if (input.decision === "approved" && booking.status !== "pending" && booking.status !== "rescheduled") {
@@ -381,7 +399,7 @@ export const rescheduleBooking = async (input: {
   await requireModule("counselling")
   const { booking, slot } = await loadBooking(input.bookingId)
   const isOwner = booking.requesterAccountId === input.actor.id
-  const isStaff = input.actor.role === "counsellor" || input.actor.role === "casec_admin"
+  const isStaff = input.actor.role === "counsellor" || isCentreAdmin(input.actor.role)
   if (!isOwner && !isStaff) throw new Error("Booking not found")
   if (isOwner) {
     const noticeHours = Number(await getSetting("counsellingNoticeHours"))
@@ -430,7 +448,7 @@ export const cancelBooking = async (actor: PortalAccount, bookingId: string) => 
   await requireModule("counselling")
   const { booking, slot } = await loadBooking(bookingId)
   const isOwner = booking.requesterAccountId === actor.id
-  const isStaff = actor.role === "counsellor" || actor.role === "casec_admin"
+  const isStaff = actor.role === "counsellor" || isCentreAdmin(actor.role)
   if (!isOwner && !isStaff) throw new Error("Booking not found")
   if (!ACTIVE_BOOKING.includes(booking.status as (typeof ACTIVE_BOOKING)[number])) {
     throw new Error("This booking cannot be cancelled")

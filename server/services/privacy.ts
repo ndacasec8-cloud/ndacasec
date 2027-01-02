@@ -12,6 +12,7 @@ import {
 import { writeAudit } from "@/server/services/audit"
 import { notifyRecipient } from "@/server/services/notifications"
 import type { PortalAccount } from "@/server/services/accounts"
+import { isCentreAdmin } from "@/server/auth/roles"
 
 export const submitPrivacyRequest = async (input: {
   account: PortalAccount
@@ -49,7 +50,7 @@ export const listOwnPrivacyRequests = async (account: PortalAccount) => {
 }
 
 export const listPrivacyQueue = async (actor: PortalAccount) => {
-  if (actor.role !== "casec_admin") throw new Error("Privacy request not found")
+  if (!isCentreAdmin(actor.role)) throw new Error("Privacy request not found")
   const db = getDb()
   return db
     .select({
@@ -102,13 +103,31 @@ export const exportPersonalData = async (accountId: string) => {
   }
 }
 
+export const downloadPrivacyExport = async (actor: PortalAccount, requestId: string) => {
+  if (!isCentreAdmin(actor.role)) throw new Error("Privacy request not found")
+  const db = getDb()
+  const [request] = await db.select().from(privacyRequests).where(eq(privacyRequests.id, requestId))
+  if (!request || request.kind !== "export" || request.status !== "fulfilled") {
+    throw new Error("Privacy request not found")
+  }
+  const exportPayload = await exportPersonalData(request.accountId)
+  await writeAudit({
+    actorAccountId: actor.id,
+    actorUserId: actor.userId,
+    action: "privacy.export_downloaded",
+    entityType: "privacy_request",
+    entityId: request.id,
+  })
+  return { requestId: request.id, exportPayload }
+}
+
 export const fulfilPrivacyRequest = async (input: {
   actor: PortalAccount
   requestId: string
   decision: "fulfilled" | "rejected"
   outcome?: string
 }) => {
-  if (input.actor.role !== "casec_admin") throw new Error("Privacy request not found")
+  if (!isCentreAdmin(input.actor.role)) throw new Error("Privacy request not found")
   const db = getDb()
   const [request] = await db
     .select()

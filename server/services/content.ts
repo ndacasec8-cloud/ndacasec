@@ -5,10 +5,11 @@ import { writeAudit } from "@/server/services/audit"
 import { requireModule } from "@/server/services/configuration"
 import { notifyRecipient } from "@/server/services/notifications"
 import type { PortalAccount } from "@/server/services/accounts"
+import { isCentreAdmin } from "@/server/auth/roles"
 import { accounts } from "@/server/db/schema"
 
 const assertContentAdmin = (actor: PortalAccount) => {
-  if (actor.role !== "casec_admin") throw new Error("Content not found")
+  if (!isCentreAdmin(actor.role)) throw new Error("Content not found")
 }
 
 export const saveEvent = async (input: {

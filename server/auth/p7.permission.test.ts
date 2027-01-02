@@ -29,7 +29,7 @@ describe("P7 permission matrix", () => {
     const response = await getSlots(
       new Request("http://localhost:3000/api/counselling/slots", { headers }),
     )
-    const allowed = role === "student" || role === "alumni" || role === "counsellor" || role === "casec_admin"
+    const allowed = role === "student" || role === "alumni" || role === "counsellor" || role === "casec_admin" || role === "system_admin"
     expect(response.status).toBe(allowed ? 200 : 403)
   })
 
@@ -41,13 +41,13 @@ describe("P7 permission matrix", () => {
         { headers },
       ),
     )
-    expect(response.status).toBe(role === "counsellor" || role === "casec_admin" ? 404 : 403)
+    expect(response.status).toBe(role === "counsellor" || role === "casec_admin" || role === "system_admin" ? 404 : 403)
   })
 
   it.each(ROLES)("at-risk list for %s", async (role: Role) => {
     const headers = await signInHeaders(`${role}-p7@example.edu`, PASSWORD)
     const response = await getAtRisk(new Request("http://localhost:3000/api/at-risk", { headers }))
-    expect(response.status).toBe(role === "counsellor" || role === "casec_admin" ? 200 : 403)
+    expect(response.status).toBe(role === "counsellor" || role === "casec_admin" || role === "system_admin" ? 200 : 403)
   })
 
   it.each(ROLES)("CV builder for %s", async (role: Role) => {
@@ -60,7 +60,7 @@ describe("P7 permission matrix", () => {
     const headers = await signInHeaders(`${role}-p7@example.edu`, PASSWORD)
     const response = await getClinic(new Request("http://localhost:3000/api/clinic", { headers }))
     const allowed =
-      role === "student" || role === "alumni" || role === "counsellor" || role === "casec_admin"
+      role === "student" || role === "alumni" || role === "counsellor" || role === "casec_admin" || role === "system_admin"
     expect(response.status).toBe(allowed ? 200 : 403)
   })
 })

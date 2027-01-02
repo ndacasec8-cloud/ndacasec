@@ -27,7 +27,7 @@ describe("P8 permission matrix", () => {
   it.each(ROLES)("SIWES list for %s", async (role: Role) => {
     const headers = await signInHeaders(`${role}-p8@example.edu`, PASSWORD)
     const response = await getSiwes(new Request("http://localhost:3000/api/siwes", { headers }))
-    const allowed = role === "student" || role === "employer" || role === "casec_admin"
+    const allowed = role === "student" || role === "employer" || role === "casec_admin" || role === "system_admin"
     expect(response.status).toBe(allowed ? 200 : 403)
   })
 
@@ -36,7 +36,7 @@ describe("P8 permission matrix", () => {
     const response = await getDirectory(
       new Request("http://localhost:3000/api/directory", { headers }),
     )
-    const allowed = role === "student" || role === "alumni" || role === "casec_admin"
+    const allowed = role === "student" || role === "alumni" || role === "casec_admin" || role === "system_admin"
     expect(response.status).toBe(allowed ? 200 : 403)
   })
 
@@ -45,7 +45,7 @@ describe("P8 permission matrix", () => {
     const response = await getReadiness(
       new Request("http://localhost:3000/api/readiness", { headers }),
     )
-    if (role === "student" || role === "casec_admin") expect(response.status).toBe(200)
+    if (role === "student" || role === "casec_admin" || role === "system_admin") expect(response.status).toBe(200)
     else expect(response.status).toBe(404)
   })
 
@@ -54,7 +54,7 @@ describe("P8 permission matrix", () => {
     const response = await getOutcomes(
       new Request("http://localhost:3000/api/outcomes", { headers }),
     )
-    expect(response.status).toBe(role === "casec_admin" || role === "alumni" ? 200 : 404)
+    expect(response.status).toBe(role === "casec_admin" || role === "system_admin" || role === "alumni" ? 200 : 404)
   })
 
   it.each(ROLES)("mentoring list for %s", async (role: Role) => {

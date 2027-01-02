@@ -10,6 +10,7 @@ import { LinkedCell } from "@/ui/linked-cell"
 import { PageIntro } from "@/ui/page-intro"
 import { Pagination } from "@/ui/pagination"
 import { buildHref, pageParam, textParam, type SearchParams } from "@/ui/query"
+import { EmployerAdminNav } from "@/ui/admin-section-nav"
 import { RoleShell } from "@/ui/role-shell"
 import { StatusBadge } from "@/ui/status-badge"
 import { Table } from "@/ui/table"
@@ -36,6 +37,7 @@ export default async function AdminEmployersPage({ searchParams }: { searchParam
 
   return (
     <RoleShell title="Employers">
+      <EmployerAdminNav current={filters.status === "pending_review" ? "/admin/employers?status=pending_review" : "/admin/employers"} />
       <PageIntro>
         Organisations that want to recruit. Those waiting for review come first. Open one to check its details and documents before you decide.
       </PageIntro>

@@ -1,5 +1,6 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { listAdminEvents, listAnnouncements, listPublicResources } from "@/server/services/content"
+import { AnnouncementAdminNav } from "@/ui/admin-section-nav"
 import { AdminContentManager } from "@/ui/admin-content-manager"
 import { RoleShell } from "@/ui/role-shell"
 
@@ -11,7 +12,8 @@ export default async function AdminContentPage() {
     listAnnouncements(),
   ])
   return (
-    <RoleShell title="Content & Announcements">
+    <RoleShell title="Announcements">
+      <AnnouncementAdminNav current="/admin/content" />
       <AdminContentManager
         initialTab="Announcements"
         initialEvents={events.map((row) => ({

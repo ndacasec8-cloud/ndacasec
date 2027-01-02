@@ -795,6 +795,36 @@ export const CustomiserForm = ({
         {tab === "Labels" ? (
           <div className="space-y-6">
             <div>
+              <p className="mb-3 text-sm font-semibold text-gray-800">Role labels</p>
+              <div className="mb-6 grid gap-4 md:grid-cols-2">
+                {(Object.keys(document.campus.roleLabels) as Array<keyof typeof document.campus.roleLabels>).map((key) => (
+                  <Field
+                    key={key}
+                    id={`role-${key}`}
+                    label={
+                      key === "casecAdmin"
+                        ? "Centre administrator label"
+                        : key === "systemAdmin"
+                          ? "System administrator label"
+                          : `${key[0].toUpperCase()}${key.slice(1)} label`
+                    }
+                  >
+                    <Input
+                      id={`role-${key}`}
+                      value={document.campus.roleLabels[key]}
+                      onChange={(event) =>
+                        setDocument({
+                          ...document,
+                          campus: {
+                            ...document.campus,
+                            roleLabels: { ...document.campus.roleLabels, [key]: event.target.value },
+                          },
+                        })
+                      }
+                    />
+                  </Field>
+                ))}
+              </div>
               <p className="mb-3 text-sm font-semibold text-gray-800">Portal &amp; dashboard titles</p>
               <div className="grid gap-4 md:grid-cols-2">
                 {(Object.keys(document.portalTitles) as Array<keyof typeof document.portalTitles>).map((role) => (

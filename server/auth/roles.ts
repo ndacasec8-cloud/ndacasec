@@ -34,3 +34,5 @@ export const ROLE_HOME: Record<Role, string> = {
 }
 
 export const STAFF_ROLES: Role[] = ["counsellor", "casec_admin", "system_admin"]
+
+export const isCentreAdmin = (role: Role) => role === "casec_admin" || role === "system_admin"

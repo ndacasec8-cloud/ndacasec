@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { isCentreAdmin } from "@/server/auth/roles"
 import { requirePermission, requireSession } from "@/server/auth/session"
 import { assertSameOrigin, handleRouteError } from "@/server/http"
 import {
@@ -12,7 +13,7 @@ export const GET = async (request: Request) => {
   try {
     const session = await requireSession(request.headers)
     const url = new URL(request.url)
-    if (session.account.role === "casec_admin") {
+    if (isCentreAdmin(session.account.role)) {
       return NextResponse.json({
         rows: await searchSiwes({
           actor: session.account,

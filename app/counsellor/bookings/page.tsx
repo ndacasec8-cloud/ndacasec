@@ -1,6 +1,7 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { listStaffBookings, listStaffSlots } from "@/server/services/counselling"
 import { PublishSlotForm, ReviewBookingForm } from "@/ui/counselling-forms"
+import { StudentAdminNav } from "@/ui/admin-section-nav"
 import { RoleShell } from "@/ui/role-shell"
 import { Table } from "@/ui/table"
 
@@ -12,6 +13,7 @@ export default async function CounsellorBookingsPage() {
   ])
   return (
     <RoleShell title="Counselling calendar">
+      <StudentAdminNav current="/counsellor/bookings" />
       <PublishSlotForm />
       <Table headers={["Slot", "Status"]}>
         {slots.map((slot) => (

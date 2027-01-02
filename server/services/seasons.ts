@@ -11,6 +11,7 @@ import { requireModule } from "@/server/services/configuration"
 import { checkEligibility } from "@/server/services/opportunities"
 import { getOwnProfile } from "@/server/services/profiles"
 import type { PortalAccount } from "@/server/services/accounts"
+import { isCentreAdmin } from "@/server/auth/roles"
 
 export const createSeason = async (input: {
   actor: PortalAccount
@@ -21,7 +22,7 @@ export const createSeason = async (input: {
   organisationIds?: string[]
 }) => {
   await requireModule("traineeSeasons")
-  if (input.actor.role !== "casec_admin") throw new Error("Season not found")
+  if (!isCentreAdmin(input.actor.role)) throw new Error("Season not found")
   const startsAt = new Date(input.startsAt)
   const endsAt = new Date(input.endsAt)
   if (!input.name.trim() || Number.isNaN(startsAt.getTime()) || endsAt <= startsAt) {
@@ -86,7 +87,7 @@ export const attachOpportunityToSeason = async (input: {
         ),
       )
     if (!member) throw new Error("This employer is not in the season")
-  } else if (input.actor.role !== "casec_admin") {
+  } else if (!isCentreAdmin(input.actor.role)) {
     throw new Error("Season not found")
   }
   await db
@@ -98,7 +99,7 @@ export const attachOpportunityToSeason = async (input: {
 
 export const closeSeason = async (actor: PortalAccount, seasonId: string) => {
   await requireModule("traineeSeasons")
-  if (actor.role !== "casec_admin") throw new Error("Season not found")
+  if (!isCentreAdmin(actor.role)) throw new Error("Season not found")
   const db = getDb()
   await db
     .update(traineeSeasons)
@@ -163,7 +164,7 @@ export const assertSeasonAllowsApplication = async (
 
 export const seasonReport = async (actor: PortalAccount, seasonId: string) => {
   await requireModule("traineeSeasons")
-  if (actor.role !== "casec_admin") throw new Error("Season not found")
+  if (!isCentreAdmin(actor.role)) throw new Error("Season not found")
   const db = getDb()
   const listings = await db
     .select()

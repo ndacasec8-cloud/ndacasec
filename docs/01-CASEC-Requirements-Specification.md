@@ -538,6 +538,8 @@ This feature shall be fully implemented even when a school leaves it switched of
 | FR-DSH-07 | The dashboard shall provide access to user, employer, opportunity, application, content, and report functions. |
 | FR-DSH-08 | Dashboard figures shall match the underlying records for the same filters. |
 | FR-DSH-09 | Role dashboards shall exist for students, alumni, employers, and counsellors, showing the work each role needs to do next. |
+| FR-DSH-10 | Centre administration shall use a grouped sidebar. Centre administrators see Overview, Career services management, Communication and resources, and Reporting. System administrators also see System administration. Items appear only when the role has the matching permission. |
+| FR-DSH-11 | Students and graduates shall be managed separately from staff and other accounts, with filters for department, level, graduation year, status, academic status, and profile completeness, a record page, verification queue export, and the related campus queues. |
 
 ### 8.25 Reports and analytics
 
