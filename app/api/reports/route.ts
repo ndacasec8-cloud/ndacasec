@@ -25,6 +25,7 @@ export const GET = async (request: Request) => {
       department: url.searchParams.get("department") ?? undefined,
       category: url.searchParams.get("category") ?? undefined,
       status: url.searchParams.get("status") ?? undefined,
+      year: url.searchParams.get("year") ?? undefined,
     }
     const format = url.searchParams.get("format")
     if (format === "csv") {

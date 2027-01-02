@@ -1098,6 +1098,22 @@ export const notificationEventOverrides = pgTable("notification_event_overrides"
   updatedBy: uuid("updated_by").references(() => accounts.id),
 })
 
+export const databaseBackups = pgTable(
+  "database_backups",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    status: text("status").notNull(),
+    objectKey: text("object_key"),
+    byteSize: integer("byte_size"),
+    error: text("error"),
+    triggeredBy: uuid("triggered_by").references(() => accounts.id),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [index("database_backups_started_idx").on(table.startedAt)],
+)
+
 export const newsletterSubscribers = pgTable(
   "newsletter_subscribers",
   {
@@ -1189,4 +1205,5 @@ export const schema = {
   supportEnquiries,
   emailTemplateOverrides,
   notificationEventOverrides,
+  databaseBackups,
 }

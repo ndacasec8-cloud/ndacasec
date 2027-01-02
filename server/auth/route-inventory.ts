@@ -101,6 +101,9 @@ const ACCESS: Record<string, RouteAccess> = {
   "api/admin/migration": ["casec_admin", "system_admin"],
   "api/admin/alumni/convert": ["casec_admin", "system_admin"],
   "api/admin/audit": ["casec_admin", "system_admin"],
+  "api/admin/monitoring": ["casec_admin", "system_admin"],
+  "api/admin/backups": ["system_admin"],
+  "api/admin/backups/[id]/content": ["system_admin"],
   "api/admin/settings": ["system_admin"],
   "api/admin/roles": ["system_admin"],
 }

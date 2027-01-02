@@ -16,7 +16,7 @@ export default async function AdminReportsPage() {
   return (
     <RoleShell title="Reports">
       <PageIntro>
-        Choose a report, narrow it by date, department or type, then download the same rows.
+        Choose a report, narrow it by date, department, type, or graduation year, then download every matching row.
       </PageIntro>
       <AdminReportsViewer
         titles={REPORT_TITLES}
