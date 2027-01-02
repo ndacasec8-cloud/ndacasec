@@ -23,6 +23,7 @@ import {
 import type { BrandLogoImage } from "@/server/customiser/document"
 import { BrandLogo, type LogoStyle } from "@/ui/brand-logo"
 import { LogoutButton } from "@/ui/logout-button"
+import { PageHeader } from "@/ui/page-header"
 import type { DashboardIcon, DashboardNavGroup, DashboardNavItem } from "@/ui/dashboard-nav"
 
 const icons: Record<DashboardIcon, ReactNode> = {
@@ -53,6 +54,8 @@ export const DashboardFrame = ({
   accountLabel,
   userName,
   title,
+  description,
+  actions,
   nav,
   groups,
   children,
@@ -64,6 +67,8 @@ export const DashboardFrame = ({
   accountLabel: string
   userName: string
   title: string
+  description?: string
+  actions?: ReactNode
   nav?: DashboardNavItem[]
   groups?: DashboardNavGroup[]
   children: ReactNode
@@ -111,7 +116,7 @@ export const DashboardFrame = ({
           {sections.map((group) => (
             <div key={group.heading || "menu"} className="mb-4">
               {group.heading ? (
-                <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-sidebar-text)] opacity-70">
+                <p className="px-3 pb-1 text-[0.6875rem] font-semibold uppercase tracking-wide text-[var(--color-sidebar-text)] opacity-70">
                   {group.heading}
                 </p>
               ) : null}
@@ -125,8 +130,10 @@ export const DashboardFrame = ({
                         href={item.href}
                         onClick={() => setOpen(false)}
                         aria-current={active ? "page" : undefined}
-                        className={`flex min-h-11 items-center gap-3 rounded px-3 text-sm ${
-                          active ? "bg-[color-mix(in_srgb,var(--color-sidebar-text)_18%,transparent)] font-medium text-[var(--color-sidebar-text)]" : "text-[var(--color-sidebar-text)] opacity-80 hover:bg-[color-mix(in_srgb,var(--color-sidebar-text)_12%,transparent)] hover:opacity-100"
+                        className={`flex min-h-10 items-center gap-2.5 rounded-[var(--radius)] border-l-2 px-3 text-sm transition-colors duration-150 ${
+                          active
+                            ? "border-[var(--color-primary)] bg-[color-mix(in_srgb,var(--color-sidebar-text)_16%,transparent)] font-medium text-[var(--color-sidebar-text)]"
+                            : "border-transparent text-[var(--color-sidebar-text)] opacity-80 hover:bg-[color-mix(in_srgb,var(--color-sidebar-text)_10%,transparent)] hover:opacity-100"
                         }`}
                       >
                         <span className="flex-shrink-0">{icons[item.icon]}</span>
@@ -156,7 +163,7 @@ export const DashboardFrame = ({
             >
               <Menu size={20} aria-hidden="true" />
             </button>
-            <h1 className="text-base font-semibold text-[var(--color-heading)]">{title}</h1>
+            <p className="text-sm font-medium text-[var(--color-heading)]">{portalTitle}</p>
           </div>
           <div className="flex items-center gap-3">
             <Link href="/account" className="hidden min-h-11 items-center text-sm font-medium text-[var(--color-foreground)] sm:inline-flex">
@@ -166,6 +173,7 @@ export const DashboardFrame = ({
           </div>
         </header>
         <main id="main" data-dashboard-main className="flex-1 p-4 lg:p-6">
+          <PageHeader title={title} description={description} actions={actions} />
           {children}
         </main>
       </div>

@@ -16,7 +16,7 @@ export const Pagination = ({
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
   return (
     <nav className="mt-4 flex flex-wrap items-center justify-between gap-3" aria-label="Pages">
-      <p className="text-sm text-gray-700">
+      <p className="type-help">
         {total.toLocaleString("en-GB")} {total === 1 ? noun.one : noun.many}
         {pageCount > 1 ? `, page ${page} of ${pageCount}` : ""}
       </p>

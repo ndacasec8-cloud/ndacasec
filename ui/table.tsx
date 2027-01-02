@@ -8,18 +8,18 @@ export const Table = ({
   headers: (string | { label: string; className: string })[]
   children: ReactNode
 }) => (
-  <div className="overflow-hidden rounded border border-gray-200 bg-white">
+  <div className="overflow-hidden rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)]">
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+      <table className="ui-table w-full text-sm">
         <thead>
-          <tr className="border-b border-gray-200 bg-gray-50">
+          <tr>
             {headers.map((header) => {
               const label = typeof header === "string" ? header : header.label
               return (
                 <th
                   key={label}
                   className={cn(
-                    "whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600",
+                    "whitespace-nowrap px-3 py-2.5 text-left text-[0.6875rem] font-semibold uppercase tracking-wide text-[var(--color-foreground)]",
                     typeof header === "string" ? undefined : header.className,
                   )}
                 >

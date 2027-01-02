@@ -83,6 +83,21 @@ h3:not(.text-white) {
   color: var(--color-foreground);
 }
 
+.ui-table thead tr {
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-muted);
+}
+
+.ui-table tbody tr:hover {
+  background: color-mix(in srgb, var(--color-muted) 55%, white);
+}
+
+.ui-table td {
+  padding: 0.65rem 0.75rem;
+  vertical-align: top;
+  color: var(--color-heading);
+}
+
 .ui-button {
   display: inline-flex;
   min-height: 2.75rem;

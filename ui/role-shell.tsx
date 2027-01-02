@@ -8,9 +8,13 @@ import { roleLabel } from "@/ui/labels"
 
 export const RoleShell = async ({
   title,
+  description,
+  actions,
   children,
 }: {
   title: string
+  description?: string
+  actions?: ReactNode
   children: ReactNode
 }) => {
   const school = await getLiveSchoolConfig()
@@ -40,6 +44,8 @@ export const RoleShell = async ({
       accountLabel={`${roleLabel(role, school.roleLabels)} Account`}
       userName={session?.account.fullName ?? "Account"}
       title={title}
+      description={description}
+      actions={actions}
       groups={groups}
     >
       {children}
