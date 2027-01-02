@@ -38,6 +38,7 @@ export const AnnouncementAdminNav = async ({ current }: { current: string }) => 
       current={current}
       items={[
         { href: "/admin/content", label: "Notices" },
+        { href: "/admin/stories", label: "Stories" },
         ...(school.modules.events ? [{ href: "/admin/events", label: "Events" }] : []),
         { href: "/admin/categories", label: "Categories" },
       ]}

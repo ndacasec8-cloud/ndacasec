@@ -41,6 +41,8 @@ export const handleRouteError = (error: unknown) => {
     message === "Email template not found" ||
     message === "Notification event not found" ||
     message === "Announcement not found" ||
+    message === "Page not found" ||
+    message === "Story not found" ||
     message === "Resource file not found" ||
     message === "Dashboard not found" ||
     message === "Report not found" ||

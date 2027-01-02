@@ -99,6 +99,7 @@ const ACCESS: Record<string, RouteAccess> = {
   "api/admin/invitations/[id]": ["casec_admin", "system_admin"],
   "api/admin/categories": ["casec_admin", "system_admin"],
   "api/admin/newsletter": ["casec_admin", "system_admin"],
+  "api/admin/stories": ["casec_admin", "system_admin"],
   "api/admin/launch-content": ["casec_admin", "system_admin"],
   "api/admin/enquiries": ["casec_admin", "system_admin"],
   "api/admin/notifications": ["casec_admin", "system_admin"],
