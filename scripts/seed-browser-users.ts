@@ -24,7 +24,7 @@ const ensure = async (email: string, role: "student" | "alumni" | "employer" | "
     await db.update(users).set({ emailVerified: true, name }).where(eq(users.id, existing.userId))
     await db
       .update(accounts)
-      .set({ status: "active", role, fullName: name, emailVerifiedAt: new Date() })
+      .set({ status: "active", role, fullName: name })
       .where(eq(accounts.id, existing.id))
     return existing
   }
