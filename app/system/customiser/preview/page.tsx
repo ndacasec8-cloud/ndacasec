@@ -36,7 +36,7 @@ export default async function CustomiserPreviewPage({
                 {document.identity.showCentreName ? (
                   <span>
                     <span className="block text-lg font-extrabold">{document.identity.centreName}</span>
-                    <span className="block text-sm opacity-80">{document.identity.schoolName}</span>
+                    <span className="block text-sm">{document.identity.schoolName}</span>
                   </span>
                 ) : null}
               </div>

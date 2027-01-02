@@ -26,7 +26,7 @@ export const PersonCell = ({
         {initials(name)}
       </span>
       <span className="min-w-0">
-        <span className={`block font-semibold ${href ? "text-[var(--color-primary)]" : "text-[var(--color-heading)]"}`}>{name}</span>
+        <span className={`block font-semibold ${href ? "text-[var(--color-link)]" : "text-[var(--color-heading)]"}`}>{name}</span>
         {detail ? <span className="type-help mt-0.5 block [overflow-wrap:anywhere]">{detail}</span> : null}
         {badge ? (
           <span className="mt-1 inline-flex">

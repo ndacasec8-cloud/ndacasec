@@ -62,6 +62,45 @@ const listOrganisationDocuments = (organisationId: string) =>
     .innerJoin(documents, eq(documents.id, organisationDocuments.documentId))
     .where(eq(organisationDocuments.organisationId, organisationId))
 
+export const ensureEmployerOrganisation = async (account: PortalAccount) => {
+  if (account.role !== "employer") {
+    throw new Error("Organisation not found")
+  }
+  if (account.organisationId) {
+    return getOrganisationForAccount(account)
+  }
+  const db = getDb()
+  const [organisation] = await db
+    .insert(organisations)
+    .values({
+      name: account.fullName,
+      cacNumber: null,
+      officialEmail: account.email,
+      contactPerson: null,
+      phone: account.phone,
+      status: "incomplete",
+    })
+    .returning()
+  await db
+    .update(accounts)
+    .set({ organisationId: organisation.id, updatedAt: new Date() })
+    .where(eq(accounts.id, account.id))
+  const [existingProfile] = await db
+    .select({ id: employerProfiles.id })
+    .from(employerProfiles)
+    .where(eq(employerProfiles.accountId, account.id))
+  if (!existingProfile) {
+    await db.insert(employerProfiles).values({
+      organisationId: organisation.id,
+      accountId: account.id,
+    })
+  }
+  return {
+    organisation,
+    documents: await listOrganisationDocuments(organisation.id),
+  }
+}
+
 export const getOrganisationForAccount = async (account: PortalAccount) => {
   if (!account.organisationId) {
     throw new Error("Organisation not found")
@@ -323,7 +362,7 @@ export const searchEmployers = async (input: {
 }
 
 export const getEmployerOnboarding = async (account: PortalAccount) => {
-  const data = await getOrganisationForAccount(account)
+  const data = await ensureEmployerOrganisation(account)
   const missing = employerMissing(data)
   const total = REQUIRED_FIELDS.length + REQUIRED_PACK.length
   return {

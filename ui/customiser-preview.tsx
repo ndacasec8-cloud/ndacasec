@@ -66,13 +66,15 @@ export const CustomiserPreview = ({
           </button>
         ))}
       </div>
-      <div className="ui-tabs">
-        <button type="button" role="tab" aria-selected={device === "desktop"} className="ui-tab" onClick={() => setDevice("desktop")}>
-          Desktop
-        </button>
-        <button type="button" role="tab" aria-selected={device === "mobile"} className="ui-tab" onClick={() => setDevice("mobile")}>
-          Mobile
-        </button>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="ui-tabs" role="tablist" aria-label="Preview device">
+          <button type="button" role="tab" aria-selected={device === "desktop"} className="ui-tab" onClick={() => setDevice("desktop")}>
+            Desktop
+          </button>
+          <button type="button" role="tab" aria-selected={device === "mobile"} className="ui-tab" onClick={() => setDevice("mobile")}>
+            Mobile
+          </button>
+        </div>
         <button type="button" className="ui-tab" onClick={onPreviewFullPage}>
           Preview full page
         </button>
@@ -86,7 +88,7 @@ export const CustomiserPreview = ({
                 {document.identity.showCentreName ? (
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-bold">{document.identity.centreName}</span>
-                    <span className="block truncate text-xs opacity-80">{document.identity.schoolName}</span>
+                    <span className="block truncate text-xs">{document.identity.schoolName}</span>
                   </span>
                 ) : null}
               </span>

@@ -23,7 +23,7 @@ export default async function RegisterPage() {
       <RegisterForm employerSignup={employerSignup} />
       <p className="mt-6 text-center type-help">
         Already have an account?{" "}
-        <Link href="/login" className="font-bold text-[var(--color-primary)]">
+        <Link href="/login" className="font-bold text-[var(--color-link)]">
           Sign In
         </Link>
       </p>

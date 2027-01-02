@@ -62,7 +62,7 @@ export default async function HomePage() {
       <section className="bg-[var(--color-muted)] py-20">
         <div className="mx-auto max-w-7xl px-6">
           <div className="mb-12 text-center">
-            <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-primary)]">{home.featuresEyebrow}</p>
+            <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-heading)]">{home.featuresEyebrow}</p>
             <h2 className="text-4xl font-black">{home.featuresTitle}</h2>
             <div className="mx-auto mt-6 h-1.5 w-24 rounded-full bg-[var(--color-primary)]" />
           </div>
@@ -96,7 +96,7 @@ export default async function HomePage() {
           </div>
           <div className="w-full space-y-8 lg:w-1/2">
             <div>
-              <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-primary)]">{home.aboutEyebrow}</p>
+              <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-heading)]">{home.aboutEyebrow}</p>
               <h2 className="text-4xl font-black leading-tight">{home.aboutTitle}</h2>
             </div>
             <div className="border-l-4 border-[var(--color-primary)] pl-6">
@@ -120,10 +120,10 @@ export default async function HomePage() {
         <div className="mx-auto max-w-7xl px-6">
           <div className="mb-10 flex items-end justify-between gap-4">
             <div>
-              <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-primary)]">{home.opportunitiesEyebrow}</p>
+              <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-heading)]">{home.opportunitiesEyebrow}</p>
               <h2 className="text-4xl font-black">{home.opportunitiesTitle}</h2>
             </div>
-            <Link href="/opportunities" className="font-bold text-[var(--color-primary)]">View All Opportunities</Link>
+            <Link href="/opportunities" className="font-bold text-[var(--color-link)]">View All Opportunities</Link>
           </div>
           <div className="space-y-4">
             {opportunities.rows.length === 0 ? (
@@ -150,10 +150,10 @@ export default async function HomePage() {
         <div className="mx-auto max-w-7xl px-6">
           <div className="mb-10 flex items-end justify-between">
             <div>
-              <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-primary)]">{home.eventsEyebrow}</p>
+              <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-heading)]">{home.eventsEyebrow}</p>
               <h2 className="text-4xl font-black">{home.eventsTitle}</h2>
             </div>
-            <Link href="/events" className="font-bold text-[var(--color-primary)]">View All Events</Link>
+            <Link href="/events" className="font-bold text-[var(--color-link)]">View All Events</Link>
           </div>
           <div className="grid gap-6 md:grid-cols-3">
             {events.upcoming.length === 0 ? (
@@ -175,7 +175,7 @@ export default async function HomePage() {
       <section className="relative overflow-hidden bg-[var(--color-primary)] py-20 text-white">
         <div className="mx-auto max-w-7xl px-6">
           <div className="mb-12 text-center">
-            <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-white/90">{home.testimonialsEyebrow}</p>
+            <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-white">{home.testimonialsEyebrow}</p>
             <h2 className="text-4xl font-black text-white">{home.testimonialsTitle}</h2>
           </div>
           <div className="grid gap-8 lg:grid-cols-3">
@@ -201,7 +201,7 @@ export default async function HomePage() {
       {sections.includes("booking") ? (
       <section className="bg-[var(--color-muted)] py-20">
         <div className="mx-auto max-w-3xl px-6 text-center">
-          <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-primary)]">{home.bookingEyebrow}</p>
+          <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-heading)]">{home.bookingEyebrow}</p>
           <h2 className="text-4xl font-black">{home.bookingTitle}</h2>
           <p className="mt-4 text-lg text-[var(--color-muted-foreground)]">{home.bookingBody}</p>
           <Link href="/login" className="mt-8 inline-flex min-h-11 items-center rounded-lg bg-[var(--color-primary)] px-8 font-bold text-white">

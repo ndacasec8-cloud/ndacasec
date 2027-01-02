@@ -182,7 +182,12 @@ export const resolveAutoColours = (document: OverlayDocument, raw?: unknown): Ov
   if (auto.buttonHover) theme.buttonHover = surfaceForText(darkenHex(theme.primary, 8)).background
   if (auto.focusRing) theme.focusRing = theme.primary
   if (auto.link) {
-    theme.link = contrastRatio(theme.primary, theme.background) >= 4.5 ? theme.primary : theme.primaryDark
+    theme.link =
+      contrastRatio(theme.primary, theme.background) >= 4.5
+        ? theme.primary
+        : contrastRatio(theme.primaryDark, theme.background) >= 4.5
+          ? theme.primaryDark
+          : theme.navy
   }
   if (auto.bannerBackground) {
     const surface = surfaceForText(theme.primary)

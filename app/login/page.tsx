@@ -16,7 +16,7 @@ export default async function LoginPage() {
       <LoginForm />
       <p className="mt-8 text-center text-[var(--color-muted-foreground)]">
         Don&apos;t have an account?{" "}
-        <Link href="/register" className="font-bold text-[var(--color-primary)]">
+        <Link href="/register" className="font-bold text-[var(--color-link)]">
           Join {school.shortName}
         </Link>
       </p>

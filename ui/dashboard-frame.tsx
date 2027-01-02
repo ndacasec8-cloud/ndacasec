@@ -89,7 +89,7 @@ export const DashboardFrame = ({
       ) : null}
       <aside
         data-dashboard-sidebar
-        className={`fixed inset-y-0 left-0 z-40 flex h-dvh w-64 flex-col overflow-hidden bg-[var(--color-sidebar,var(--color-navy))] text-[var(--color-sidebar-text)] transition-transform duration-200 ease-in-out lg:sticky lg:top-0 lg:z-auto lg:h-dvh lg:min-h-dvh lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex h-dvh w-64 flex-col overflow-hidden bg-[var(--color-sidebar,var(--color-navy))] text-[var(--color-sidebar-text)] transition-transform duration-200 ease-in-out lg:translate-x-0 ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -152,7 +152,7 @@ export const DashboardFrame = ({
           </Link>
         </div>
       </aside>
-      <div data-dashboard-scroll className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+      <div data-dashboard-scroll className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto lg:pl-64">
         <header data-dashboard-header className="sticky top-0 z-20 flex flex-shrink-0 items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-card)] px-4 py-3 lg:px-6">
           <div className="flex items-center gap-3">
             <button

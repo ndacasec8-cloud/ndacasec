@@ -44,7 +44,7 @@ export const PublicHeader = ({
           {showCentreName ? (
             <span>
               <span className="block text-lg font-extrabold leading-tight text-[var(--color-header-text)]">{centreName}</span>
-              <span className="block text-sm text-[var(--color-header-text)] opacity-80">{schoolName}</span>
+              <span className="block text-sm text-[var(--color-header-text)]">{schoolName}</span>
             </span>
           ) : null}
         </Link>

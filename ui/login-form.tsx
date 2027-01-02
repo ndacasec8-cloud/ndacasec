@@ -83,7 +83,7 @@ export const LoginForm = () => {
           />
           Remember me
         </label>
-        <Link href="/forgot-password" className="text-sm font-semibold text-[var(--color-primary)] hover:text-[var(--color-primary-dark)]">
+        <Link href="/forgot-password" className="text-sm font-semibold text-[var(--color-link)] hover:text-[var(--color-primary-dark)]">
           Forgot password?
         </Link>
       </div>

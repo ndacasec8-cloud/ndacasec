@@ -14,7 +14,7 @@ export const LinkedCell = ({ href, title, detail }: { href: string; title: strin
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-muted)] text-xs font-semibold text-[var(--color-heading)]" aria-hidden="true">
         {initials(title)}
       </span>
-      <span className="font-semibold text-[var(--color-primary)] hover:underline">
+      <span className="font-semibold text-[var(--color-link)] hover:underline">
         {title}
         {detail ? <span className="mt-0.5 block text-xs font-normal text-[var(--color-foreground)] [overflow-wrap:anywhere]">{detail}</span> : null}
       </span>

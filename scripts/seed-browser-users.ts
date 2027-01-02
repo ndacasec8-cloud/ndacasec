@@ -33,10 +33,12 @@ const run = async () => {
     .onConflictDoNothing()
   await ensure("browser-student@example.edu", "student", "Browser Student")
   await ensure("browser-alumni@example.edu", "alumni", "Browser Alumni")
-  await ensure("browser-employer@example.edu", "employer", "Browser Employer")
+  const employer = await ensure("browser-employer@example.edu", "employer", "Browser Employer")
   await ensure("browser-counsellor@example.edu", "counsellor", "Browser Counsellor")
   await ensure("browser-admin@example.edu", "casec_admin", "Browser Admin")
   await ensure("browser-system@example.edu", "system_admin", "Browser System")
+  const { ensureEmployerOrganisation } = await import("../server/services/employers")
+  await ensureEmployerOrganisation(employer)
   await db
     .update(accounts)
     .set({ department: "Computing", level: "300", matricNumber: "BRW001" })

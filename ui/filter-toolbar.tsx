@@ -53,17 +53,17 @@ export const FilterToolbar = ({
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
+  const valuesKey = JSON.stringify(values)
   const [search, setSearch] = useState(values[searchKey] ?? "")
   const [draft, setDraft] = useState<Record<string, string>>(() =>
     Object.fromEntries(fields.map((field) => [field.key, values[field.key] ?? ""])),
   )
-
-  useEffect(() => {
+  const [syncedKey, setSyncedKey] = useState(valuesKey)
+  if (syncedKey !== valuesKey) {
+    setSyncedKey(valuesKey)
     setSearch(values[searchKey] ?? "")
     setDraft(Object.fromEntries(fields.map((field) => [field.key, values[field.key] ?? ""])))
-    // Sync from the URL when navigation changes filter values.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- field config is page-stable
-  }, [values, searchKey])
+  }
 
   useEffect(() => {
     if (!open) return

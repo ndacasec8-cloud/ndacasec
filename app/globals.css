@@ -58,7 +58,7 @@ h4 {
   font-weight: 600;
 }
 
-h1:not(.text-white),
+h1:not(.text-white):not(.ui-banner-title),
 h2:not(.text-white),
 h3:not(.text-white) {
   color: var(--color-heading);
@@ -125,7 +125,7 @@ h3:not(.text-white) {
 
 .ui-tab:hover {
   background: transparent;
-  color: var(--color-primary);
+  color: var(--color-heading);
   border-bottom-color: color-mix(in srgb, var(--color-primary) 45%, transparent);
 }
 
@@ -133,7 +133,7 @@ h3:not(.text-white) {
 .ui-tab[aria-selected="true"],
 .ui-tab-active {
   background: transparent;
-  color: var(--color-primary);
+  color: var(--color-heading);
   border-bottom-color: var(--color-primary);
 }
 

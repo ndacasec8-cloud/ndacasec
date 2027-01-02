@@ -49,7 +49,7 @@ export default async function AboutPage() {
       </section>
       <section className="rounded-2xl bg-[var(--color-primary)] px-6 py-12 text-center text-white">
         <h2 className="mb-4 text-2xl font-bold text-white">Ready to Start Your Career Journey?</h2>
-        <p className="mx-auto mb-8 max-w-2xl text-white/90">
+        <p className="mx-auto mb-8 max-w-2xl text-white">
           Explore opportunities, attend events, and connect with mentors to help you achieve your career goals.
         </p>
         <div className="flex flex-wrap justify-center gap-4">
