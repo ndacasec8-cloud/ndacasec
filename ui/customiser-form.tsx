@@ -307,6 +307,80 @@ export const CustomiserForm = ({
             <Field id="address" label="Address">
               <Input id="address" value={document.identity.address} onChange={(event) => setDocument({ ...document, identity: { ...document.identity, address: event.target.value } })} />
             </Field>
+            <Field id="officeHours" label="Office hours" hint="Shown in the footer. Leave blank to hide.">
+              <Input id="officeHours" value={document.identity.officeHours} onChange={(event) => setDocument({ ...document, identity: { ...document.identity, officeHours: event.target.value } })} />
+            </Field>
+            <div>
+              <p className="mb-2 text-sm font-medium text-gray-700">Social links</p>
+              <p className="mb-2 text-sm text-gray-600">Leave the list empty to hide social links in the footer. Each link must start with https://.</p>
+              <div className="space-y-2">
+                {document.identity.socialLinks.map((link, index) => (
+                  <div key={`${link.href}-${index}`} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                    <Input
+                      aria-label={`Social label ${index + 1}`}
+                      value={link.label}
+                      onChange={(event) => {
+                        const socialLinks = document.identity.socialLinks.map((item, itemIndex) =>
+                          itemIndex === index ? { ...item, label: event.target.value } : item,
+                        )
+                        setDocument({ ...document, identity: { ...document.identity, socialLinks } })
+                      }}
+                    />
+                    <Input
+                      aria-label={`Social address ${index + 1}`}
+                      value={link.href}
+                      onChange={(event) => {
+                        const socialLinks = document.identity.socialLinks.map((item, itemIndex) =>
+                          itemIndex === index ? { ...item, href: event.target.value } : item,
+                        )
+                        setDocument({ ...document, identity: { ...document.identity, socialLinks } })
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() =>
+                        setDocument({
+                          ...document,
+                          identity: {
+                            ...document.identity,
+                            socialLinks: document.identity.socialLinks.filter((_, itemIndex) => itemIndex !== index),
+                          },
+                        })
+                      }
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                ))}
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                className="mt-2"
+                onClick={() =>
+                  setDocument({
+                    ...document,
+                    identity: {
+                      ...document.identity,
+                      socialLinks: [...document.identity.socialLinks, { label: "Website", href: "https://" }],
+                    },
+                  })
+                }
+              >
+                Add social link
+              </Button>
+            </div>
+            <label className="flex min-h-11 items-center gap-2 text-sm text-gray-800">
+              <input
+                type="checkbox"
+                checked={document.identity.footerLogoBadge}
+                onChange={(event) =>
+                  setDocument({ ...document, identity: { ...document.identity, footerLogoBadge: event.target.checked } })
+                }
+              />
+              Light badge behind the footer logo
+            </label>
             <ImageUpload
               label="Logo"
               help="Shown in the site header, on the sign-in pages and in the dashboard sidebar. A PNG with a clear background works best."
@@ -651,6 +725,49 @@ export const CustomiserForm = ({
             <Field id="newsletterText" label="Newsletter text">
               <Input id="newsletterText" value={document.pages.newsletterText} onChange={(event) => setDocument({ ...document, pages: { ...document.pages, newsletterText: event.target.value } })} />
             </Field>
+            <Field id="quickLinksLabel" label="Quick links heading">
+              <Input id="quickLinksLabel" value={document.pages.quickLinksLabel} onChange={(event) => setDocument({ ...document, pages: { ...document.pages, quickLinksLabel: event.target.value } })} />
+            </Field>
+            <Field id="audienceLinksLabel" label="Student and employer links heading">
+              <Input id="audienceLinksLabel" value={document.pages.audienceLinksLabel} onChange={(event) => setDocument({ ...document, pages: { ...document.pages, audienceLinksLabel: event.target.value } })} />
+            </Field>
+            <Field id="copyrightLine" label="Copyright line" hint="The year is added automatically. You can use {centreName}, {schoolName} and {shortName}.">
+              <Input id="copyrightLine" value={document.pages.copyrightLine} onChange={(event) => setDocument({ ...document, pages: { ...document.pages, copyrightLine: event.target.value } })} />
+            </Field>
+            <Field id="designedBy" label="Designed by" hint="Leave blank to hide this line.">
+              <Input id="designedBy" value={document.pages.designedBy} onChange={(event) => setDocument({ ...document, pages: { ...document.pages, designedBy: event.target.value } })} />
+            </Field>
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium text-gray-700">Footer columns</legend>
+              {(
+                [
+                  ["brand", "Brand"],
+                  ["quickLinks", "Quick links"],
+                  ["audience", "Students and employers"],
+                  ["contact", "Contact"],
+                  ["newsletter", "Newsletter"],
+                  ["officeHours", "Office hours"],
+                  ["socialLinks", "Social links"],
+                ] as const
+              ).map(([key, label]) => (
+                <label key={key} className="flex min-h-11 items-center gap-2 text-sm text-gray-800">
+                  <input
+                    type="checkbox"
+                    checked={document.pages.footerColumns[key]}
+                    onChange={(event) =>
+                      setDocument({
+                        ...document,
+                        pages: {
+                          ...document.pages,
+                          footerColumns: { ...document.pages.footerColumns, [key]: event.target.checked },
+                        },
+                      })
+                    }
+                  />
+                  {label}
+                </label>
+              ))}
+            </fieldset>
           </div>
         ) : null}
 

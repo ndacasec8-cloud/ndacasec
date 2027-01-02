@@ -1066,6 +1066,21 @@ export const passwordSetupTokens = pgTable("password_setup_tokens", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 })
 
+export const newsletterSubscribers = pgTable(
+  "newsletter_subscribers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    email: text("email").notNull().unique(),
+    status: text("status").notNull(),
+    consentAt: timestamp("consent_at", { withTimezone: true }).notNull(),
+    confirmTokenHash: text("confirm_token_hash").unique(),
+    confirmExpiresAt: timestamp("confirm_expires_at", { withTimezone: true }),
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [index("newsletter_subscribers_status_idx").on(table.status)],
+)
+
 export const schema = {
   user: users,
   session: sessions,
@@ -1138,4 +1153,5 @@ export const schema = {
   passwordSetupTokens,
   emailOtpDispatches,
   e2eOtpCaptures,
+  newsletterSubscribers,
 }

@@ -47,6 +47,8 @@ export type OverlayDocument = {
     phone: string
     supportEmail: string
     socialLinks: { label: string; href: string }[]
+    officeHours: string
+    footerLogoBadge: boolean
   }
   theme: {
     primary: string
@@ -142,6 +144,19 @@ export type OverlayDocument = {
     termsBody: string
     footerText: string
     newsletterText: string
+    quickLinksLabel: string
+    audienceLinksLabel: string
+    copyrightLine: string
+    designedBy: string
+    footerColumns: {
+      brand: boolean
+      quickLinks: boolean
+      audience: boolean
+      contact: boolean
+      newsletter: boolean
+      officeHours: boolean
+      socialLinks: boolean
+    }
     banners: Record<string, { title: string; crumb: string }>
   }
   nav: NavItem[]
@@ -234,6 +249,8 @@ export const defaultOverlayDocument = (): OverlayDocument => ({
     phone: schoolConfig.contactPhone,
     supportEmail: schoolConfig.supportEmail,
     socialLinks: [],
+    officeHours: "",
+    footerLogoBadge: true,
   },
   theme: {
     primary: schoolTheme.colors.primary,
@@ -323,6 +340,19 @@ export const defaultOverlayDocument = (): OverlayDocument => ({
       "Use of this portal is limited to career-centre services for students, alumni, employers, and authorised staff.",
     footerText: `${schoolConfig.centreName}, ${schoolConfig.schoolName} – empowering students to discover and achieve their professional aspirations.`,
     newsletterText: "Let's hear from you.",
+    quickLinksLabel: "Quick Links",
+    audienceLinksLabel: "For Students / For Employers",
+    copyrightLine: "{centreName}, {schoolName}. All Rights Reserved.",
+    designedBy: "Designed by {shortName} team",
+    footerColumns: {
+      brand: true,
+      quickLinks: true,
+      audience: true,
+      contact: true,
+      newsletter: true,
+      officeHours: true,
+      socialLinks: true,
+    },
     banners: {
       about: { title: aboutContent.title, crumb: "About Us" },
       opportunities: { title: "Career Opportunities", crumb: "Career Opportunities" },

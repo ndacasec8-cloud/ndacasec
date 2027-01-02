@@ -48,6 +48,7 @@ export const PublicShell = async ({
         supportEmail={school.supportEmail}
         contactPhone={school.contactPhone}
         address={school.address}
+        officeHours={document.identity.officeHours}
         aboutLabel={school.legal.aboutLabel}
         contactLabel={school.legal.contactLabel}
         privacyLabel={school.legal.footerPrivacyLabel}
@@ -55,6 +56,18 @@ export const PublicShell = async ({
         faqLabel={school.legal.faqLabel}
         footerText={document.pages.footerText}
         newsletterText={document.pages.newsletterText}
+        quickLinksLabel={document.pages.quickLinksLabel}
+        audienceLinksLabel={document.pages.audienceLinksLabel}
+        copyrightLine={document.pages.copyrightLine}
+        designedBy={document.pages.designedBy}
+        logo={uploadedLogo(document.identity)}
+        logoStyle={document.identity.logoStyle}
+        logoBadge={document.identity.footerLogoBadge}
+        socialLinks={document.identity.socialLinks}
+        nav={nav}
+        modules={school.modules}
+        employerSignup={school.publicEmployerSignup}
+        columns={document.pages.footerColumns}
       />
     </div>
   )

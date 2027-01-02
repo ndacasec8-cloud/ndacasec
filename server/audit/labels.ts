@@ -115,7 +115,7 @@ export const ACTION_GROUPS = {
   verification: { label: "Verification", prefixes: ["verification"] },
   guidance: { label: "Counselling and CV clinic", prefixes: ["counselling", "clinic", "case_note", "at_risk", "follow_up"] },
   training: { label: "Industrial training", prefixes: ["siwes"] },
-  website: { label: "Website and content", prefixes: ["overlay", "content"] },
+  website: { label: "Website and content", prefixes: ["overlay", "content", "newsletter"] },
   settings: { label: "Settings", prefixes: ["settings", "category"] },
   profiles: { label: "Profiles and documents", prefixes: ["profile", "document", "cv", "directory"] },
   records: { label: "Reports, imports and privacy", prefixes: ["report", "migration", "privacy"] },
