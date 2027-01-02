@@ -139,13 +139,17 @@ export const CustomiserForm = ({
     form.set("assetId", assetId)
     form.set("file", file)
     const response = await fetch("/api/overlay/assets", { method: "POST", body: form })
-    const body = (await response.json()) as { error?: string; src?: string }
+    const body = (await response.json()) as { error?: string; src?: string; warnings?: string[] }
     if (!response.ok || !body.src) {
       setError(body.error ?? "The image could not be uploaded")
       return
     }
     apply(body.src)
-    setMessage(`${label} uploaded to draft. Click Save draft or Publish to apply.`)
+    setMessage(
+      body.warnings?.length
+        ? `${label} uploaded. ${body.warnings.join(" ")}`
+        : `${label} uploaded to draft. Click Save draft or Publish to apply.`,
+    )
   }
 
   return (
@@ -172,6 +176,15 @@ export const CustomiserForm = ({
         {liveWarnings.map((warning) => (
           <Alert key={warning} tone="error">{warning}</Alert>
         ))}
+        {contrastRatio(document.theme.headerText, document.theme.headerBackground) < 4.5 ? (
+          <Alert tone="error">Header text will be hard to read on the header background.</Alert>
+        ) : null}
+        {contrastRatio(document.theme.headerActiveText, document.theme.headerActiveBackground) < 4.5 ? (
+          <Alert tone="error">The active menu text will be hard to read on its background.</Alert>
+        ) : null}
+        {contrastRatio(document.theme.headerButtonText, document.theme.headerButtonBackground) < 4.5 ? (
+          <Alert tone="error">The Login button text will be hard to read on its background.</Alert>
+        ) : null}
         {contrastRatio("#FFFFFF", document.theme.primary) < 4.5 ? (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">
             <span>White text will be hard to read on this primary colour. Try a darker shade.</span>
@@ -232,12 +245,12 @@ export const CustomiserForm = ({
             </Field>
             <Field id="logo" label="Logo upload">
               <div className="space-y-2">
-                {document.identity.logoSrc ? (
+                {document.identity.logoSrc && !document.identity.logoSrc.endsWith("/images/hero-bg.jpg") ? (
                   <div className="flex items-center gap-3 rounded border border-gray-200 bg-gray-50 p-2">
                     <img
                       src={document.identity.logoSrc}
                       alt={document.identity.logoAlt || "Current logo"}
-                      className="h-12 w-12 rounded bg-white object-contain p-1"
+                      className="h-12 w-auto max-w-[180px] object-contain"
                     />
                     <span className="flex-1 truncate text-xs text-gray-600">{document.identity.logoSrc}</span>
                     <Button
@@ -255,6 +268,33 @@ export const CustomiserForm = ({
                   const file = event.target.files?.[0]
                   if (file) void upload("logo", "Logo", file, (src) => setDocument({ ...document, identity: { ...document.identity, logoSrc: src } }))
                 }} />
+                <Field id="logoStyle" label="Logo style">
+                  <select
+                    id="logoStyle"
+                    className="min-h-11 w-full rounded border border-gray-300 px-3"
+                    value={document.identity.logoStyle}
+                    onChange={(event) =>
+                      setDocument({
+                        ...document,
+                        identity: { ...document.identity, logoStyle: event.target.value as "plain" | "rounded" | "circle" },
+                      })
+                    }
+                  >
+                    <option value="plain">Plain</option>
+                    <option value="rounded">Rounded square</option>
+                    <option value="circle">Circle badge</option>
+                  </select>
+                </Field>
+                <label className="flex min-h-11 items-center gap-2 text-sm text-gray-800">
+                  <input
+                    type="checkbox"
+                    checked={document.identity.showCentreName}
+                    onChange={(event) =>
+                      setDocument({ ...document, identity: { ...document.identity, showCentreName: event.target.checked } })
+                    }
+                  />
+                  Show centre name beside logo
+                </label>
               </div>
             </Field>
             <Field id="favicon" label="Favicon upload">
@@ -282,6 +322,36 @@ export const CustomiserForm = ({
                   const file = event.target.files?.[0]
                   if (file) void upload("favicon", "Favicon", file, (src) => setDocument({ ...document, identity: { ...document.identity, faviconSrc: src } }))
                 }} />
+                <label className="flex min-h-11 items-center gap-2 text-sm text-gray-800">
+                  <input
+                    type="checkbox"
+                    checked={document.identity.useLogoAsFavicon}
+                    onChange={(event) =>
+                      setDocument({ ...document, identity: { ...document.identity, useLogoAsFavicon: event.target.checked } })
+                    }
+                  />
+                  Use logo as favicon
+                </label>
+                <Field id="faviconBackground" label="Favicon background">
+                  <div className="flex gap-2">
+                    <input
+                      aria-label="Favicon background colour picker"
+                      type="color"
+                      value={document.identity.faviconBackground}
+                      onChange={(event) =>
+                        setDocument({ ...document, identity: { ...document.identity, faviconBackground: event.target.value } })
+                      }
+                      className="h-11 w-14 rounded border border-gray-300"
+                    />
+                    <Input
+                      id="faviconBackground"
+                      value={document.identity.faviconBackground}
+                      onChange={(event) =>
+                        setDocument({ ...document, identity: { ...document.identity, faviconBackground: event.target.value } })
+                      }
+                    />
+                  </div>
+                </Field>
               </div>
             </Field>
           </div>
@@ -311,6 +381,12 @@ export const CustomiserForm = ({
                           heading: preset.heading,
                           text: preset.text,
                           background: preset.background,
+                          headerBackground: preset.primary,
+                          headerText: "#FFFFFF",
+                          headerActiveBackground: preset.primaryDark,
+                          headerActiveText: "#FFFFFF",
+                          headerButtonBackground: preset.primaryDark,
+                          headerButtonText: "#FFFFFF",
                         },
                       })
                     }
@@ -334,6 +410,12 @@ export const CustomiserForm = ({
                   ["background", "Page background"],
                   ["sidebar", "Dashboard sidebar"],
                   ["footer", "Footer background"],
+                  ["headerBackground", "Header background"],
+                  ["headerText", "Header text"],
+                  ["headerActiveBackground", "Menu active background"],
+                  ["headerActiveText", "Menu active text"],
+                  ["headerButtonBackground", "Login button background"],
+                  ["headerButtonText", "Login button text"],
                 ] as const
               ).map(([key, label]) => (
                 <Field key={key} id={key} label={label}>
@@ -786,21 +868,29 @@ export const CustomiserForm = ({
         <p className="text-xs font-bold uppercase tracking-[0.2em]">Live preview</p>
         <div className="overflow-hidden rounded-xl border border-gray-200 shadow-sm">
           {/* Mini header */}
-          <div className="flex items-center justify-between gap-2 px-3 py-2.5 text-white" style={{ background: document.theme.primary }}>
+          <div className="flex items-center justify-between gap-2 px-3 py-2.5" style={{ background: document.theme.headerBackground, color: document.theme.headerText }}>
             <div className="flex min-w-0 items-center gap-2">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white text-[10px] font-black" style={{ color: document.theme.primary }}>
-                {document.identity.logoSrc ? (
-                  <img src={document.identity.logoSrc} alt="" className="h-full w-full object-contain p-0.5" />
-                ) : (
-                  document.identity.shortName
-                )}
-              </div>
-              <div className="min-w-0">
-                <p className="truncate text-xs font-bold">{document.identity.centreName}</p>
-                <p className="truncate text-[10px] opacity-80">{document.identity.schoolName}</p>
-              </div>
+              {document.identity.logoSrc && !document.identity.logoSrc.endsWith("/images/hero-bg.jpg") ? (
+                <img
+                  src={document.identity.logoSrc}
+                  alt=""
+                  className={`h-8 w-auto max-w-[72px] object-contain ${document.identity.logoStyle === "circle" ? "rounded-full bg-white p-0.5" : document.identity.logoStyle === "rounded" ? "rounded" : ""}`}
+                />
+              ) : (
+                <span className="text-[10px] font-black">{document.identity.shortName}</span>
+              )}
+              {document.identity.showCentreName ? (
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-bold">{document.identity.centreName}</p>
+                  <p className="truncate text-[10px] opacity-80">{document.identity.schoolName}</p>
+                </div>
+              ) : null}
             </div>
-            <span className="rounded px-2 py-0.5 text-[10px] font-semibold" style={{ background: document.theme.primaryDark }}>Login</span>
+            <span className="rounded px-2 py-0.5 text-[10px] font-semibold" style={{ background: document.theme.headerButtonBackground, color: document.theme.headerButtonText }}>Login</span>
+          </div>
+          <div className="flex gap-1 px-3 py-1.5" style={{ background: document.theme.headerBackground }}>
+            <span className="rounded px-2 py-0.5 text-[10px] font-semibold" style={{ background: document.theme.headerActiveBackground, color: document.theme.headerActiveText }}>Home</span>
+            <span className="rounded px-2 py-0.5 text-[10px] font-semibold" style={{ color: document.theme.headerText }}>Jobs</span>
           </div>
           {/* Mini hero */}
           <div className="relative p-4 text-white" style={{ background: document.theme.primaryDark }}>

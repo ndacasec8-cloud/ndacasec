@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto"
 import { eq } from "drizzle-orm"
+import { processBrandImage } from "@/server/brand/process-image"
 import { detectFileKind } from "@/server/files/signatures"
 import { getObjectStore } from "@/server/files"
 import { getDb } from "@/server/db/client"
@@ -20,20 +21,25 @@ export const storeBrandAsset = async (input: {
   if (kind !== "jpeg" && kind !== "png" && kind !== "webp") {
     throw new Error("Brand images must be JPEG, PNG, or WebP")
   }
-  const contentType = kind === "png" ? "image/png" : kind === "webp" ? "image/webp" : "image/jpeg"
+  const processed =
+    input.assetId === "logo" || input.assetId === "favicon"
+      ? await processBrandImage(input.bytes, { trimTransparent: input.assetId === "logo" })
+      : null
+  const bytes = processed?.bytes ?? input.bytes
+  const contentType = processed?.contentType ?? (kind === "png" ? "image/png" : kind === "webp" ? "image/webp" : "image/jpeg")
   // Store each upload under a unique versioned ID so draft uploads never overwrite the live published image.
   const versionedId = `${input.assetId}-${randomUUID().slice(0, 8)}`
   const objectKey = `brand/${versionedId}`
-  await getObjectStore().put(objectKey, input.bytes, contentType)
+  await getObjectStore().put(objectKey, bytes, contentType)
   const db = getDb()
   await db.insert(brandAssets).values({
     id: versionedId,
     objectKey,
     contentType,
-    byteSize: input.bytes.byteLength,
+    byteSize: bytes.byteLength,
     updatedBy: input.actor.id,
   })
-  return { src: `/api/brand/${versionedId}`, contentType }
+  return { src: `/api/brand/${versionedId}`, contentType, warnings: processed?.warnings ?? [] }
 }
 
 export const readBrandAsset = async (assetId: string) => {

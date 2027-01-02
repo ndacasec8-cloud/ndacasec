@@ -30,6 +30,9 @@ export const RoleShell = async ({
   return (
     <DashboardFrame
       shortName={school.shortName}
+      logoSrc={school.logoSrc === "/images/hero-bg.jpg" ? "" : school.logoSrc}
+      logoAlt={school.logoAlt}
+      logoStyle={document.identity.logoStyle}
       portalTitle={document.portalTitles[role]}
       accountLabel={`${school.roleLabels[role === "casec_admin" ? "casecAdmin" : role === "system_admin" ? "systemAdmin" : role]} Account`}
       userName={session?.account.fullName ?? "Account"}

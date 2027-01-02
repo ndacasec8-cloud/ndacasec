@@ -34,7 +34,7 @@ The live Railway services do not read config-as-code. Set these on the services 
 
 Pre-deploy applies migrations, seeds settings, and bootstraps the system administrator once. `SERVICE_ROLE=worker` makes `npm run start` run the job worker and answer `/api/health` on `$PORT`. Leave `SERVICE_ROLE` unset, or set it to `web`, for the Next.js service.
 
-Live end-to-end accounts are created with `npm run e2e:accounts -- create --confirm-live` and removed with `npm run e2e:accounts -- cleanup --confirm-live`. The browser suite is `BASE_URL=... E2E_ACCOUNTS=... npm run e2e:live`. Do not commit the accounts file.
+Live end-to-end accounts default to two roles. Create them with `npm run e2e:accounts -- create --confirm-live` and remove them with `npm run e2e:accounts -- cleanup --confirm-live`. Pass `--full` only when a run needs every role. The browser suite is `BASE_URL=... E2E_ACCOUNTS=... npm run e2e:live`. That default run skips new sign-ups and any step that needs a role missing from the accounts file. Set `E2E_FULL=1` only for a full six-role run. A live run may create at most two accounts and send at most five emails. Do not commit the accounts file.
 
 ## Document 01 open-item defaults
 

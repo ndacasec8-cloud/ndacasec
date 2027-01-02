@@ -65,6 +65,15 @@ export const contrastWarnings = (document: OverlayDocument): string[] => {
   if (contrastRatio(document.theme.footerMuted, document.theme.footer) < 4.5) {
     warnings.push("Footer text will be hard to read on this footer colour. Try a darker footer or lighter text.")
   }
+  if (contrastRatio(document.theme.headerText, document.theme.headerBackground) < 4.5) {
+    warnings.push("Header text will be hard to read on the header background. Try more contrast.")
+  }
+  if (contrastRatio(document.theme.headerActiveText, document.theme.headerActiveBackground) < 4.5) {
+    warnings.push("The active menu text will be hard to read on its background. Try more contrast.")
+  }
+  if (contrastRatio(document.theme.headerButtonText, document.theme.headerButtonBackground) < 4.5) {
+    warnings.push("The Login button text will be hard to read on its background. Try more contrast.")
+  }
   return warnings
 }
 
@@ -82,7 +91,11 @@ export const overlayDocumentSchema = z.object({
     tagline: optionalText(200),
     logoSrc: optionalText(300),
     logoAlt: optionalText(120),
+    logoStyle: z.enum(["plain", "rounded", "circle"]),
+    showCentreName: z.boolean(),
     faviconSrc: optionalText(300),
+    useLogoAsFavicon: z.boolean(),
+    faviconBackground: hex,
     address: optionalText(200),
     phone: optionalText(40),
     supportEmail: z.string().email(),
@@ -98,6 +111,12 @@ export const overlayDocumentSchema = z.object({
     sidebar: hex,
     footer: hex,
     footerMuted: hex,
+    headerBackground: hex,
+    headerText: hex,
+    headerActiveBackground: hex,
+    headerActiveText: hex,
+    headerButtonBackground: hex,
+    headerButtonText: hex,
     heading: hex,
     fontFamily: z.enum(SAFE_FONTS),
     radius: z.string().regex(/^\d+(\.\d+)?(rem|px)$/),

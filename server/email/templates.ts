@@ -7,9 +7,11 @@ const absoluteAsset = (src: string) =>
 const wrap = async (title: string, body: string, href?: string) => {
   const document = await getPublishedDocument()
   const link = href ? `<p><a href="${href}">Open the portal</a></p>` : ""
-  const logo = document.email.logoSrc
-    ? `<p><img src="${absoluteAsset(document.email.logoSrc)}" alt="${document.identity.logoAlt}" width="48" height="48" /></p>`
-    : ""
+  const logoSrc = document.identity.logoSrc || document.email.logoSrc
+  const logo =
+    logoSrc && !logoSrc.endsWith("/images/hero-bg.jpg")
+      ? `<p><img src="${absoluteAsset(logoSrc)}" alt="${document.identity.logoAlt}" height="48" style="height:48px;width:auto;max-width:180px" /></p>`
+      : ""
   return {
     subject: `${document.email.senderName}: ${title}`,
     text: `${title}\n\n${body}\n\n${document.email.footer}\n${document.email.supportEmail}`,

@@ -1,5 +1,6 @@
 import { config } from "dotenv"
 import { cleanupE2eAccounts, createE2eAccounts } from "../server/e2e/accounts"
+import type { Role } from "../server/auth/roles"
 import { closeDb } from "../server/db/client"
 
 config({ path: ".env.local" })
@@ -16,7 +17,9 @@ const run = async () => {
   }
   if (command === "create") {
     const runId = process.env.E2E_RUN_ID ?? Date.now().toString(36)
-    const accounts = await createE2eAccounts(runId)
+    const full = process.argv.includes("--full")
+    const roles: Role[] | undefined = full ? undefined : ["student", "employer"]
+    const accounts = await createE2eAccounts(runId, roles)
     console.log(JSON.stringify({ runId, accounts }, null, 2))
     return
   }

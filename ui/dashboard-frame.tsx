@@ -20,6 +20,7 @@ import {
   Users,
   X,
 } from "lucide-react"
+import { BrandLogo, type LogoStyle } from "@/ui/brand-logo"
 import { LogoutButton } from "@/ui/logout-button"
 import type { DashboardIcon, DashboardNavItem } from "@/ui/dashboard-nav"
 
@@ -45,6 +46,9 @@ const icons: Record<DashboardIcon, ReactNode> = {
 
 export const DashboardFrame = ({
   shortName,
+  logoSrc,
+  logoAlt,
+  logoStyle,
   portalTitle,
   accountLabel,
   userName,
@@ -53,6 +57,9 @@ export const DashboardFrame = ({
   children,
 }: {
   shortName: string
+  logoSrc?: string
+  logoAlt?: string
+  logoStyle?: LogoStyle
   portalTitle: string
   accountLabel: string
   userName: string
@@ -80,9 +87,13 @@ export const DashboardFrame = ({
       >
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded bg-white/10">
-              <GraduationCap size={18} aria-hidden="true" />
-            </div>
+            {logoSrc ? (
+              <BrandLogo src={logoSrc} alt={logoAlt || shortName} logoStyle={logoStyle} className="h-10 max-w-[120px] md:h-10" />
+            ) : (
+              <div className="flex h-8 w-8 items-center justify-center rounded bg-white/10">
+                <GraduationCap size={18} aria-hidden="true" />
+              </div>
+            )}
             <div>
               <p className="text-xs font-medium uppercase tracking-wide text-white/70">{shortName}</p>
               <p className="text-sm font-semibold">{portalTitle}</p>

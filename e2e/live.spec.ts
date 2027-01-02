@@ -109,6 +109,12 @@ const futureLocal = (hoursAhead: number) => {
 const runStamp = Date.now().toString(36)
 const listingTitle = `E2E Analyst ${runStamp}`
 const siwesHost = `E2E Host ${runStamp}`
+const fullLiveRun = process.env.E2E_FULL === "1"
+
+const hasAccount = (role: string) => {
+  if (!accountsPath) return false
+  return loadAccounts().some((row) => row.role === role)
+}
 
 test.describe.configure({ mode: "default" })
 
@@ -131,6 +137,7 @@ const readOtp = async (email: string) => {
 }
 
 test("public self-registration is accepted for a fresh test address", async ({ page }) => {
+  test.skip(!fullLiveRun, "Minimal live runs do not create accounts or send verification email")
   const email = `delivered+e2e-student-reg-${Date.now()}@resend.dev`
   await page.goto("/register")
   await expect(page.getByRole("tab", { name: "Student" })).toBeVisible()
@@ -147,6 +154,7 @@ test("public self-registration is accepted for a fresh test address", async ({ p
 })
 
 test("public employer signup verifies by code and reaches the organisation checklist", async ({ page }) => {
+  test.skip(!fullLiveRun, "Minimal live runs do not create accounts or send verification email")
   const email = `delivered+e2e-employer-reg-${Date.now()}@resend.dev`
   await page.goto("/register")
   await page.getByRole("tab", { name: "Employer" }).click()
@@ -173,6 +181,7 @@ test("core flow: each role opens its home and is denied another role's area", as
     system_admin: "/system",
   }
   for (const [role, home] of Object.entries(homes)) {
+    if (!hasAccount(role)) continue
     const { context, page } = await pageFor(browser, role)
     await page.goto(home)
     await expect(page.getByRole("heading").first()).toBeVisible()
@@ -186,6 +195,7 @@ test("core flow: each role opens its home and is denied another role's area", as
 })
 
 test("core flow: scenario 3 employer uploads a CAC pack and submits a listing", async ({ browser }) => {
+  test.skip(!hasAccount("casec_admin"), "Minimal live runs skip steps that need a centre admin")
   const employer = await pageFor(browser, "employer")
   await employer.page.goto("/employer/organisation")
   const alreadyApproved = await employer.page.getByText("Status: approved").isVisible()
@@ -233,6 +243,7 @@ test("core flow: scenario 3 employer uploads a CAC pack and submits a listing", 
 })
 
 test("core flow: scenario 1 student completes a profile, saves, applies, and is selected", async ({ browser }) => {
+  test.skip(!hasAccount("casec_admin"), "Minimal live runs skip the listing flow that needs a centre admin")
   const student = await pageFor(browser, "student")
   await student.page.goto("/student/complete-profile")
   await student.page.getByLabel("Phone").fill("08000000000")
@@ -307,6 +318,7 @@ test("core flow: scenario 1 student completes a profile, saves, applies, and is 
 })
 
 test("scenario 2 verification setting can be turned on and a new registration stays unverified", async ({ browser }) => {
+  test.skip(!hasAccount("system_admin"), "Minimal live runs skip system settings")
   const admin = await pageFor(browser, "system_admin")
   await admin.page.goto("/system/settings")
   const toggle = admin.page.getByLabel("Student verification required")
@@ -332,6 +344,7 @@ test("scenario 2 verification setting can be turned on and a new registration st
 })
 
 test("core flow: scenario 4 counselling slot, booking, approval, and private case note", async ({ browser }) => {
+  test.skip(!hasAccount("counsellor"), "Minimal live runs skip counselling")
   const counsellor = await pageFor(browser, "counsellor")
   await counsellor.page.goto("/counsellor/bookings")
   await counsellor.page.getByLabel("Starts").fill(futureLocal(48))
@@ -362,6 +375,7 @@ test("core flow: scenario 4 counselling slot, booking, approval, and private cas
 })
 
 test("scenario 5 SIWES request through completion", async ({ browser }) => {
+  test.skip(!hasAccount("casec_admin"), "Minimal live runs skip SIWES review")
   const employer = await pageFor(browser, "employer")
   const employerMe = await employer.page.request.get("/api/account/me")
   const employerId = ((await employerMe.json()) as { id: string }).id
@@ -456,6 +470,7 @@ test("scenario 5 SIWES request through completion", async ({ browser }) => {
 })
 
 test("scenario 6 alumni directory, mentoring, and outcome window", async ({ browser }) => {
+  test.skip(!hasAccount("alumni"), "Minimal live runs skip alumni")
   const alumni = await pageFor(browser, "alumni")
   await alumni.page.goto("/alumni/complete-profile")
   await alumni.page.getByLabel("Phone").fill("08000000001")
@@ -501,6 +516,7 @@ test("scenario 6 alumni directory, mentoring, and outcome window", async ({ brow
 })
 
 test("scenario 7 centre admin dashboard, reports, and audit", async ({ browser }) => {
+  test.skip(!hasAccount("casec_admin"), "Minimal live runs skip the centre admin")
   const admin = await pageFor(browser, "casec_admin")
   await admin.page.goto("/admin")
   await expect(admin.page.getByRole("heading").first()).toBeVisible()
@@ -513,6 +529,7 @@ test("scenario 7 centre admin dashboard, reports, and audit", async ({ browser }
 })
 
 test("core flow: scenario 8 customiser changes brand and restores it", async ({ browser }) => {
+  test.skip(!hasAccount("system_admin"), "Minimal live runs skip the customiser")
   const admin = await pageFor(browser, "system_admin")
   await admin.page.goto("/system/customiser")
   const centre = admin.page.getByLabel("Centre name")
@@ -533,6 +550,7 @@ test("core flow: scenario 8 customiser changes brand and restores it", async ({ 
 })
 
 test("permission denial stays in place for a student on an admin API", async ({ browser }) => {
+  test.skip(!hasAccount("student"), "Student account is required")
   const student = await pageFor(browser, "student")
   const denied = await student.page.request.get("/api/admin/audit")
   expect(denied.status()).toBe(403)

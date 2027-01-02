@@ -38,7 +38,11 @@ export type OverlayDocument = {
     tagline: string
     logoSrc: string
     logoAlt: string
+    logoStyle: "plain" | "rounded" | "circle"
+    showCentreName: boolean
     faviconSrc: string
+    useLogoAsFavicon: boolean
+    faviconBackground: string
     address: string
     phone: string
     supportEmail: string
@@ -54,6 +58,12 @@ export type OverlayDocument = {
     sidebar: string
     footer: string
     footerMuted: string
+    headerBackground: string
+    headerText: string
+    headerActiveBackground: string
+    headerActiveText: string
+    headerButtonBackground: string
+    headerButtonText: string
     heading: string
     fontFamily: string
     radius: string
@@ -192,7 +202,11 @@ export const defaultOverlayDocument = (): OverlayDocument => ({
     tagline: `${schoolConfig.centreName}, ${schoolConfig.schoolName}`,
     logoSrc: schoolConfig.logoSrc,
     logoAlt: schoolConfig.logoAlt,
-    faviconSrc: schoolConfig.logoSrc,
+    logoStyle: "plain",
+    showCentreName: true,
+    faviconSrc: "",
+    useLogoAsFavicon: true,
+    faviconBackground: schoolTheme.colors.primary,
     address: schoolConfig.address,
     phone: schoolConfig.contactPhone,
     supportEmail: schoolConfig.supportEmail,
@@ -208,6 +222,12 @@ export const defaultOverlayDocument = (): OverlayDocument => ({
     sidebar: schoolTheme.colors.navy,
     footer: schoolTheme.colors.footer,
     footerMuted: schoolTheme.colors.footerMuted,
+    headerBackground: schoolTheme.colors.primary,
+    headerText: schoolTheme.colors.onPrimary,
+    headerActiveBackground: schoolTheme.colors.primaryDark,
+    headerActiveText: schoolTheme.colors.onPrimary,
+    headerButtonBackground: schoolTheme.colors.primaryDark,
+    headerButtonText: schoolTheme.colors.onPrimary,
     heading: schoolTheme.colors.heading,
     fontFamily: schoolTheme.fonts.sans,
     radius: schoolTheme.radius,

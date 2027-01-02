@@ -30,6 +30,13 @@ export type OverlayPayload = Omit<Partial<OverlayDocument>, "modules"> & {
   dashboardAdminTitle?: string
 }
 
+const withoutPlaceholderFavicon = (document: OverlayDocument): OverlayDocument => {
+  if (document.identity.faviconSrc === schoolConfig.logoSrc || document.identity.faviconSrc.endsWith("/images/hero-bg.jpg")) {
+    return { ...document, identity: { ...document.identity, faviconSrc: "" } }
+  }
+  return document
+}
+
 const requireWriter = (actor: PortalAccount) => {
   if (actor.role !== "system_admin") {
     throw new Error("Overlay not found")
@@ -42,6 +49,15 @@ const readRow = async () => {
   return row
 }
 
+export const getPublishedVersion = async (): Promise<number> => {
+  try {
+    const row = await readRow()
+    return row?.publishedVersion ?? 0
+  } catch {
+    return 0
+  }
+}
+
 export const getPublishedDocument = async (): Promise<OverlayDocument> => {
   try {
     const row = await readRow()
@@ -49,7 +65,7 @@ export const getPublishedDocument = async (): Promise<OverlayDocument> => {
     if (!row) return defaults
     const raw = (row.payload ?? {}) as Record<string, unknown>
     const merged = mergeOverlayDocument(defaults, raw.identity ? raw : legacyPatchToDocument(raw))
-    return parseOverlayDocument(merged)
+    return parseOverlayDocument(withoutPlaceholderFavicon(merged))
   } catch {
     return defaultOverlayDocument()
   }
@@ -58,7 +74,7 @@ export const getPublishedDocument = async (): Promise<OverlayDocument> => {
 export const getDraftDocument = async (): Promise<OverlayDocument> => {
   const row = await readRow()
   if (row?.draft) {
-    return parseOverlayDocument(mergeOverlayDocument(defaultOverlayDocument(), row.draft))
+    return parseOverlayDocument(withoutPlaceholderFavicon(mergeOverlayDocument(defaultOverlayDocument(), row.draft)))
   }
   return getPublishedDocument()
 }
