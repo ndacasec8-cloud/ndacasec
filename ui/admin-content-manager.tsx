@@ -14,7 +14,13 @@ export type EventRow = {
   title: string
   description: string
   startsAt: string
+  endsAt?: string | null
   location: string
+  mode?: string | null
+  meetingOrRegistrationUrl?: string | null
+  categorySlug?: string | null
+  recordingUrl?: string | null
+  summary?: string | null
   organiser: string
   status: string
 }
@@ -24,6 +30,10 @@ export type ResourceRow = {
   title: string
   description: string
   categorySlug: string | null
+  kind?: string | null
+  thumbnailUrl?: string | null
+  duration?: string | null
+  speaker?: string | null
   externalUrl: string | null
   documentId: string | null
   status: string
@@ -61,13 +71,22 @@ export const AdminContentManager = ({
   const [evTitle, setEvTitle] = useState("")
   const [evDesc, setEvDesc] = useState("")
   const [evDate, setEvDate] = useState("")
+  const [evEnd, setEvEnd] = useState("")
   const [evLocation, setEvLocation] = useState("")
+  const [evMode, setEvMode] = useState("in_person")
+  const [evLink, setEvLink] = useState("")
+  const [evCategory, setEvCategory] = useState("")
   const [evOrganiser, setEvOrganiser] = useState("")
+  const [evSummary, setEvSummary] = useState("")
+  const [evRecording, setEvRecording] = useState("")
 
   // Resource form
   const [resTitle, setResTitle] = useState("")
   const [resDesc, setResDesc] = useState("")
   const [resCategory, setResCategory] = useState("career-guide")
+  const [resKind, setResKind] = useState("document")
+  const [resSpeaker, setResSpeaker] = useState("")
+  const [resDuration, setResDuration] = useState("")
   const [resUrl, setResUrl] = useState("")
   const [resId, setResId] = useState("")
   const [resStatus, setResStatus] = useState("published")
@@ -100,8 +119,14 @@ export const AdminContentManager = ({
         title: evTitle,
         description: evDesc,
         startsAt: evDate ? new Date(evDate).toISOString() : new Date(Date.now() + 7 * 86400000).toISOString(),
+        endsAt: evEnd ? new Date(evEnd).toISOString() : undefined,
         location: evLocation,
+        mode: evMode,
+        meetingOrRegistrationUrl: evLink || undefined,
+        categorySlug: evCategory || undefined,
         organiser: evOrganiser.trim(),
+        summary: evSummary || undefined,
+        recordingUrl: evRecording || undefined,
         status: "published",
       }),
     })
@@ -145,7 +170,7 @@ export const AdminContentManager = ({
 
   const saveResource = async (
     status = resStatus,
-    row?: Pick<ResourceRow, "id" | "title" | "description" | "categorySlug" | "externalUrl" | "documentId">,
+    row?: Pick<ResourceRow, "id" | "title" | "description" | "categorySlug" | "externalUrl" | "documentId" | "kind" | "speaker" | "duration">,
   ) => {
     setError("")
     setMessage("")
@@ -160,6 +185,9 @@ export const AdminContentManager = ({
           title: row?.title ?? resTitle,
           description: row?.description ?? resDesc,
           categorySlug: row ? row.categorySlug : resCategory,
+          kind: row?.kind ?? resKind,
+          speaker: row?.speaker ?? resSpeaker,
+          duration: row?.duration ?? resDuration,
           externalUrl: (row ? row.externalUrl : resUrl) || undefined,
           documentId: documentId || undefined,
           status,
@@ -269,8 +297,29 @@ export const AdminContentManager = ({
               <Field id="ev-date" label="Start date & time">
                 <Input id="ev-date" type="datetime-local" value={evDate} onChange={(e) => setEvDate(e.target.value)} />
               </Field>
+              <Field id="ev-end" label="End date & time">
+                <Input id="ev-end" type="datetime-local" value={evEnd} onChange={(e) => setEvEnd(e.target.value)} />
+              </Field>
+              <Field id="ev-mode" label="Mode">
+                <Select id="ev-mode" value={evMode} onChange={(e) => setEvMode(e.target.value)}>
+                  <option value="in_person">In person</option>
+                  <option value="online">Online</option>
+                </Select>
+              </Field>
               <Field id="ev-loc" label="Location">
                 <Input id="ev-loc" value={evLocation} onChange={(e) => setEvLocation(e.target.value)} />
+              </Field>
+              <Field id="ev-link" label="Meeting or registration link">
+                <Input id="ev-link" value={evLink} onChange={(e) => setEvLink(e.target.value)} />
+              </Field>
+              <Field id="ev-cat" label="Category">
+                <Input id="ev-cat" value={evCategory} onChange={(e) => setEvCategory(e.target.value)} />
+              </Field>
+              <Field id="ev-summary" label="Summary after the event">
+                <Input id="ev-summary" value={evSummary} onChange={(e) => setEvSummary(e.target.value)} />
+              </Field>
+              <Field id="ev-recording" label="Recording URL">
+                <Input id="ev-recording" value={evRecording} onChange={(e) => setEvRecording(e.target.value)} />
               </Field>
               <Field id="ev-org" label="Organiser">
                 <Input id="ev-org" value={evOrganiser} onChange={(e) => setEvOrganiser(e.target.value)} />
@@ -330,6 +379,19 @@ export const AdminContentManager = ({
               </Field>
               <Field id="res-cat" label="Category">
                 <Input id="res-cat" value={resCategory} onChange={(e) => setResCategory(e.target.value)} />
+              </Field>
+              <Field id="res-kind" label="Kind">
+                <Select id="res-kind" value={resKind} onChange={(e) => setResKind(e.target.value)}>
+                  <option value="document">Document</option>
+                  <option value="video">Video</option>
+                  <option value="link">Link</option>
+                </Select>
+              </Field>
+              <Field id="res-speaker" label="Speaker">
+                <Input id="res-speaker" value={resSpeaker} onChange={(e) => setResSpeaker(e.target.value)} />
+              </Field>
+              <Field id="res-duration" label="Duration">
+                <Input id="res-duration" value={resDuration} onChange={(e) => setResDuration(e.target.value)} />
               </Field>
               <Field id="res-url" label="External link or video URL" hint="Leave blank when the resource is a file.">
                 <Input id="res-url" placeholder="https://..." value={resUrl} onChange={(e) => setResUrl(e.target.value)} />

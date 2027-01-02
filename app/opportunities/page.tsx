@@ -1,35 +1,73 @@
 import { getLivePages } from "@/server/config/school"
-import { listPublicOpportunities } from "@/server/services/opportunities"
+import { listActiveOpportunityCategories, listPublicOpportunities } from "@/server/services/opportunities"
+import { FilterToolbar } from "@/ui/filter-toolbar"
+import { formatDate } from "@/ui/format"
 import { JobCard } from "@/ui/job-card"
+import { Pagination } from "@/ui/pagination"
 import { PublicShell } from "@/ui/public-shell"
+import { buildHref, pageParam, textParam, type SearchParams } from "@/ui/query"
 
 export default async function OpportunitiesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ query?: string; category?: string; page?: string }>
+  searchParams: Promise<SearchParams>
 }) {
   const params = await searchParams
   const pages = await getLivePages()
-  const result = await listPublicOpportunities({
-    query: params.query,
-    category: params.category,
-    page: Number(params.page ?? "1"),
-  })
+  const filters = {
+    query: textParam(params, "query"),
+    category: textParam(params, "category"),
+    type: textParam(params, "type"),
+    location: textParam(params, "location"),
+    sort: textParam(params, "sort"),
+  }
+  const [result, categories] = await Promise.all([
+    listPublicOpportunities({
+      query: filters.query,
+      category: filters.category,
+      type: filters.type,
+      location: filters.location,
+      sort: filters.sort === "newest" ? "newest" : "deadline",
+      page: pageParam(params),
+    }),
+    listActiveOpportunityCategories().catch(() => []),
+  ])
   return (
     <PublicShell banner={pages.banners.opportunities}>
-      <form className="flex flex-wrap gap-3">
-        <label className="sr-only" htmlFor="query">Search opportunities</label>
-        <input
-          id="query"
-          name="query"
-          defaultValue={params.query ?? ""}
-          placeholder="Search"
-          className="min-h-11 rounded-lg border border-[var(--color-border)] px-3"
-        />
-        <button className="min-h-11 rounded-lg bg-[var(--color-primary)] px-4 font-bold text-white">
-          Search
-        </button>
-      </form>
+      <FilterToolbar
+        path="/opportunities"
+        searchPlaceholder="Search opportunities"
+        values={filters}
+        resultCount={result.total}
+        resultLabel="opportunities"
+        fields={[
+          {
+            key: "type",
+            label: "Type",
+            type: "select",
+            emptyLabel: "All types",
+            options: categories.map((category) => ({ value: category.slug, label: category.name })),
+          },
+          {
+            key: "category",
+            label: "Category",
+            type: "select",
+            emptyLabel: "All categories",
+            options: categories.map((category) => ({ value: category.slug, label: category.name })),
+          },
+          { key: "location", label: "Location", type: "text", emptyLabel: "Any", placeholder: "Location" },
+          {
+            key: "sort",
+            label: "Sort",
+            type: "select",
+            emptyLabel: "Closing soon",
+            options: [
+              { value: "deadline", label: "Closing soon" },
+              { value: "newest", label: "Newest" },
+            ],
+          },
+        ]}
+      />
       <div className="mt-6 space-y-4">
         {result.rows.length === 0 ? (
           <p className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-12 text-center text-[var(--color-muted-foreground)]">
@@ -43,14 +81,20 @@ export default async function OpportunitiesPage({
               title={row.title}
               organisation={row.organisationName ?? "Centre listing"}
               location={row.location}
-              deadline={row.deadline.toISOString().slice(0, 10)}
+              deadline={formatDate(row.deadline)}
+              type={row.categorySlug}
+              salaryText={row.salaryText}
             />
           ))
         )}
       </div>
-      <p className="mt-4 type-help">
-        Page {result.page} of {Math.max(1, Math.ceil(result.total / result.pageSize))}
-      </p>
+      <Pagination
+        page={result.page}
+        pageSize={result.pageSize}
+        total={result.total}
+        noun={{ one: "opportunity", many: "opportunities" }}
+        hrefFor={(page) => buildHref("/opportunities", { ...filters, page })}
+      />
     </PublicShell>
   )
 }

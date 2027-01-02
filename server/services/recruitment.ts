@@ -579,6 +579,55 @@ export const pauseListingForOversight = async (input: {
   return { ok: true }
 }
 
+export const listEmployerApplications = async (input: {
+  actor: PortalAccount
+  opportunityId?: string
+  status?: string
+  from?: string
+  to?: string
+}) => {
+  if (input.actor.role !== "employer" || !input.actor.organisationId) {
+    throw new Error("Application not found")
+  }
+  if (!(await isApprovedOrganisation(input.actor.organisationId))) {
+    throw new Error("Application not found")
+  }
+  const db = getDb()
+  const listings = await db
+    .select({ id: opportunities.id, title: opportunities.title })
+    .from(opportunities)
+    .where(eq(opportunities.organisationId, input.actor.organisationId))
+  const listingIds = listings.map((row) => row.id)
+  if (listingIds.length === 0) return { rows: [], listings }
+  const rows = await db
+    .select({
+      id: applications.id,
+      opportunityId: applications.opportunityId,
+      status: applications.status,
+      submittedAt: applications.submittedAt,
+      fullName: accounts.fullName,
+      email: accounts.email,
+      title: opportunities.title,
+    })
+    .from(applications)
+    .innerJoin(accounts, eq(accounts.id, applications.applicantAccountId))
+    .innerJoin(opportunities, eq(opportunities.id, applications.opportunityId))
+    .where(eq(opportunities.organisationId, input.actor.organisationId))
+    .orderBy(desc(applications.submittedAt))
+  const from = input.from ? new Date(input.from) : null
+  const to = input.to ? new Date(input.to) : null
+  return {
+    listings,
+    rows: rows.filter((row) => {
+      if (input.opportunityId && row.opportunityId !== input.opportunityId) return false
+      if (input.status && row.status !== input.status) return false
+      if (from && row.submittedAt < from) return false
+      if (to && row.submittedAt > to) return false
+      return listingIds.includes(row.opportunityId)
+    }),
+  }
+}
+
 export const listOwnInterviews = async (account: PortalAccount) => {
   const db = getDb()
   return db

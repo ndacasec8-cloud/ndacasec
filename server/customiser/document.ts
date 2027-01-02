@@ -136,6 +136,7 @@ export type OverlayDocument = {
     aboutIntro: string
     aboutSupport: string
     aboutWelcomeTitle: string
+    aboutTeam: { name: string; role: string; photo?: string }[]
     contactTitle: string
     contactIntro: string
     faqTitle: string
@@ -332,6 +333,7 @@ export const defaultOverlayDocument = (): OverlayDocument => ({
     aboutIntro: aboutContent.intro,
     aboutSupport: aboutContent.support,
     aboutWelcomeTitle: aboutContent.welcomeTitle,
+    aboutTeam: aboutContent.team.map((item) => ({ ...item })),
     contactTitle: contactContent.title,
     contactIntro: contactContent.intro,
     faqTitle: faqContent.title,

@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { listSavedOpportunities } from "@/server/services/saved-jobs"
+import { formatDate } from "@/ui/format"
 import { RoleShell } from "@/ui/role-shell"
 import { Table } from "@/ui/table"
 
@@ -20,7 +21,7 @@ export default async function SavedJobsPage() {
                 {row.title}
               </Link>
             </td>
-            <td className="px-3 py-3">{row.deadline.toISOString()}</td>
+            <td className="px-3 py-3">{formatDate(row.deadline)}</td>
             <td className="px-3 py-3">{row.status}</td>
           </tr>
         ))}

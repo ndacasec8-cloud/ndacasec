@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { getPublicNav } from "@/server/config/school"
 import { uploadedLogo } from "@/server/customiser/document"
+import { listPublishedPages } from "@/server/services/content"
 import { getLiveSchoolConfig, getPublishedDocument } from "@/server/services/overlay"
 import { PageBanner } from "@/ui/page-banner"
 import { PublicFooter } from "@/ui/public-footer"
@@ -18,6 +19,7 @@ export const PublicShell = async ({
   const school = await getLiveSchoolConfig()
   const document = await getPublishedDocument()
   const nav = await getPublicNav()
+  const publishedPages = await listPublishedPages().catch(() => [])
   const fullWidth = wide || Boolean(banner)
 
   return (
@@ -68,6 +70,7 @@ export const PublicShell = async ({
         modules={school.modules}
         employerSignup={school.publicEmployerSignup}
         columns={document.pages.footerColumns}
+        extraQuickLinks={publishedPages.map((page) => ({ href: `/pages/${page.slug}`, label: page.title }))}
       />
     </div>
   )

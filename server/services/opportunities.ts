@@ -259,7 +259,8 @@ export const listPublicOpportunities = async (input: {
   category?: string
   location?: string
   organisation?: string
-  sort?: "deadline" | "title"
+  sort?: "deadline" | "title" | "newest"
+  type?: string
   page?: number
   pageSize?: number
 }) => {
@@ -269,6 +270,7 @@ export const listPublicOpportunities = async (input: {
   const pageSize = Math.min(50, Math.max(1, input.pageSize ?? 10))
   const filters = [eq(opportunities.status, "approved"), gt(opportunities.deadline, new Date())]
   if (input.category) filters.push(eq(opportunities.categorySlug, input.category))
+  if (input.type) filters.push(eq(opportunities.categorySlug, input.type))
   if (input.location) filters.push(ilike(opportunities.location, `%${input.location}%`))
   if (input.query) {
     filters.push(
@@ -279,7 +281,11 @@ export const listPublicOpportunities = async (input: {
     )
   }
   const order =
-    input.sort === "title" ? asc(opportunities.title) : asc(opportunities.deadline)
+    input.sort === "title"
+      ? asc(opportunities.title)
+      : input.sort === "newest"
+        ? desc(opportunities.createdAt)
+        : asc(opportunities.deadline)
   const rows = await db
     .select({
       id: opportunities.id,
@@ -290,6 +296,8 @@ export const listPublicOpportunities = async (input: {
       organisationId: opportunities.organisationId,
       organisationName: organisations.name,
       centreOwned: opportunities.centreOwned,
+      salaryText: opportunities.salaryText,
+      createdAt: opportunities.createdAt,
     })
     .from(opportunities)
     .leftJoin(organisations, eq(organisations.id, opportunities.organisationId))

@@ -7,12 +7,16 @@ export const JobCard = ({
   organisation,
   location,
   deadline,
+  type,
+  salaryText,
 }: {
   href: string
   title: string
   organisation: string
   location?: string | null
   deadline?: string | null
+  type?: string | null
+  salaryText?: string | null
 }) => (
   <Link
     href={href}
@@ -31,11 +35,13 @@ export const JobCard = ({
               <MapPin size={12} aria-hidden="true" /> {location}
             </span>
           ) : null}
+          {type ? <span className="rounded bg-[var(--color-muted)] px-2 py-1">{type}</span> : null}
           {deadline ? (
             <span className="inline-flex items-center gap-1 text-[var(--color-muted-foreground)]">
               <Calendar size={12} aria-hidden="true" /> {deadline}
             </span>
           ) : null}
+          {salaryText ? <span>{salaryText}</span> : null}
         </div>
       </div>
     </div>

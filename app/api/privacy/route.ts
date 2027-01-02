@@ -15,7 +15,6 @@ export const GET = async (request: Request) => {
     const session = await requireSession(request.headers)
     const requestId = new URL(request.url).searchParams.get("requestId")
     if (requestId) {
-      await requirePermission("users.manage", request.headers)
       return NextResponse.json(await downloadPrivacyExport(session.account, requestId))
     }
     if (isCentreAdmin(session.account.role)) {

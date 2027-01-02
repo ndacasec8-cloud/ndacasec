@@ -10,13 +10,17 @@ import type { PortalAccount } from "@/server/services/accounts"
 
 export const CV_TEMPLATES = ["classic", "compact", "modern"] as const
 
+export type CvEntry = Record<string, string>
+
 export type CvSections = {
-  personal?: string
-  education?: string
-  experience?: string
-  skills?: string
-  projects?: string
-  other?: string
+  personal?: string | CvEntry
+  education?: string | CvEntry[]
+  experience?: string | CvEntry[]
+  skills?: string | CvEntry[]
+  projects?: string | CvEntry[]
+  certifications?: string | CvEntry[]
+  referees?: string | CvEntry[]
+  other?: string | CvEntry[]
 }
 
 const assertOwnerRole = (account: PortalAccount) => {

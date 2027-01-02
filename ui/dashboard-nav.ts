@@ -66,24 +66,37 @@ export const dashboardNav = (role: Role): DashboardNavItem[] => {
       { href: "/student", label: "Dashboard", icon: "dashboard" },
       { href: "/counselling", label: "Appointments", icon: "bookings", module: "counselling" },
       { href: "/opportunities", label: "Find Jobs", icon: "jobs", module: "opportunities" },
+      { href: "/saved-jobs", label: "Saved jobs", icon: "jobs", module: "opportunities" },
+      { href: "/recommendations", label: "Recommendations", icon: "jobs", module: "opportunities" },
       { href: "/applications", label: "My Applications", icon: "applications" },
       { href: "/events", label: "Events", icon: "events", module: "events" },
       { href: "/resources", label: "Resources", icon: "resources", module: "resources" },
       { href: "/cv", label: "CV builder", icon: "applications" },
+      { href: "/cv-clinic", label: "CV clinic", icon: "clinic", module: "cvClinic" },
       { href: "/siwes", label: "Industrial training", icon: "training", module: "siwes" },
       { href: "/seasons", label: "Trainee seasons", icon: "jobs", module: "traineeSeasons" },
+      { href: "/directory", label: "Alumni Connect", icon: "directory", module: "alumni" },
       { href: "/student/profile", label: "My Profile", icon: "profile" },
+      { href: "/account", label: "Account", icon: "settings" },
     ]
   }
   if (role === "alumni") {
     return [
       { href: "/alumni", label: "Dashboard", icon: "dashboard" },
+      { href: "/counselling", label: "Appointments", icon: "bookings", module: "counselling" },
       { href: "/opportunities", label: "Find Jobs", icon: "jobs", module: "opportunities" },
+      { href: "/saved-jobs", label: "Saved jobs", icon: "jobs", module: "opportunities" },
+      { href: "/recommendations", label: "Recommendations", icon: "jobs", module: "opportunities" },
       { href: "/applications", label: "My Applications", icon: "applications" },
-      { href: "/directory", label: "Alumni Connect", icon: "directory", module: "alumni" },
+      { href: "/events", label: "Events", icon: "events", module: "events" },
+      { href: "/resources", label: "Resources", icon: "resources", module: "resources" },
+      { href: "/cv", label: "CV builder", icon: "applications" },
+      { href: "/cv-clinic", label: "CV clinic", icon: "clinic", module: "cvClinic" },
       { href: "/seasons", label: "Trainee seasons", icon: "jobs", module: "traineeSeasons" },
+      { href: "/directory", label: "Alumni Connect", icon: "directory", module: "alumni" },
       { href: "/outcomes", label: "Outcomes", icon: "outcomes" },
       { href: "/alumni/profile", label: "My Profile", icon: "profile" },
+      { href: "/account", label: "Account", icon: "settings" },
     ]
   }
   if (role === "employer") {
@@ -91,7 +104,9 @@ export const dashboardNav = (role: Role): DashboardNavItem[] => {
       { href: "/employer", label: "Overview", icon: "dashboard" },
       { href: "/employer/organisation", label: "Profile", icon: "profile" },
       { href: "/employer/opportunities", label: "My Opportunities", icon: "jobs", module: "opportunities" },
+      { href: "/employer/applications", label: "All applicants", icon: "applications", module: "opportunities" },
       { href: "/employer/siwes", label: "Evaluations", icon: "training", module: "siwes" },
+      { href: "/account", label: "Account", icon: "settings" },
     ]
   }
   if (role === "counsellor") {
@@ -130,6 +145,7 @@ const operationalGroups = (dashboardHref: string): DashboardNavGroup[] => [
     heading: "Communication & resources",
     items: [
       { href: "/admin/content", label: "Announcements", icon: "events", permission: "content.manage" },
+      { href: "/admin/events", label: "Events", icon: "events", permission: "content.manage", module: "events" },
       { href: "/admin/resources", label: "Career Resources", icon: "resources", permission: "content.manage", module: "resources" },
       { href: "/admin/notifications", label: "Notifications", icon: "events", permission: "content.manage" },
       { href: "/admin/enquiries", label: "Support & Enquiries", icon: "users", permission: "content.manage" },

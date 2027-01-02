@@ -40,7 +40,13 @@ export const fillFooterLine = (
     .replaceAll("{schoolName}", values.schoolName)
     .replaceAll("{shortName}", values.shortName)
 
-export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`
+export const telHref = (phone: string) => {
+  const digits = phone.replace(/[^\d+]/g, "")
+  if (!digits) return ""
+  if (digits.startsWith("+")) return `tel:${digits}`
+  if (digits.startsWith("0") && digits.length >= 10) return `tel:+234${digits.slice(1)}`
+  return `tel:${digits}`
+}
 
 export type SocialIconKind = "facebook" | "instagram" | "linkedin" | "youtube" | "twitter" | "link"
 

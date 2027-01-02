@@ -206,6 +206,17 @@ export const overlayDocumentSchema = z.object({
     aboutIntro: text(800),
     aboutSupport: text(800),
     aboutWelcomeTitle: text(160),
+    aboutTeam: z
+      .array(
+        z.object({
+          name: text(80),
+          role: text(80),
+          photo: optionalText(300),
+        }),
+      )
+      .max(20)
+      .optional()
+      .default([]),
     contactTitle: text(80),
     contactIntro: text(400),
     faqTitle: text(80),

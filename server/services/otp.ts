@@ -154,6 +154,10 @@ export const verifySignupOtp = async (input: {
       entityType: "account",
       entityId: account?.id ?? email,
     })
+    if (account) {
+      const { claimGuestBookings } = await import("@/server/services/counselling")
+      await claimGuestBookings(account)
+    }
     const home = account ? await homeForAccount(account) : "/login"
     return { response, home }
   } catch (error) {

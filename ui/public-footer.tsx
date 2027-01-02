@@ -50,6 +50,7 @@ type PublicFooterProps = {
     socialLinks: boolean
   }
   preview?: boolean
+  extraQuickLinks?: FooterLink[]
 }
 
 const Column = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -108,12 +109,14 @@ export const PublicFooter = ({
   employerSignup,
   columns,
   preview = false,
+  extraQuickLinks = [],
 }: PublicFooterProps) => {
   const year = new Date().getFullYear()
   const quickLinks = [
     { href: "/about", label: aboutLabel },
     { href: "/contact", label: contactLabel },
     { href: "/faq", label: faqLabel },
+    ...extraQuickLinks,
   ]
   const audience = audienceFooterLinks({ nav, modules, employerSignup })
   const visible = [columns.brand, columns.quickLinks, columns.audience, columns.contact, columns.newsletter].filter(Boolean).length

@@ -8,10 +8,13 @@ export const resetKernelTables = async () => {
   await db.execute(sql`
     TRUNCATE TABLE
       database_backups,
+      support_enquiry_messages,
       support_enquiries,
       email_template_overrides,
       notification_event_overrides,
+      newsletter_issues,
       newsletter_subscribers,
+      success_stories,
       e2e_otp_captures,
       email_otp_dispatches,
       password_setup_tokens,

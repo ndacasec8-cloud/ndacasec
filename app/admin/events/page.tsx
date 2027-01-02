@@ -7,6 +7,7 @@ import {
 import { AnnouncementAdminNav } from "@/ui/admin-section-nav"
 import { AdminContentManager } from "@/ui/admin-content-manager"
 import { FilterToolbar } from "@/ui/filter-toolbar"
+import { LaunchContentButton } from "@/ui/launch-content-button"
 import { textParam, type SearchParams } from "@/ui/query"
 import { RoleShell } from "@/ui/role-shell"
 
@@ -31,6 +32,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
       description="Career events students and graduates can register for."
     >
       <AnnouncementAdminNav current="/admin/events" />
+      <LaunchContentButton />
       <FilterToolbar
         path={PATH}
         searchPlaceholder="Search events..."
@@ -66,7 +68,13 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
           title: row.title,
           description: row.description,
           startsAt: row.startsAt.toISOString(),
+          endsAt: row.endsAt?.toISOString() ?? null,
           location: row.location,
+          mode: row.mode,
+          meetingOrRegistrationUrl: row.meetingOrRegistrationUrl,
+          categorySlug: row.categorySlug,
+          recordingUrl: row.recordingUrl,
+          summary: row.summary,
           organiser: row.organiser,
           status: row.status,
         }))}

@@ -19,7 +19,10 @@ export const saveEvent = async (input: {
   title: string
   description: string
   startsAt: string
+  endsAt?: string
   location: string
+  mode?: "in_person" | "online"
+  meetingOrRegistrationUrl?: string
   categorySlug?: string
   organiser: string
   recordingUrl?: string
@@ -33,6 +36,9 @@ export const saveEvent = async (input: {
   }
   const startsAt = new Date(input.startsAt)
   if (Number.isNaN(startsAt.getTime())) throw new Error("Event date is invalid")
+  const endsAt = input.endsAt ? new Date(input.endsAt) : null
+  if (endsAt && Number.isNaN(endsAt.getTime())) throw new Error("Event end time is invalid")
+  const mode = input.mode === "online" ? "online" : "in_person"
   const db = getDb()
   if (input.id) {
     const [updated] = await db
@@ -41,7 +47,10 @@ export const saveEvent = async (input: {
         title: input.title.trim(),
         description: input.description.trim(),
         startsAt,
+        endsAt,
         location: input.location.trim(),
+        mode,
+        meetingOrRegistrationUrl: input.meetingOrRegistrationUrl?.trim() || null,
         categorySlug: input.categorySlug ?? null,
         organiser: input.organiser.trim(),
         recordingUrl: input.recordingUrl ?? null,
@@ -67,7 +76,10 @@ export const saveEvent = async (input: {
       title: input.title.trim(),
       description: input.description.trim(),
       startsAt,
+      endsAt,
       location: input.location.trim(),
+      mode,
+      meetingOrRegistrationUrl: input.meetingOrRegistrationUrl?.trim() || null,
       categorySlug: input.categorySlug ?? null,
       organiser: input.organiser.trim(),
       recordingUrl: input.recordingUrl ?? null,
@@ -136,12 +148,24 @@ export const searchAdminEvents = async (
     .orderBy(desc(events.startsAt))
 }
 
+export const getPublicEvent = async (id: string) => {
+  await requireModule("events")
+  const db = getDb()
+  const [row] = await db.select().from(events).where(eq(events.id, id))
+  if (!row || (row.status !== "published" && row.status !== "cancelled")) return null
+  return row
+}
+
 export const saveResource = async (input: {
   actor: PortalAccount
   id?: string
   title: string
   description: string
   categorySlug?: string
+  kind?: "document" | "video" | "link"
+  thumbnailUrl?: string
+  duration?: string
+  speaker?: string
   externalUrl?: string
   documentId?: string
   status: "draft" | "published" | "archived"
@@ -175,6 +199,10 @@ export const saveResource = async (input: {
         title: input.title.trim(),
         description: input.description.trim(),
         categorySlug: input.categorySlug ?? null,
+        kind: input.kind ?? existing.kind ?? "document",
+        thumbnailUrl: input.thumbnailUrl ?? existing.thumbnailUrl,
+        duration: input.duration ?? existing.duration,
+        speaker: input.speaker ?? existing.speaker,
         externalUrl,
         documentId,
         status: input.status,
@@ -201,6 +229,10 @@ export const saveResource = async (input: {
       title: input.title.trim(),
       description: input.description.trim(),
       categorySlug: input.categorySlug ?? null,
+      kind: input.kind ?? (input.externalUrl && /youtu/.test(input.externalUrl) ? "video" : input.documentId ? "document" : "link"),
+      thumbnailUrl: input.thumbnailUrl ?? null,
+      duration: input.duration ?? null,
+      speaker: input.speaker ?? null,
       externalUrl: input.externalUrl ?? null,
       documentId: input.documentId ?? null,
       status: input.status,
@@ -337,6 +369,15 @@ export const getPublishedPage = async (slug: string) => {
   return page
 }
 
+export const listPublishedPages = async () => {
+  const db = getDb()
+  return db
+    .select({ slug: contentPages.slug, title: contentPages.title, updatedAt: contentPages.updatedAt })
+    .from(contentPages)
+    .where(eq(contentPages.status, "published"))
+    .orderBy(contentPages.title)
+}
+
 const ANNOUNCEMENT_AUDIENCES = new Set(["public", "all", "student", "alumni", "employer", "counsellor"])
 
 const notifyAnnouncement = async (announcement: { id: string; title: string; audience: string }) => {
@@ -459,5 +500,6 @@ export const listAnnouncements = async (audience?: string) => {
     .where(eq(announcements.status, "published"))
     .orderBy(desc(announcements.createdAt))
   if (!audience) return rows.filter((row) => row.audience === "public" || row.audience === "all")
-  return rows.filter((row) => row.audience === "public" || row.audience === "all" || row.audience === audience)
+  if (audience === "public") return rows.filter((row) => row.audience === "public")
+  return rows.filter((row) => row.audience === "all" || row.audience === audience)
 }

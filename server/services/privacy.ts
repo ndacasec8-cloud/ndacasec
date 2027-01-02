@@ -115,10 +115,12 @@ export const exportPersonalData = async (accountId: string) => {
 }
 
 export const downloadPrivacyExport = async (actor: PortalAccount, requestId: string) => {
-  if (!isCentreAdmin(actor.role)) throw new Error("Privacy request not found")
   const db = getDb()
   const [request] = await db.select().from(privacyRequests).where(eq(privacyRequests.id, requestId))
   if (!request || request.kind !== "export" || request.status !== "fulfilled") {
+    throw new Error("Privacy request not found")
+  }
+  if (!isCentreAdmin(actor.role) && request.accountId !== actor.id) {
     throw new Error("Privacy request not found")
   }
   const exportPayload = await exportPersonalData(request.accountId)

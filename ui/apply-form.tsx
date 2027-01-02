@@ -119,6 +119,16 @@ export const ApplyForm = ({ opportunityId }: { opportunityId: string }) => {
       {blocked ? <Alert tone="error">{blocked}</Alert> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
       {message ? <Alert tone="success">{message}</Alert> : null}
+      {preview.profile.cvDocumentId ? (
+        <p>
+          Default CV is attached to your profile and will be included with this application.{" "}
+          <a className="underline" href={`/api/files/${preview.profile.cvDocumentId}/content`}>
+            Download CV
+          </a>
+        </p>
+      ) : (
+        <p className="type-help">No default CV is attached. Build one in the CV builder, export it, and attach it to your profile.</p>
+      )}
       {preview.existingApplicationId ? (
         <Button href={`/applications/${preview.existingApplicationId}`} variant="secondary">
           Open existing application

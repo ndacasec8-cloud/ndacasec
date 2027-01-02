@@ -1,42 +1,73 @@
 import { requirePagePermission } from "@/server/auth/page-guards"
 import { listOpenSlots, listOwnBookings } from "@/server/services/counselling"
-import { BookSlotForm } from "@/ui/counselling-forms"
+import { getSetting } from "@/server/services/settings"
+import { BookSlotForm, StudentBookingActions } from "@/ui/counselling-forms"
+import { formatDateTime, formatDay, formatTime } from "@/ui/format"
 import { RoleShell } from "@/ui/role-shell"
-import { Table } from "@/ui/table"
+import { StatusBadge } from "@/ui/status-badge"
 
 export default async function CounsellingPage() {
   const session = await requirePagePermission("booking.self")
-  const [slots, bookings] = await Promise.all([
+  const [slots, bookings, noticeHours] = await Promise.all([
     listOpenSlots(),
     listOwnBookings(session.account),
+    getSetting("counsellingNoticeHours"),
   ])
+  const grouped = new Map<string, typeof slots>()
+  for (const slot of slots) {
+    const key = formatDay(slot.startsAt)
+    grouped.set(key, [...(grouped.get(key) ?? []), slot])
+  }
   return (
-    <RoleShell
-      title="Counselling"
-      description="Book a counselling slot or review your upcoming sessions."
-    >
-      <h2 className="text-2xl font-semibold">Open slots</h2>
-      <Table headers={["Starts", "Ends", "Book"]}>
-        {slots.map((slot) => (
-          <tr key={slot.id} className="border-t border-[var(--color-border)]">
-            <td className="px-3 py-3">{slot.startsAt.toISOString()}</td>
-            <td className="px-3 py-3">{slot.endsAt.toISOString()}</td>
-            <td className="px-3 py-3">
-              <BookSlotForm slotId={slot.id} />
-            </td>
-          </tr>
-        ))}
-      </Table>
+    <RoleShell title="Counselling" description="Book a counselling slot or review your upcoming sessions.">
+      {slots.length === 0 ? (
+        <p className="rounded-[var(--radius)] border border-[var(--color-border)] p-6">
+          No open slots. Check back or contact the centre.
+        </p>
+      ) : (
+        <div className="space-y-6">
+          {[...grouped.entries()].map(([day, daySlots]) => (
+            <section key={day}>
+              <h2 className="text-xl font-semibold">{day}</h2>
+              <div className="mt-3 grid gap-4">
+                {daySlots.map((slot) => (
+                  <article key={slot.id} className="rounded-[var(--radius)] border border-[var(--color-border)] p-4">
+                    <p className="font-medium">
+                      {formatTime(slot.startsAt)} – {formatTime(slot.endsAt)}
+                    </p>
+                    <p className="type-help">
+                      {slot.counsellorName} · {slot.mode === "online" ? "Online" : "In person"}
+                      {slot.locationOrLink ? ` · ${slot.locationOrLink}` : ""}
+                    </p>
+                    <div className="mt-3">
+                      <BookSlotForm slotId={slot.id} />
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
       <h2 className="mt-8 text-2xl font-semibold">Your bookings</h2>
-      <Table headers={["Purpose", "Status", "Starts"]}>
+      <div className="mt-4 space-y-3">
         {bookings.map((booking) => (
-          <tr key={booking.id} className="border-t border-[var(--color-border)]">
-            <td className="px-3 py-3">{booking.purpose}</td>
-            <td className="px-3 py-3">{booking.status}</td>
-            <td className="px-3 py-3">{booking.startsAt.toISOString()}</td>
-          </tr>
+          <article key={booking.id} className="rounded-[var(--radius)] border border-[var(--color-border)] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-medium">{booking.purpose}</p>
+              <StatusBadge status={booking.status} />
+            </div>
+            <p className="type-help">{formatDateTime(booking.startsAt)}</p>
+            <StudentBookingActions
+              bookingId={booking.id}
+              status={booking.status}
+              startsAt={booking.startsAt.toISOString()}
+              noticeHours={Number(noticeHours)}
+              openSlots={slots.map((slot) => ({ id: slot.id, label: formatDateTime(slot.startsAt) }))}
+            />
+          </article>
         ))}
-      </Table>
+      </div>
     </RoleShell>
   )
 }

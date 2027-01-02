@@ -23,6 +23,7 @@ import {
 import type { BrandLogoImage } from "@/server/customiser/document"
 import { BrandLogo, type LogoStyle } from "@/ui/brand-logo"
 import { LogoutButton } from "@/ui/logout-button"
+import { NotificationBell } from "@/ui/notification-bell"
 import { PageHeader } from "@/ui/page-header"
 import type { DashboardIcon, DashboardNavGroup, DashboardNavItem } from "@/ui/dashboard-nav"
 
@@ -166,6 +167,7 @@ export const DashboardFrame = ({
             <p className="text-sm font-medium text-[var(--color-heading)]">{portalTitle}</p>
           </div>
           <div className="flex items-center gap-3">
+            <NotificationBell />
             <Link href="/account" className="hidden min-h-11 items-center text-sm font-medium text-[var(--color-foreground)] sm:inline-flex">
               {userName}
             </Link>

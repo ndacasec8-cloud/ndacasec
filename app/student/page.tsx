@@ -1,7 +1,10 @@
 import { Briefcase, Calendar, CalendarDays, Inbox } from "lucide-react"
 import { getPortalSession } from "@/server/auth/session"
 import { listOwnApplications } from "@/server/services/applications"
-import { listPublicEvents } from "@/server/services/content"
+import { listAnnouncements, listPublicEvents } from "@/server/services/content"
+import { AnnouncementsPanel } from "@/ui/announcements-panel"
+import { EventCard } from "@/ui/event-card"
+import { formatDate, formatDateTime } from "@/ui/format"
 import { listOwnBookings } from "@/server/services/counselling"
 import { listPublicOpportunities } from "@/server/services/opportunities"
 import { listRecommendations } from "@/server/services/recommendations"
@@ -36,6 +39,7 @@ export default async function StudentHomePage() {
     listPublicOpportunities({ page: 1, pageSize: 1 }),
     listRecommendations(session.account),
   ])
+  const announcements = await listAnnouncements("student").catch(() => [])
 
   return (
     <RoleShell
@@ -44,6 +48,15 @@ export default async function StudentHomePage() {
       actions={<Button href="/student/profile" variant="secondary">View profile</Button>}
     >
       <div className="space-y-8">
+        <AnnouncementsPanel
+          userKey={session.account.id}
+          items={announcements.map((item) => ({
+            id: item.id,
+            title: item.title,
+            body: item.body,
+            createdAt: item.createdAt.toISOString(),
+          }))}
+        />
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
           <div className="space-y-8 lg:col-span-2">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -61,7 +74,7 @@ export default async function StudentHomePage() {
                     <div key={booking.id} className="flex items-center justify-between rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-muted)] p-4">
                       <div>
                         <p className="font-semibold text-[var(--color-heading)]">{booking.purpose}</p>
-                        <p className="type-help">{booking.startsAt.toISOString().slice(0, 16).replace("T", " ")}</p>
+                        <p className="type-help">{formatDateTime(booking.startsAt)}</p>
                       </div>
                       <StatusBadge status={booking.status} />
                     </div>
@@ -78,7 +91,7 @@ export default async function StudentHomePage() {
                     <div key={application.id} className="flex items-center justify-between rounded-[var(--radius)] border border-[var(--color-border)] p-4">
                       <div>
                         <p className="font-semibold text-[var(--color-heading)]">{application.title}</p>
-                        <p className="type-help">Applied {application.submittedAt.toISOString().slice(0, 10)}</p>
+                        <p className="type-help">Applied {formatDate(application.submittedAt)}</p>
                       </div>
                       <StatusBadge status={application.status} />
                     </div>
@@ -98,7 +111,7 @@ export default async function StudentHomePage() {
                       title={row.title}
                       organisation="Recommended"
                       location={row.location}
-                      deadline={row.deadline.toISOString().slice(0, 10)}
+                      deadline={formatDate(row.deadline)}
                     />
                   ))}
                 </div>
@@ -111,9 +124,13 @@ export default async function StudentHomePage() {
             ) : (
               <ul className="space-y-3">
                 {events.upcoming.slice(0, 4).map((event) => (
-                  <li key={event.id} className="rounded-[var(--radius)] border border-[var(--color-border)] p-3">
-                    <p className="font-semibold text-[var(--color-heading)]">{event.title}</p>
-                    <p className="type-help">{event.startsAt.toISOString().slice(0, 10)}</p>
+                  <li key={event.id}>
+                    <EventCard
+                      id={event.id}
+                      title={event.title}
+                      startsAt={event.startsAt}
+                      location={event.location}
+                    />
                   </li>
                 ))}
               </ul>
